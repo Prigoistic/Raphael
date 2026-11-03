@@ -1,0 +1,20 @@
+name: Repository checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  repository:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check structure, attribution, docs, and local-data exclusions
+        run: python3 scripts/check_repository.py
+      - name: Check presence integration
+        run: node --test apps/macos/integrations/opencode-presence/presence.test.mjs
+      - name: Validate catalog shape
+        working-directory: apps/macos
+        run: python3 scripts/validate_localization_catalogs.py --skip-xcstringstool

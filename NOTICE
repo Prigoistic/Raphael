@@ -1,0 +1,13 @@
+Raphael contains code derived from Agent Sessions.
+
+Upstream: https://github.com/jazzyalex/agent-sessions
+Source baseline: df9c05e7b69791b7a01b2d6632c73e1d3d64c6fe
+Upstream copyright: Copyright (c) 2026 Alexander Malakhov
+License: MIT; the original notice and license are retained in LICENSE.
+
+Raphael adds personal memory/instruction search, evidence navigation and project
+packaging on top of that baseline. A snapshot of the source and local changes
+was imported into apps/macos; this repository is independently maintained.
+
+Vendored Zstandard components retain their upstream license notices under
+apps/macos/ThirdParty/DSHZstd. Other dependency licenses remain with their projects.

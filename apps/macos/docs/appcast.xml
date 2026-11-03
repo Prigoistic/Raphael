@@ -1,0 +1,48 @@
+<?xml version="1.0" standalone="yes"?>
+<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+    <channel>
+        <title>AgentSessions</title>
+        <item>
+            <title>6.2</title>
+            <pubDate>Tue, 27 Oct 2026 15:11:07 -0700</pubDate>
+            <description><![CDATA[
+<style>
+.rn { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; font-size: 13px; line-height: 1.55; color: #1d1d1f; -webkit-font-smoothing: antialiased; padding: 2px; }
+.rn h2 { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; margin: 0 0 2px; }
+.rn h3 { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #86868b; margin: 18px 0 6px; }
+.rn h3.hl { color: #0071e3; }
+.rn ul { margin: 0; padding-left: 18px; }
+.rn li { margin: 5px 0; }
+.rn ul.highlights li { margin: 9px 0; }
+.rn strong { font-weight: 650; }
+.rn code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.9em; background: rgba(0,0,0,0.06); padding: 1px 5px; border-radius: 5px; }
+.rn a { color: #0071e3; text-decoration: none; }
+.rn .more { color: #86868b; font-size: 12px; margin-top: 16px; }
+@media (prefers-color-scheme: dark) {
+  .rn { color: #f5f5f7; }
+  .rn h3 { color: #98989d; }
+  .rn h3.hl { color: #2997ff; }
+  .rn code { background: rgba(255,255,255,0.13); }
+  .rn a { color: #2997ff; }
+}
+</style>
+<div class="rn">
+<h2>What&#x27;s New in 6.2</h2>
+<h3 class="hl">Highlights</h3>
+<ul class="highlights">
+<li><strong>OpenCode sessions in the Quota Meter show their own burn rate.</strong> Each running OpenCode 2.x session shows its token rate, or its API-equivalent cost in the $ lens; free routes read Free. A row keeps its last rate for 5 minutes after a turn ends, marked idle, and has the same load bar as Codex and Claude. OpenCode has no quota or weekly figure yet.</li>
+</ul>
+<h3>Bug Fixes</h3>
+<ul>
+<li><strong>An OpenCode request the provider refused no longer hides the session&#x27;s usage.</strong> One free-tier limit (HTTP 429) made Session Info show the whole session&#x27;s usage as unavailable. A refused request now counts as using no tokens.</li>
+</ul>
+<p class="more">Full release notes: <a href="https://github.com/jazzyalex/agent-sessions/releases/tag/v6.2">https://github.com/jazzyalex/agent-sessions/releases/tag/v6.2</a></p>
+</div>
+            ]]></description>
+            <sparkle:version>87</sparkle:version>
+            <sparkle:shortVersionString>6.2</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <enclosure url="https://github.com/jazzyalex/agent-sessions/releases/download/v6.2/AgentSessions-6.2.dmg" length="30171472" type="application/octet-stream" sparkle:edSignature="VNiqWc1iLihpmKZPZUgLjhI/JIVPJoWrzn+obQeZfzXzeu/1Co1Nsqg0FnPEqro5bQP4M5qlJvLB91iGJvFUBQ=="/>
+        </item>
+    </channel>
+</rss>

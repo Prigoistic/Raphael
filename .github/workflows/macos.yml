@@ -1,0 +1,56 @@
+name: Native macOS
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash
+    working-directory: apps/macos
+jobs:
+  native:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Select and verify Xcode
+        run: |
+          sudo xcode-select --switch /Applications/Xcode_26.3.app/Contents/Developer
+          python3 scripts/check_xcode_version.py
+      - name: Focused behavior and runtime checks
+        run: |
+          bash scripts/personal_search_checks.sh
+          bash scripts/personal_search_fork_checks.sh
+          node --test integrations/opencode-presence/presence.test.mjs
+      - name: Validate localization catalogs
+        run: |
+          python3 -m unittest scripts.tests.test_validate_localization_catalogs
+          python3 scripts/validate_localization_catalogs.py
+      - name: Build app without signing
+        run: |
+          xcodebuild -project AgentSessions.xcodeproj -scheme AgentSessions -configuration Debug -destination 'platform=macOS' -derivedDataPath .deriveddata-localization CODE_SIGNING_ALLOWED=NO build
+      - name: Check localization extraction
+        run: |
+          python3 scripts/validate_localization_catalogs.py --extraction-root .deriveddata-localization/Build/Intermediates.noindex/AgentSessions.build/Debug/AgentSessions.build/Objects-normal
+      - name: Test both native bundles
+        run: |
+          xcodebuild -project AgentSessions.xcodeproj -scheme AgentSessions -configuration Debug -destination 'platform=macOS' -derivedDataPath .deriveddata-tests -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO test
+      - name: Report native test totals
+        if: always()
+        run: |
+          bundle=$(find .deriveddata-tests/Logs/Test -maxdepth 1 -name '*.xcresult' -print 2>/dev/null | head -1 || true)
+          if [ -n "$bundle" ]; then xcrun xcresulttool get test-results summary --path "$bundle"; fi
+      - name: Upload failed native results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-test-results
+          path: apps/macos/.deriveddata-tests/Logs/Test/*.xcresult
+          retention-days: 7
+          if-no-files-found: ignore

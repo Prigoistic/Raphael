@@ -1,0 +1,12 @@
+.DS_Store
+.idea/
+.vscode/
+.env
+.env.local
+.env.*.local
+.local/
+/data/
+/artifacts/
+.build/
+__pycache__/
+*.pyc
