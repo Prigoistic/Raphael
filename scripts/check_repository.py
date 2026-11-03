@@ -18,6 +18,9 @@ required = [
     'apps/macos/AgentSessionsTests/PersonalMemoryIndexTests.swift',
     'apps/macos/AgentSessionsLogicTests','apps/macos/Resources/Fixtures',
     'apps/macos/ThirdParty/DSHZstd',
+    'apps/web/index.html','apps/web/package.json','apps/web/scripts/build.mjs',
+    'apps/web/tests/archive.test.mjs','apps/web/public/assets/geist-LICENSE.txt',
+    'docs/website.md','docs/design/website-direction.md',
 ]
 for relative in required:
     assert (ROOT/relative).exists(), f'Missing required project path: {relative}'

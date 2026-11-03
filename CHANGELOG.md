@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add an art-led Raphael website with the user-supplied School of Athens, warm paper, burgundy typography, and responsive layouts.
+- Add a working fictional search preview with type filters, source map, timeline, original passages, and cited context copying.
+- Add website checks, static build and preview commands, CI coverage, asset credits, and design/deployment documentation.
+
 - Refresh the README with a Raphael banner, native UI gallery, source coverage, and development commands.
 
 - Bootstrap Raphael as a standalone repository with native app sources under `apps/macos`.

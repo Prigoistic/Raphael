@@ -1,7 +1,7 @@
-.PHONY: check check-repo check-memory check-runtime check-presence check-catalogs preview build test
+.PHONY: check check-repo check-memory check-runtime check-presence check-catalogs preview build test web-check web-build web-preview
 APP_DIR := apps/macos
 
-check: check-repo check-memory check-runtime check-presence check-catalogs
+check: check-repo check-memory check-runtime check-presence check-catalogs web-check
 
 check-repo:
 	python3 scripts/check_repository.py
@@ -26,3 +26,14 @@ build:
 
 test:
 	cd $(APP_DIR) && bash scripts/xcode_test_stable.sh CODE_SIGNING_ALLOWED=NO
+
+web-check:
+	cd apps/web && npm run check
+	cd apps/web && npm test
+	cd apps/web && npm run build
+
+web-build:
+	cd apps/web && npm run build
+
+web-preview:
+	cd apps/web && npm run dev

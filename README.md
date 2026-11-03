@@ -13,6 +13,7 @@
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
   <a href="#sources">Sources</a> ·
+  <a href="#website">Website</a> ·
   <a href="docs/architecture.md">Architecture</a> ·
   <a href="docs/roadmap.md">Roadmap</a>
 </p>
@@ -102,10 +103,29 @@ names; the visible product is Raphael.
 
 | Command | Purpose |
 | :--- | :--- |
-| `make check` | Run repository, memory-index, runtime, presence, and catalog checks. |
+| `make check` | Run repository, memory-index, runtime, presence, catalog, and website checks. |
 | `make preview` | Render the search interface using generated fixtures. |
 | `make build` | Build the native Debug app without signing. Requires Xcode. |
 | `make test` | Run both native XCTest targets. Requires Xcode. |
+| `make web-check` | Check, test, and build the website. Requires Node.js 22+. |
+| `make web-preview` | Build and serve the local website preview. |
+
+## Website
+
+A single-page introduction pairs the School of Athens with a working example
+archive. Search, filters, source map, timeline, and cited context copying run in
+the browser with fictional records. The preview never opens visitors' files.
+
+![Raphael website with a burgundy headline and an arched School of Athens fresco](docs/images/website-desktop.jpg)
+
+```bash
+make web-check
+make web-preview
+```
+
+Open `http://127.0.0.1:4763`. Requires Node.js 22 or later. The site is in
+[`apps/web`](apps/web); [website setup](docs/website.md) covers builds, deployment,
+and validation. A public hosting destination is not configured yet.
 
 ## Current status
 
@@ -124,7 +144,9 @@ are [planned work](docs/roadmap.md).
 
 ```text
 Raphael/
-├── apps/macos/      Native app, provider adapters, tests, and fixtures
+├── apps/
+│   ├── macos/       Native app, provider adapters, tests, and fixtures
+│   └── web/         Static landing page and interactive example archive
 ├── docs/            Architecture, setup, roadmap, validation, and screenshots
 ├── scripts/         Repository-level checks
 ├── .github/         CI workflows

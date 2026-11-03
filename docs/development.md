@@ -7,12 +7,16 @@ app sources, both XCTest targets, fixtures, third-party sources, and native scri
 Relative paths inside that directory preserve the inherited application layout.
 Top-level `docs` describes Raphael; `apps/macos/docs` retains provider/build reference material.
 
+The static landing page and fictional browser preview live in `apps/web`.
+Use `make web-preview` for local development and `make web-check` for focused
+website validation. See [website setup](website.md).
+
 ## Commands
 
 From the repository root:
 
 ```bash
-make check       # Repository, memory, runtime, presence, and catalog checks
+make check       # Repository, native focused checks, catalogs, and website checks
 make preview     # Compile/render the actual new UI using generated fixtures
 make build       # Full native Debug build, unsigned; Xcode required
 make test        # Both native XCTest targets; Xcode required
