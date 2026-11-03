@@ -1,66 +1,148 @@
-# Raphael
+<p align="center">
+  <img src="docs/images/raphael-banner.svg" alt="Raphael — a personal search workspace connecting conversations, memories, instructions, and notes" width="100%">
+</p>
 
-A personal search workspace for conversations, agent memories, project instructions, and notes.
+<p align="center">
+  <strong>Find the conversation. Recover the context.</strong>
+</p>
 
-Raphael brings local Claude, Cursor, Codex, and other supported agent histories
-together with memory files such as `CLAUDE.md`, `AGENTS.md`, and Cursor rules.
-Inspect the original evidence, explore its sources, and carry cited context into your next conversation.
+<p align="center">
+  <code>macOS 14+</code> &nbsp; <code>Local memory indexing</code> &nbsp; <code>Early development</code>
+</p>
 
-**Status: early native macOS implementation.** Keyword search, memory indexing,
-source previews, a source-membership map, and a modification-date timeline are
-implemented. Semantic retrieval, reviewed decision history, and CLI/MCP access
-are planned. Full application build and live provider integration require further
-qualification; see [validation](docs/validation.md).
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#sources">Sources</a> ·
+  <a href="docs/architecture.md">Architecture</a> ·
+  <a href="docs/roadmap.md">Roadmap</a>
+</p>
 
-![Raphael source map with generated example data](docs/images/source-map.png)
+Raphael brings conversations, agent memories, project instructions, and notes into
+one native search workspace. Find a past discussion, inspect the original source,
+and copy cited context for whatever you work on next.
 
-The preview uses generated example data. Connections indicate source membership.
+![Raphael's source map connecting search results to their original sources](docs/images/source-map.png)
 
-## Features
+<sub>Screenshots show the native interface rendered with generated example data. Map connections indicate source membership.</sub>
 
-- Search conversations through the inherited provider/search pipeline and memory files through local SQLite FTS5.
-- Add project instruction/memory folders or explicitly selected Markdown/text notes.
-- Inspect original passages with file/line citations and conversation excerpts with speaker/event identifiers.
-- Switch between results, source map, and timeline; copy cited context packets.
-- Incrementally index changed memory files while keeping original source files read-only.
+## What you can do
 
-## Get started
+| Feature | What it does |
+| :--- | :--- |
+| **Search across tools** | Browse supported agent histories alongside memory files and selected notes. Use keywords, quoted phrases, and source/type filters. |
+| **Read the evidence** | Inspect original passages with file and line citations. Conversation previews retain speaker and event identifiers. |
+| **Explore the archive** | Switch between a results list, a map of sources, and a timeline of recorded activity and file modifications. |
+| **Carry context forward** | Copy an excerpt with its source attached, ready to use in another conversation. |
+| **Keep indexing light** | Refresh changed memory files incrementally while keeping original files read-only. |
 
-macOS 14 or later is required for the app. Swift command-line tools are sufficient
-for the focused memory and runtime checks; building the full app requires Xcode.
-Native CI uses Xcode 26.3, matching the inherited toolchain baseline.
+## A closer look
+
+<table>
+  <tr>
+    <td width="50%">
+      <strong>Results</strong><br>
+      Search matches beside the original passage.
+    </td>
+    <td width="50%">
+      <strong>Timeline</strong><br>
+      Browse results by recorded modification or activity date.
+    </td>
+  </tr>
+  <tr>
+    <td>
+      <a href="docs/images/results.png"><img src="docs/images/results.png" alt="Raphael results list and original-source inspector" width="100%"></a>
+    </td>
+    <td>
+      <a href="docs/images/timeline.png"><img src="docs/images/timeline.png" alt="Raphael timeline view with dated source passages" width="100%"></a>
+    </td>
+  </tr>
+</table>
+
+## Sources
+
+| Source | Examples |
+| :--- | :--- |
+| **Conversations** | Supported local histories from Claude Code, Codex, Cursor, and other supported agents. |
+| **Memories** | Codex memories, Claude project memory folders, and project `MEMORY.md` files. |
+| **Instructions** | `CLAUDE.md`, `AGENTS.md`, `.cursor/rules`, `.claude/rules`, and legacy `.cursorrules`. |
+| **Notes** | Markdown and text files in folders you explicitly add. |
+
+Use **Add project** for a project's memory and instruction files, or **Add notes**
+for a notes folder. Source availability depends on what each tool stores locally;
+some Cursor Desktop storage formats remain unsupported. See the
+[coverage and validation notes](docs/validation.md).
+
+The added memory index and its search run on your Mac. Original files stay
+read-only. The inherited application also has optional provider/network features;
+see [data handling](SECURITY.md) for that boundary.
+
+## Quick start
+
+Raphael currently builds from source. You'll need **macOS 14 or later** and
+**Xcode** for the full app. The focused checks use Swift command-line tools and
+Node.js; native CI targets Xcode 26.3.
 
 ```bash
 git clone https://github.com/Prigoistic/Raphael.git
 cd Raphael
+
 make check
-make build      # Requires Xcode
+make build
 ```
 
-Open `apps/macos/AgentSessions.xcodeproj` in Xcode and run the `AgentSessions`
-scheme. In the app choose **Search → Search Raphael…** or **Shift-Command-K**.
-Use **Add project** and **Add notes** to select additional sources.
+Open the project in Xcode:
 
-The Xcode project, module, and scheme retain their inherited names so existing
-provider code, fixtures, and test targets keep their relative paths.
-Raphael uses its own app identity and storage; upstream automatic updates are disabled.
+```bash
+open apps/macos/AgentSessions.xcodeproj
+```
 
-## Repository layout
+Run the **AgentSessions** scheme, then choose **Search → Search Raphael…** or
+press **Shift-Command-K**. The Xcode project and scheme retain their inherited
+names; the visible product is Raphael.
+
+| Command | Purpose |
+| :--- | :--- |
+| `make check` | Run repository, memory-index, runtime, presence, and catalog checks. |
+| `make preview` | Render the search interface using generated fixtures. |
+| `make build` | Build the native Debug app without signing. Requires Xcode. |
+| `make test` | Run both native XCTest targets. Requires Xcode. |
+
+## Current status
+
+The first implementation includes keyword search, memory indexing, source
+previews, context copying, the source map, and the modification timeline.
+Focused local checks and native view renders have passed.
+
+**Full application and live provider integration are not yet qualified.** See
+[validation](docs/validation.md) for verification evidence and CI status.
+
+Next priorities are semantic retrieval evaluated against real questions, exact
+project exclusions, reviewed decision history, and local CLI/MCP access. These
+are [planned work](docs/roadmap.md).
+
+## Project layout
 
 ```text
-apps/macos/             Native app, Xcode project, provider adapters, tests, and build support
-  AgentSessions/PersonalSearch/   Memory index, search UI, and conversation bridge
-docs/                   Raphael architecture, development, roadmap, provenance, and validation
-scripts/                Repository-level checks
-.github/workflows/      Repository checks and native macOS build/test workflows
+Raphael/
+├── apps/macos/      Native app, provider adapters, tests, and fixtures
+├── docs/            Architecture, setup, roadmap, validation, and screenshots
+├── scripts/         Repository-level checks
+├── .github/         CI workflows
+├── Makefile         Development commands
+├── LICENSE          Retained MIT license
+└── NOTICE           Source attribution
 ```
 
-Start with [development](docs/development.md), [architecture](docs/architecture.md),
-and the [roadmap](docs/roadmap.md). Existing provider reference material lives
-under `apps/macos/docs/`; Raphael's current product documentation lives in `docs/`.
+The personal-search implementation lives in
+[`apps/macos/AgentSessions/PersonalSearch/`](apps/macos/AgentSessions/PersonalSearch).
 
-## Attribution
+[Development guide](docs/development.md) · [Architecture](docs/architecture.md) ·
+[Roadmap](docs/roadmap.md) · [Contributing](CONTRIBUTING.md)
 
-Built on [Agent Sessions](https://github.com/jazzyalex/agent-sessions), originally
-by Alexander Malakhov. See [NOTICE](NOTICE), [provenance](docs/provenance.md), and
-the retained [MIT license](LICENSE). Raphael is independently maintained.
+## Built on Agent Sessions
+
+Raphael builds on [Agent Sessions](https://github.com/jazzyalex/agent-sessions),
+originally by **Alexander Malakhov**, and is independently maintained.
+
+The original MIT license and third-party notices are retained.
+See [LICENSE](LICENSE), [NOTICE](NOTICE), and [source provenance](docs/provenance.md).

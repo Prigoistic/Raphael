@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Refresh the README with a Raphael banner, native UI gallery, source coverage, and development commands.
+
 - Bootstrap Raphael as a standalone repository with native app sources under `apps/macos`.
 - Add local memory/instruction search alongside the existing conversation search pipeline.
 - Add original-source inspection, cited context copying, source map, and modification timeline.
