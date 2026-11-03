@@ -18,6 +18,24 @@ The development Mac has Swift command-line tools but no full Xcode installation.
 `/Library/Developer/CommandLineTools`. Full local application build, Apple catalog
 compiler checks, and live provider/window integration are unverified in that environment.
 
+## Standalone import checks — 2026-11-03
+
+The renamed/nested Raphael application passed 38 memory checks, both runtime
+identity cases, 2 presence tests, 24 localization-validator unit tests, catalog
+shape validation, and parsing of all 459 application Swift files. The native
+personal-search view compiled and rendered; all 9 view-model checks passed.
+The generated Raphael previews were visually inspected. Project/plist and
+repository structure/link checks passed, with all source/fixture files staged.
+
+The private repository was created and the source pushed to `main`. GitHub
+registered both workflows as active with Actions enabled, but the initial push
+and explicit dispatches reported `startup_failure` before any jobs were created.
+The API/CLI did not expose a specific cause; no hosted build or test pass is claimed.
+Action version tags were verified to exist. Inspect the
+[repository check run](https://github.com/Prigoistic/Raphael/actions/runs/41679426697)
+and [native check run](https://github.com/Prigoistic/Raphael/actions/runs/41679434508)
+for GitHub's current details before treating CI as qualified.
+
 ## Reproduce
 
 ```bash
