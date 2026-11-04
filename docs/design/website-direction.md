@@ -111,3 +111,18 @@ workspace. The mobile chapter menu is a native modal dialog. A deliberate Skip
 painting action finishes the artwork and releases scrolling; reduced motion and
 `#still` retain their original immediate behavior. The original preview's chrome,
 filters and conversation reader stay intact.
+
+## Returning arch and open masthead — 2026-11-04
+
+The website mark is now an original SVG: nested arches and a returning thread.
+The owner selected this architectural direction. It joins the idea of finding a
+way back to the architecture in the paintings, without a letter monogram.
+Header, chapter index, footer and favicon use the new symbol. The installed
+native application preview keeps its actual artwork.
+
+The full-width dark navigation frame is replaced by an open masthead. A compact
+paper Explore / Menu control leaves the centre of each painting visible. Menu
+opens a paper index on the right at desktop sizes and a full-height index on
+phones; keyboard containment, Escape, current chapter and link dismissal remain.
+The brand changes to dark ink over the closing sky, and returns to ivory over the
+footer. The paintings and central handwritten title remain unchanged.

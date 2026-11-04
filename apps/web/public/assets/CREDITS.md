@@ -37,3 +37,10 @@ Scans were resized to 1280 pixels wide for the painter.
 - **Favicon**: project vector artwork.
 
 - **Application monogram**: the Raphael native app’s own Roman R mark, reused from its project assets.
+
+## Website symbol
+
+`raphael-symbol.svg` and the favicon use original geometric SVG artwork created
+for Raphael: nested architectural arches and a returning thread. The header,
+chapter index and footer share this symbol. The native application preview keeps
+its installed app artwork so the browser does not imply an unshipped native icon.

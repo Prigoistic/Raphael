@@ -9,7 +9,6 @@ export function startSite(stage) {
   const header = document.querySelector('.site-header');
   const chapters = [...document.querySelectorAll('[data-chapter]')];
   const links = [...document.querySelectorAll('.site-header a[href^="#"], #chapter-menu a[href^="#"]')];
-  const progress = document.querySelector('#reading-progress');
   const menu = document.querySelector('#chapter-menu');
   const toggle = document.querySelector('#open-chapters');
   const motion = document.querySelector('#finish-painting');
@@ -18,17 +17,21 @@ export function startSite(stage) {
 
   function update() {
     scheduled = false;
-    const next = chapterAt(chapters.map(chapter => ({ id: chapter.id, top: chapter.getBoundingClientRect().top })), header.getBoundingClientRect().bottom + 48);
+    const positions = chapters.map(chapter => { const rect = chapter.getBoundingClientRect(); return { id: chapter.id, top: rect.top, bottom: rect.bottom }; });
+    const masthead = header.getBoundingClientRect();
+    const next = chapterAt(positions, masthead.bottom + 48);
+    const closing = positions.find(chapter => chapter.id === 'close');
+    const midpoint = (masthead.top + masthead.bottom) / 2;
+    const surface = closing && closing.top <= midpoint && closing.bottom > midpoint ? 'light' : 'dark';
+    if (header.dataset.surface !== surface) header.dataset.surface = surface;
     if (next !== current) {
-      current = next;
+      current = next; header.dataset.chapter = current;
       for (const link of links) {
         if (link.getAttribute('href') === `#${current}`) link.setAttribute('aria-current', 'location');
         else link.removeAttribute('aria-current');
       }
     }
     motion.hidden = stage.isInstant() || current === 'preview' || current === 'sources';
-    const travel = document.documentElement.scrollHeight - innerHeight;
-    progress.style.transform = `scaleX(${travel > 0 ? Math.max(0, Math.min(1, scrollY / travel)) : 0})`;
   }
   function schedule() { if (!scheduled) { scheduled = true; requestAnimationFrame(update); } }
   addEventListener('scroll', schedule, { passive: true });

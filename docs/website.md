@@ -170,3 +170,18 @@ mobile Tab / Shift-Tab focus containment, Escape, menu link dismissal, FAQ,
 privacy, build layout, and finishing all five scenes during the opening hold.
 Desktop and 390 px layouts were inspected without horizontal overflow. The pinned
 story keeps its viewport alignment; normal painting and handwriting remain.
+
+## Symbolic website identity and navigation — 2026-11-04
+
+The website now uses the returning-arch SVG chosen by the owner. The header is
+an open masthead with an Explore action and a Menu button. Its paper chapter
+index works on desktop and mobile and retains keyboard focus handling. Brand
+contrast follows the actual artwork underneath, including the dark footer after
+the closing sky. This website identity change does not claim a native app release.
+
+This navigation pass passed all 29 website tests, module/build checks and the
+repository boundary check. Browser verification covered desktop and 320/390 px
+layouts, Tab and Shift-Tab containment, Escape, current chapter selection, source
+link dismissal, the Explore handoff, and dark-ink contrast over the closing sky.
+Both SVG assets parse as XML. No browser errors appeared during these checks.
+See the [paper navigation index](images/website-navigation.jpg).

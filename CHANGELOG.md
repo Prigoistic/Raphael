@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Replace the website monogram with a symbolic returning arch, and rebuild navigation as an open masthead with a compact Explore / Menu control and a paper chapter index.
+
 - Refine the painted website with chapter navigation, artwork captions, guided preview examples, a source catalogue, honest feature notes, a complete colophon, and an optional still-artwork control.
 
 - Add source build commands and clipboard copying to the landing page, state the private repository and Apple SDK requirements, and link the deployed website from the README.

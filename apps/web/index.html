@@ -13,7 +13,7 @@
   <meta property="og:image:alt" content="The word Raphael written in ink on a painted Roman tablet above the School of Athens">
   <meta name="twitter:card" content="summary_large_image">
   <title>Raphael · Find what you worked out with your agents</title>
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=arch">
   <link rel="preload" href="assets/fonts/Alegreya.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="assets/paintings/athens.jpg" as="image">
   <link rel="stylesheet" href="styles.css">
@@ -24,25 +24,30 @@
 
 
   <header class="site-header" aria-label="Raphael">
-    <a class="site-brand" href="#home" aria-label="Raphael, back to the beginning"><img src="assets/raphael-mark.png" width="28" height="28" alt=""><span>Raphael</span></a>
-    <nav class="chapter-nav" aria-label="Chapters">
-      <a href="#narratio">The idea</a><a href="#preview">The workspace</a><a href="#sources">Sources</a><a href="#questions">Questions</a>
+    <a class="site-brand" href="#home" aria-label="Raphael, back to the beginning"><svg class="brand-symbol" viewBox="0 0 48 48" aria-hidden="true"><use href="#returning-arch"/></svg><span>Raphael</span></a>
+    <nav class="header-actions" aria-label="Primary navigation">
+      <a class="header-explore" href="#preview" aria-label="Explore Raphael"><span>Explore<span class="explore-product"> Raphael</span></span><span class="explore-arrow" aria-hidden="true">↗</span></a>
+      <button type="button" class="menu-toggle" id="open-chapters" aria-label="Open navigation" aria-controls="chapter-menu" aria-expanded="false"><span>Menu</span><span class="menu-glyph" aria-hidden="true"><i></i><i></i></span></button>
     </nav>
-    <a class="header-build" href="#close">Build for Mac <span aria-hidden="true">↗</span></a>
-    <button type="button" class="menu-toggle" id="open-chapters" aria-label="Open chapters" aria-controls="chapter-menu" aria-expanded="false"><span></span><span></span></button>
-    <span class="reading-progress" aria-hidden="true"><span id="reading-progress"></span></span>
   </header>
   <button type="button" class="motion-control" id="finish-painting"><span aria-hidden="true">»</span><span id="motion-label">Skip painting</span></button>
   <p id="motion-status" class="visually-hidden" role="status"></p>
   <dialog class="chapter-menu" id="chapter-menu" aria-labelledby="menu-heading">
-    <div class="menu-top"><span id="menu-heading">The Raphael collection</span><button type="button" class="dialog-close" aria-label="Close chapters">×</button></div>
-    <nav aria-label="Mobile chapters">
-      <a href="#home"><span>00</span>The beginning</a><a href="#narratio"><span>01</span>The idea</a><a href="#preview"><span>02</span>The workspace</a><a href="#sources"><span>03</span>Your sources</a><a href="#questions"><span>04</span>Questions</a><a href="#close"><span>05</span>Build for Mac</a>
+    <div class="menu-top"><span class="menu-signature"><svg class="brand-symbol" viewBox="0 0 48 48" aria-hidden="true"><use href="#returning-arch"/></svg><span>Raphael / Index</span></span><button type="button" class="dialog-close" aria-label="Close navigation">×</button></div>
+    <h2 id="menu-heading">Find your way.</h2>
+    <nav aria-label="Chapters">
+      <a href="#home"><span class="chapter-number">00</span><span>The beginning</span><span class="chapter-arrow" aria-hidden="true">↗</span></a>
+      <a href="#narratio"><span class="chapter-number">01</span><span>The idea</span><span class="chapter-arrow" aria-hidden="true">↗</span></a>
+      <a href="#preview"><span class="chapter-number">02</span><span>The workspace</span><span class="chapter-arrow" aria-hidden="true">↗</span></a>
+      <a href="#sources"><span class="chapter-number">03</span><span>Your sources</span><span class="chapter-arrow" aria-hidden="true">↗</span></a>
+      <a href="#questions"><span class="chapter-number">04</span><span>Questions</span><span class="chapter-arrow" aria-hidden="true">↗</span></a>
+      <a href="#close"><span class="chapter-number">05</span><span>Build for Mac</span><span class="chapter-arrow" aria-hidden="true">↗</span></a>
     </nav>
-    <p>A personal archive, kept on your Mac.<br>Early development · macOS 14 or later</p>
+    <div class="menu-footer"><p>A personal archive, kept on your Mac.</p><span>Early development · macOS 14 or later</span></div>
   </dialog>
 
   <svg class="defs" width="0" height="0" aria-hidden="true">
+    <symbol id="returning-arch" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 38V23C8 14.163 15.163 7 24 7s16 7.163 16 16v15"/><path d="M16 38V23a8 8 0 0 1 16 0v7a6 6 0 0 1-12 0v-5"/></symbol>
     <filter id="bristle" x="-20%" y="-30%" width="140%" height="160%">
       <feTurbulence type="fractalNoise" baseFrequency="0.02 0.09" numOctaves="3" seed="4" result="t"/>
       <feDisplacementMap in="SourceGraphic" in2="t" scale="14" xChannelSelector="R" yChannelSelector="G" result="d"/>
@@ -217,7 +222,7 @@ make build-local</code></pre>
   </main>
 
   <footer class="site-footer">
-    <div class="footer-main"><a class="footer-brand" href="#home">Raphael</a><p>A place for the work<br>you want to remember.</p><span class="eyebrow">Made for the Mac. Kept on the Mac.</span></div>
+    <div class="footer-main"><a class="footer-brand" href="#home"><svg class="brand-symbol" viewBox="0 0 48 48" aria-hidden="true"><use href="#returning-arch"/></svg><span>Raphael</span></a><p>A place for the work<br>you want to remember.</p><span class="eyebrow">Made for the Mac. Kept on the Mac.</span></div>
     <nav class="footer-explore" aria-label="Explore Raphael"><span class="eyebrow">Explore</span><a href="#preview">The workspace</a><a href="#sources">Supported sources</a><a href="#close">Build for Mac</a></nav>
     <nav class="footer-links" aria-label="Site information"><span class="eyebrow">The particulars</span><button type="button" data-dialog="privacy-dialog">Privacy</button><button type="button" data-dialog="terms-dialog">Preview terms</button><button type="button" data-dialog="credits-dialog">Art &amp; credits</button></nav>
     <div class="footer-colophon"><span>© 2026 Raphael · In development</span><p>Independently built on <a href="https://github.com/jazzyalex/agent-sessions" target="_blank" rel="noopener noreferrer">Agent Sessions ↗</a></p><a href="#home">Back to the beginning ↑</a></div>
