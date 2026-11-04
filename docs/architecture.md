@@ -34,6 +34,42 @@ hybrid ranking, generated answer, semantic graph edge, or automatic decision app
 is implemented. Every current map connection means source membership. Timeline
 dates reflect recorded modification/activity, not inferred decision times.
 
+## File memory retrieval
+
+`PersonalMemoryIndex` is an actor around a separate, rebuildable SQLite database.
+It discovers accepted files in configured roots, splits content into bounded
+passages, and stores titles, text, paths, line ranges, kind, source, and recorded
+modification time. The FTS5 table uses the `unicode61` tokenizer with diacritic
+normalization.
+
+Queries are bound parameters. File-search input is converted to literal FTS terms:
+ordinary words use AND and prefix matching, while quoted phrases retain phrase
+intent. Up to 32 terms are used. Results use BM25 with title/body/path weights of
+5.0/1.0/0.3, then deterministic path/line tie-breaking. The default result limit is
+100 and the maximum is 200; an empty query returns recently modified passages.
+These are implementation settings, not evidence that ranking is optimal.
+
+Refresh compares file identity/size/timestamps and reindexes changed files inside
+root transactions. Unchanged files are skipped. Removing a root purges its derived
+index entries without changing originals. Incomplete or unavailable roots retain
+cached passages and surface notices. There is no general filesystem watcher for
+all memory roots yet; the UI provides refresh.
+
+## Conversation retrieval and relationships
+
+`PersonalSearchWindow` connects `SearchCoordinator` and `SearchSessionStore` to the
+existing provider adapters. A fast conversation index can fall back to direct-file
+search when unavailable. Provider reload capabilities load a selected transcript
+into the shared inspector; focused conversation monitoring is distinct from
+refreshing every memory root.
+
+The UI joins the result populations for filtering and presentation, not through a
+calibrated common relevance score. A map edge means “record belongs to source.”
+The timeline uses recorded activity or modification, not inferred causal or decision
+times. No embedding service, LLM synthesis, metacognitive memory engine, or semantic
+graph is used by this personal-search implementation. See the
+[roadmap](roadmap.md) for proposed retrieval evaluation and reviewed memory work.
+
 ## Local activity and account boundary
 
 Local process/presence detection supplies the activity panel. File search and

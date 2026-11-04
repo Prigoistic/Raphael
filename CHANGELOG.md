@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Refresh the repository presentation with the returning-arch banner, current native fixture images, a first-run guide and documentation index; clarify Cursor CLI coverage, local keyword retrieval, source-map meaning, and development versus release qualification.
+
 - Replace the website monogram with a symbolic returning arch, and rebuild navigation as an open masthead with a compact Explore / Menu control and a paper chapter index.
 
 - Refine the painted website with chapter navigation, artwork captions, guided preview examples, a source catalogue, honest feature notes, a complete colophon, and an optional still-artwork control.

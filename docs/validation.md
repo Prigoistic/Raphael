@@ -1,6 +1,54 @@
 # Validation
 
-## Current qualification boundary
+## Current summary
+
+The current native product has one search workspace, conversation type filtering,
+an original-source inspector, local file indexing, and notch quick search. A local
+SwiftPM development app has been built and exercised. The website is publicly
+hosted and its preview uses fictional data.
+
+| Area | Latest recorded qualification |
+| :--- | :--- |
+| Native focused checks | 40 memory cases, runtime identity, 2 Cursor executable-name cases, 12 local-source cases, presence, and catalog shape checks passed. |
+| Native fixture UI | 39 view-state checks and nine generated renders passed. |
+| Website | 29 tests, module/build checks, desktop and 320/390 px navigation checks passed; see [website evidence](website.md). |
+| Full native qualification | Xcode build pipeline, Apple catalog compilation, and both XCTest bundles remain unverified on the development Mac. |
+| Hosted CI | Workflows are configured; recorded startup failures produced no hosted build/test pass. |
+| Distribution | Local development bundles only; no signed public installer, notarization, or configured update feed. |
+
+The entries below preserve the evidence from individual passes. Earlier temporary
+blockers, including the removed Geist license path, were resolved by later
+repository-wide checks documented in [website evidence](website.md). Older
+Search / Conversations split-state checks describe an earlier UI that was replaced
+by the single-workspace change; they are not the current navigation contract.
+
+## Repository presentation and documentation — 2026-11-05
+
+The README now uses the approved returning arch, current generated native images,
+and links to a first-run guide, documentation index, and identity reference. Source
+coverage and architecture explain file discovery, Cursor CLI limitations, FTS5
+retrieval, and source-membership maps. No native runtime or website behavior was
+changed in this pass.
+
+`make check` passed, including all 40 memory cases, runtime checks, 2 Cursor CLI
+cases, 12 local-source cases, presence, catalog shape, and 29 website tests/build.
+`make preview` passed 39 view-state checks and produced nine native renders; the
+README's results, map, timeline, and quick-search images use those generated
+fixtures. The isolated AppKit renderer emitted XPC-service warnings but completed
+successfully, and the published fixture images were visually inspected.
+
+GitHub's Markdown renderer produced all four README tables and seven images. The
+rendered document and expanded galleries were inspected at desktop and 390 px;
+all images loaded and no horizontal overflow was observed. The banner is valid
+SVG with the same path geometry as the approved website symbol. Local document
+and image links were checked. Full Xcode/XCTest and distribution qualification
+were not rerun or claimed for this documentation change.
+
+The latest inspected hosted run, on `01f2527`, still ended in
+[startup failure](https://github.com/Prigoistic/Raphael/actions/runs/41804693310).
+Local checks passing does not resolve that separate hosted-CI failure.
+
+## Initial qualification boundary
 
 The first implementation's local checks passed before the standalone import:
 38 memory-index behavior checks, 9 view-model checks with native UI renders,

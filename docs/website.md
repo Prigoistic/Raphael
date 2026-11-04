@@ -84,7 +84,8 @@ made, and `prigoistic.me` was not attached to this project.
 Rendered references: [desktop](images/website-desktop.jpg) and
 [mobile](images/website-mobile.jpg), plus the
 [interactive preview](images/website-preview.jpg) and
-[source catalogue](images/website-sources.jpg).
+[source catalogue](images/website-sources.jpg) and
+[paper chapter index](images/website-navigation.jpg).
 
 These checks qualify the website preview, not the full native application.
 See the [design direction](design/website-direction.md) for the painting, pen, and
@@ -173,7 +174,8 @@ story keeps its viewport alignment; normal painting and handwriting remain.
 
 ## Symbolic website identity and navigation — 2026-11-04
 
-The website now uses the returning-arch SVG chosen by the owner. The header is
+The website now uses the returning-arch SVG chosen by the owner; its geometry
+and shipped surfaces are documented in [identity](design/identity.md). The header is
 an open masthead with an Explore action and a Menu button. Its paper chapter
 index works on desktop and mobile and retains keyboard focus handling. Brand
 contrast follows the actual artwork underneath, including the dark footer after

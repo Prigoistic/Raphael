@@ -20,8 +20,28 @@ the user chooses a result or searches. **Sources** lists conversation providers,
 context-file roots, notices, and next steps. **Add project** includes memory and
 instruction files; **Add notes** includes ordinary Markdown and text notes.
 Internal agent sub-sessions are excluded from Search by default; the Sources
-sheet can include them explicitly. Original records remain in the conversation
-browser, and source files remain read-only.
+sheet can include them explicitly. Saved histories remain in their original local
+stores, and source files remain read-only.
+
+![Current native workspace rendered with generated file passages](images/results.png)
+
+## Default file roots and discovery
+
+The current default file roots are `~/.codex/memories`, `~/.codex/AGENTS.md`,
+`~/.claude/CLAUDE.md`, `~/.claude/projects`, `~/.claude/rules`, and
+`~/.cursor/rules`. Missing roots do not imply that the associated agent is broken.
+Project folders and ordinary notes can be added separately in Sources.
+
+Agent-file mode accepts recognized instruction files, `MEMORY.md`, and supported
+files under `memory`/`memories` directories. Notes mode accepts Markdown, MDC,
+and text files throughout the selected root. Files are classified by name and
+location; discovering a rule is not evidence that an agent currently activates it.
+
+The scan skips symlinks, common build/dependency folders, and conversation folders
+handled by provider adapters. It bounds traversal at 40,000 visited entries per
+root, skips deeper directories, and limits a file to 2 MiB. Narrower source folders
+help when a scan reaches its limit. Refresh updates changed context files;
+continuous watching of every memory root is planned rather than implemented.
 
 ## Notch
 
@@ -46,6 +66,10 @@ coordinator, with a 180 ms typing debounce, cancellation, and deep scanning off.
 It performs no provider sign-in or remote agent query. The panel has separate
 query state, so merely previewing it does not replace the main workspace query.
 
+![Compact quick search rendered with generated records](images/quick-search.png)
+
+<sub>Generated native fixture, not a private archive or a screenshot of provider account data.</sub>
+
 ## Local files, without provider accounts
 
 Raphael's search reads saved files on this Mac; a Claude or Codex source label
@@ -69,7 +93,7 @@ product feature flag. Explicitly resuming an agent remains a separate user actio
 | Project transcript JSONL | Searchable conversation text. |
 | Supported ACP persistence | Searchable through the existing ACP parser. |
 | Ordinary chat databases without a transcript | Title/location metadata only. Results say **Title only**; copied message evidence is disabled. |
-| Project `AGENTS.md`, `CLAUDE.md`, `.cursor/rules`, legacy `.cursorrules` | Indexed as instructions after adding the project. Indexing a file does not assert Cursor currently activates that rule. |
+| Project `AGENTS.md`, `CLAUDE.md`, `CLAUDE.local.md`, `CURSOR.md`, `.cursor/rules`, `.claude/rules`, legacy `.cursorrules` | Indexed as instructions after adding the project. Indexing a file does not assert Cursor currently activates that rule. |
 | Cursor User Rules and cloud memories | Not automatically imported; no dedicated local CLI memory store is claimed. |
 
 Cursor documents that its CLI loads project instructions and rules in

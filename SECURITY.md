@@ -14,3 +14,14 @@ Explicit user actions such as resuming an installed agent remain separate.
 The native privacy document is retained as upstream reference; see
 [Raphael's current source boundary](docs/native-ux.md). Raphael has no signed
 release or configured automatic update feed yet.
+
+## Public website
+
+The [website](https://raphael-henna.vercel.app/) is a static introduction with a
+fictional example archive. It has no account system, remote memory search API,
+analytics, or connection to a visitor's local folders. Public screenshots and
+preview fixtures must not contain real private sessions or memory contents.
+The source repository being private does not make a deployed asset private.
+
+For implementation boundaries, see [architecture](docs/architecture.md) and
+[source coverage](docs/native-ux.md).

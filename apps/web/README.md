@@ -76,6 +76,7 @@ tests/                  Painter, scribe, search, deployment and server checks
 Append `#still` to the URL to see every scene finished at once (the same view that
 reduced motion users get).
 
-See [design direction](../../docs/design/website-direction.md) and
+See [identity](../../docs/design/identity.md),
+[design direction](../../docs/design/website-direction.md) and
 [website validation](../../docs/website.md). Artwork and font credits are in
 `public/assets/CREDITS.md`, with the font licences in `public/assets/fonts/`.

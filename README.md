@@ -1,184 +1,187 @@
 <p align="center">
-  <img src="docs/images/raphael-banner.svg" alt="Raphael — a personal search workspace connecting conversations, memories, instructions, and notes" width="100%">
-</p>
-
-**[Visit Raphael](https://raphael-henna.vercel.app)** · [Try the product preview](https://raphael-henna.vercel.app/#preview)
-
-
-<p align="center">
-  <strong>Find the conversation. Recover the context.</strong>
+  <img src="docs/images/raphael-banner.svg" alt="Raphael — find your way back to an idea" width="100%">
 </p>
 
 <p align="center">
-  <code>macOS 14+</code> &nbsp; <code>Local memory indexing</code> &nbsp; <code>Early development</code>
+  A personal search workspace for conversations, memories, instructions, and notes.<br>
+  Built for your Mac. Grounded in your original files.
 </p>
 
 <p align="center">
-  <a href="#quick-start">Quick start</a> ·
-  <a href="#sources">Sources</a> ·
-  <a href="#website">Website</a> ·
-  <a href="docs/architecture.md">Architecture</a> ·
-  <a href="docs/roadmap.md">Roadmap</a>
+  <a href="https://raphael-henna.vercel.app/">Visit Raphael</a> ·
+  <a href="https://raphael-henna.vercel.app/#preview">Explore the product preview</a> ·
+  <a href="docs/getting-started.md">Build and get started</a>
 </p>
 
-Raphael brings conversations, agent memories, project instructions, and notes into
-one native search workspace. Find a past discussion, inspect the original source,
-and copy cited context for whatever you work on next.
+<p align="center">
+  <code>macOS 14+</code> &nbsp; <code>Local keyword search</code> &nbsp; <code>Early development</code>
+</p>
 
-![Raphael's source map connecting search results to their original sources](docs/images/source-map.png)
+Raphael helps you find a conversation you remember, recover the project rules
+behind it, and carry the original context into your next session. One workspace
+brings supported local agent histories together with memory files and folders you
+choose. Search and local activity tracking require no Claude or Codex sign-in.
 
-<sub>Screenshots show the native interface rendered with generated example data. Map connections indicate source membership.</sub>
+![Raphael's current native workspace, with type filters, search results, and an original-source inspector](docs/images/results.png)
 
-## What you can do
+<sub>Native images use generated fixtures. The public browser preview uses fictional records. Neither includes private conversations.</sub>
 
-| Feature | What it does |
+## One workspace, from question to source
+
+- **Search together.** Everything, Conversations, Memories & notes, and Instructions
+  filter the same query and result list. Select a readable conversation to open its
+  transcript directly in the inspector.
+- **Keep the source attached.** Inspect original passages and copy context with file,
+  line, or session references. Reveal the local file when you need to check it.
+- **See the archive differently.** Results, Map, and Timeline are views of the same
+  records. Map edges show source membership; dates reflect recorded activity or
+  file modification.
+- **Return quickly.** Quick search opens a compact panel at the notch or top centre
+  of your display, with recent records, keyboard selection, and a handoff to the
+  main workspace.
+- **Keep source files intact.** The memory index is derived storage. Refreshing it
+  updates changed passages without rewriting your files.
+
+<details>
+<summary>See the source map and timeline</summary>
+
+| Source map | Timeline |
 | :--- | :--- |
-| **Search across tools** | Browse supported agent histories alongside memory files and selected notes. Use keywords, quoted phrases, and source/type filters. |
-| **Read the evidence** | Inspect original passages with file and line citations. Conversation previews retain speaker and event identifiers. |
-| **Explore the archive** | Switch between a results list, a map of sources, and a timeline of recorded activity and file modifications. |
-| **Carry context forward** | Copy an excerpt with its source attached, ready to use in another conversation. |
-| **Keep indexing light** | Refresh changed memory files incrementally while keeping original files read-only. |
+| ![Source membership map with an original-source inspector](docs/images/source-map.png) | ![Recorded activity and file-modification timeline](docs/images/timeline.png) |
 
-## A closer look
-
-<table>
-  <tr>
-    <td width="50%">
-      <strong>Results</strong><br>
-      Search matches beside the original passage.
-    </td>
-    <td width="50%">
-      <strong>Timeline</strong><br>
-      Browse results by recorded modification or activity date.
-    </td>
-  </tr>
-  <tr>
-    <td>
-      <a href="docs/images/results.png"><img src="docs/images/results.png" alt="Raphael results list and original-source inspector" width="100%"></a>
-    </td>
-    <td>
-      <a href="docs/images/timeline.png"><img src="docs/images/timeline.png" alt="Raphael timeline view with dated source passages" width="100%"></a>
-    </td>
-  </tr>
-</table>
+</details>
 
 ## Sources
 
-| Source | Examples |
+| Source | Current coverage |
 | :--- | :--- |
-| **Conversations** | Supported local histories from Claude Code, Codex, Cursor, and other supported agents. |
-| **Memories** | Codex memories, Claude project memory folders, and project `MEMORY.md` files. |
-| **Instructions** | `CLAUDE.md`, `AGENTS.md`, `.cursor/rules`, `.claude/rules`, and legacy `.cursorrules`. |
-| **Notes** | Markdown and text files in folders you explicitly add. |
+| **Agent conversations** | Supported saved histories through the inherited provider adapters, including Claude Code, Codex, and Cursor / Cursor CLI. Availability depends on local files and enabled sources. |
+| **Memory files** | Codex memories, Claude project memory folders, `MEMORY.md`, and files inside supported memory folders. |
+| **Project instructions** | `AGENTS.md`, `CLAUDE.md`, `CLAUDE.local.md`, `CURSOR.md`, `.cursor/rules`, `.claude/rules`, and legacy `.cursorrules`. |
+| **Selected notes** | Markdown, MDC, and text files under folders added with **Add notes**. Notes appear under **Memories & notes**. |
 
-Use **Add project** for a project's memory and instruction files, or **Add notes**
-for a notes folder. Source availability depends on what each tool stores locally;
-some Cursor Desktop storage formats remain unsupported. See the
-[coverage and validation notes](docs/validation.md).
+Cursor CLI transcripts and supported ACP stores are readable. Some older Cursor
+chat databases provide only a title and location; those results say **Title only**
+and do not offer copied message evidence. Cursor User Rules and cloud memories
+are not automatically imported.
 
-The added memory index and its search run on your Mac. Original files stay
-read-only. Search and local agent activity require no provider sign-in. Inherited account/usage
-monitoring and cloud polling are retired; see [data handling](SECURITY.md).
+Use **Sources → Add project** for project memory and rules, or **Add notes** for
+ordinary notes. See [source coverage](docs/native-ux.md) for default roots,
+unsupported formats, and the notch controls.
 
 ## Quick start
 
-Raphael currently builds from source. You'll need **macOS 14 or later** and
-a compatible Apple SDK with Swift command-line tools for `make build-local`, or
-**Xcode** for the standard build and XCTest. Focused checks also use Node.js;
-native CI targets Xcode 26.3.
+The native app currently builds from source. The repository is private, so you
+need an authorized GitHub account to clone it. There is no published npm package
+or signed public installer.
+
+Requirements: **macOS 14 or later**, **Python 3**, and **Swift command-line tools
+with a compatible Apple SDK**. Full Xcode is an alternative build route and is
+required for XCTest. Node.js 22+ is used for website and shared checks.
 
 ```bash
 git clone https://github.com/Prigoistic/Raphael.git
 cd Raphael
-
-make check
 make build-local
 ```
 
-The local build prints the path to a new `Raphael.app` under `.local/apps`.
-See the [build guide](docs/development.md) for SDK compatibility. The repository
-is currently private, so cloning requires an authorized GitHub account.
+Open the `Raphael.app` path printed by the build under `.local/apps`. The script
+creates a fresh development bundle; it does not replace or launch a running app.
 
-For the standard Xcode build, open the project:
+1. Open **Sources**, review local conversation sources, and choose **Add project**.
+2. Search for words from a discussion or file. Refine the same search with a type
+   filter or source picker.
+3. Select a result to read its evidence. Use **Copy with source** for file passages or
+   the conversation reader's copy controls to carry it forward.
+4. Try **Quick search** or **Shift-Command-Space** while Raphael is active.
 
-```bash
-open apps/macos/AgentSessions.xcodeproj
-```
+[First-run guide](docs/getting-started.md) · [SDK and build details](docs/development.md)
 
-Run the **AgentSessions** scheme, then choose **Search → Search Raphael…** or
-press **Shift-Command-K**. The Xcode project and scheme retain their inherited
-names; the visible product is Raphael.
+## How memory and relationships work
 
-| Command | Purpose |
+Memory and instruction files are split into bounded passages with original line
+ranges and indexed with **SQLite FTS5**. File search uses keyword and quoted-phrase
+matching with BM25 ranking. Conversations use the existing provider search
+pipeline. These are separate retrieval paths presented in one workspace.
+
+The current system does not use embeddings, a metacognitive engine, generated
+answers, or inferred semantic relationships. The map connects a record to its
+source. Semantic retrieval, reviewed decision history, and local CLI/MCP access
+are [planned work](docs/roadmap.md), with evaluation before adoption.
+
+[Architecture](docs/architecture.md) · [Privacy and data handling](SECURITY.md)
+
+## The website
+
+[raphael-henna.vercel.app](https://raphael-henna.vercel.app/) is a painted
+introduction and interactive product preview. Five scenes are repainted in the
+browser, with a pen-written name, self-writing headings, and a still-artwork
+option. The new returning-arch symbol pairs an architectural doorway with a thread
+that leads back to an idea; the open masthead leads into a paper chapter index.
+
+![Raphael's painted landing page with its returning-arch symbol and Explore / Menu navigation](docs/images/website-desktop.jpg)
+
+<details>
+<summary>See the chapter index and mobile layout</summary>
+
+| Paper chapter index | Mobile opening |
 | :--- | :--- |
-| `make check` | Run repository, memory-index, runtime, presence, catalog, and website checks. |
-| `make preview` | Render the search interface using generated fixtures. |
-| `make build` | Build the native Debug app without signing. Requires Xcode. |
-| `make test` | Run both native XCTest targets. Requires Xcode. |
-| `make web-check` | Check, test, and build the website. Requires Node.js 22+. |
-| `make web-preview` | Build and serve the local website preview. |
+| ![Raphael's paper navigation index](docs/images/website-navigation.jpg) | ![Raphael website on a narrow phone viewport](docs/images/website-mobile.jpg) |
 
-## Website
+</details>
 
-A single-page introduction that paints itself: public domain masterpieces are
-repainted live, stroke by stroke, the name is written with a pen, and headings write
-themselves. Chapter navigation, artwork notes and a source catalogue frame a working example
-archive. Search, filters, source map,
-timeline, and cited context copying run in the browser with fictional records. The
-preview never opens visitors' files.
-
-![Raphael website: the name written in ink on a painted Roman tablet above a repainted School of Athens](docs/images/website-desktop.jpg)
+The preview mirrors the native workspace with fictional data. It does not connect
+to your Mac, read your folders, or host your memory archive. The returning arch is
+the website and repository identity; the installed native app retains its Roman R
+mark until a separate app identity update.
 
 ```bash
 make web-check
 make web-preview
+# Open http://127.0.0.1:4763
 ```
 
-Open `http://127.0.0.1:4763`. Requires Node.js 22 or later. The site is in
-[`apps/web`](apps/web); [website setup](docs/website.md) covers builds, deployment,
-and validation. The public website is hosted at
-[raphael-henna.vercel.app](https://raphael-henna.vercel.app/).
-The landing page includes the source build commands; repository access is required.
-Raphael has no published npm package or public installer yet.
+The site has no runtime package dependencies. Production is hosted on Vercel;
+Git pushes do not deploy it automatically. See [website development and
+deployment](docs/website.md), [identity](docs/design/identity.md), and
+[artwork credits](apps/web/public/assets/CREDITS.md).
 
-## Current status
+## Development and status
 
-The first implementation includes keyword search, memory indexing, source
-previews, context copying, the source map, and the modification timeline.
-Focused local checks and native view renders have passed.
+| Command | Purpose |
+| :--- | :--- |
+| `make check` | Repository boundaries, focused memory/runtime/Cursor/local-source checks, presence, catalogs, and website tests/build. |
+| `make preview` | Run native view-state checks and render generated fixtures. |
+| `make build-local` | Build an ad-hoc signed development app with SwiftPM and a compatible Apple SDK. |
+| `make build` | Build the unsigned native Debug app. Requires Xcode. |
+| `make test` | Run both native XCTest targets. Requires Xcode. |
+| `make web-check` | Check, test, and build the website. Requires Node.js 22+. |
+| `make web-preview` | Build and serve the local website. |
 
-**Full application and live provider integration are not yet qualified.** See
-[validation](docs/validation.md) for verification evidence and CI status.
-
-Next priorities are semantic retrieval evaluated against real questions, exact
-project exclusions, reviewed decision history, and local CLI/MCP access. These
-are [planned work](docs/roadmap.md).
-
-## Project layout
+**Early development.** The local app has been built and exercised, and focused
+checks and generated renders have passed. Full Xcode/XCTest, complete provider
+coverage, and signed distribution remain unqualified. The Actions workflows exist,
+but the recorded hosted startup failure is not a CI pass. See
+[validation](docs/validation.md) for evidence and limitations.
 
 ```text
 Raphael/
-├── apps/
-│   ├── macos/       Native app, provider adapters, tests, and fixtures
-│   └── web/         Static landing page and interactive example archive
-├── docs/            Architecture, setup, roadmap, validation, and screenshots
-├── scripts/         Repository-level checks
-├── .github/         CI workflows
-├── Makefile         Development commands
-├── LICENSE          Retained MIT license
-└── NOTICE           Source attribution
+├── apps/macos/      Native app, provider adapters, tests, fixtures, local build
+├── apps/web/        Painted website and fictional product preview
+├── docs/            Getting started, architecture, design, evidence, images
+├── scripts/         Repository structure and private-data boundary checks
+├── .github/         Repository and native CI workflows
+└── Makefile         Development commands
 ```
 
-The personal-search implementation lives in
-[`apps/macos/AgentSessions/PersonalSearch/`](apps/macos/AgentSessions/PersonalSearch).
-
-[Development guide](docs/development.md) · [Architecture](docs/architecture.md) ·
-[Roadmap](docs/roadmap.md) · [Contributing](CONTRIBUTING.md)
+[Documentation index](docs/README.md) · [Contributing](CONTRIBUTING.md) ·
+[Changelog](CHANGELOG.md) · [Roadmap](docs/roadmap.md)
 
 ## Built on Agent Sessions
 
 Raphael builds on [Agent Sessions](https://github.com/jazzyalex/agent-sessions),
-originally by **Alexander Malakhov**, and is independently maintained.
-
+originally by **Alexander Malakhov**, and is independently maintained. The native
+Xcode project and module keep the inherited `AgentSessions` name for compatibility.
 The original MIT license and third-party notices are retained.
-See [LICENSE](LICENSE), [NOTICE](NOTICE), and [source provenance](docs/provenance.md).
+
+[License](LICENSE) · [Attribution](NOTICE) · [Source provenance](docs/provenance.md)

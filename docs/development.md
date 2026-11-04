@@ -1,5 +1,9 @@
 # Development
 
+For first-run steps, see [getting started](getting-started.md). The
+[documentation index](README.md) separates current product guides from inherited
+reference material.
+
 ## Layout
 
 `apps/macos` is the native application boundary. It contains the Xcode project,
@@ -49,9 +53,20 @@ the Xcode pipeline and XCTest qualification. See [validation](validation.md).
 `make build-local` stages the app sources in the ignored `.local/native-spm`
 directory, resolves the checked dependency lock, compiles, embeds Sparkle, bundles
 ordinary images, an explicit AppIcon.icns, and localized string tables, and ad-hoc signs a new `.app` under
-`.local/apps`. It never replaces an existing output app. The installed CLT 27 SDK
-is missing SwiftUI macro plugins, so this Mac uses its installed macOS 26.5 SDK.
-An explicit `--sdk` is supported by `apps/macos/scripts/build_local_native.py`.
+`.local/apps`. It never replaces an existing output app. The SDK selector prefers
+the installed macOS 26.5 SDK when the active developer directory is CommandLineTools and that SDK is present; otherwise it asks `xcrun`
+for the active SDK. The tested CLT 27 setup lacked SwiftUI macro plugins, so a
+compatible SDK/toolchain combination matters.
+
+Inspect the selected SDK or choose one explicitly:
+
+```bash
+python3 apps/macos/scripts/build_local_native.py --print-sdk
+python3 apps/macos/scripts/build_local_native.py --sdk /absolute/path/to/MacOSX.sdk
+```
+
+The script prints its fresh app path. Open that exact bundle; `.local/apps` can
+contain several builds. A new build does not update an already-running process.
 
 Xcode editor previews are excluded only in the generated build copy. This local
 packaging does not compile asset catalogs; catalog-only chart colours may differ.
