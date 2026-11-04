@@ -85,6 +85,7 @@ final class SearchCoordinator: ObservableObject, @unchecked Sendable {
     @Published private(set) var results: [Session] = []
     @Published private(set) var progress: Progress = .init()
     @Published private(set) var deepScanEnabled: Bool = false
+    @Published private(set) var databaseNotice: String? = nil
 
     private var currentTask: Task<Void, Never>? = nil
     private var deepScanTask: Task<Void, Never>? = nil
@@ -114,19 +115,19 @@ final class SearchCoordinator: ObservableObject, @unchecked Sendable {
     // Throttle guards for progress updates
     private var progressThrottleLastFlush = DispatchTime.now()
 
-    init(store: SearchSessionStoring) {
+    init(store: SearchSessionStoring, openDatabase: () throws -> IndexDB = { try IndexDB() }) {
         self.store = store
-        // A failed open silently disables DB-backed search (the legacy scan path still
-        // runs), and schema migration failure is the way that happens. Surface it instead
-        // of swallowing it: loud in DEBUG, logged in release.
+        self.ftsResultLimitForTesting = nil
+        // Keep the existing file-scan path available when the fast index cannot
+        // open. A transient indexing failure must not terminate the application.
         do {
-            self.db = try IndexDB()
+            self.db = try openDatabase()
         } catch {
             self.db = nil
             LaunchProfiler.log("SearchCoordinator: IndexDB unavailable, falling back to legacy search — \(error)")
-            assertionFailure("SearchCoordinator could not open IndexDB: \(error)")
+            self.databaseNotice = "Fast conversation index unavailable. Searching saved files directly; results may take longer."
+            NSLog("Raphael conversation index unavailable: %@", String(describing: error))
         }
-        self.ftsResultLimitForTesting = nil
     }
 
     /// Test seam for exercising the actual FTS/fallback coordinator against an

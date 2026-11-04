@@ -4,12 +4,14 @@
   "private": true,
   "type": "module",
   "description": "An art directed, single page introduction to Raphael.",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "node scripts/build.mjs && node scripts/serve.mjs",
     "build": "node scripts/build.mjs",
     "preview": "node scripts/serve.mjs",
-    "check": "node --check app.mjs && node --check archive.mjs && node --check scripts/build.mjs && node --check scripts/serve.mjs",
+    "check": "node --check main.mjs && node --check app.mjs && node --check archive.mjs && node --check preview-state.mjs && node --check painter.mjs && node --check pen.mjs && node --check scribe.mjs && node --check stage.mjs && node --check scripts/build.mjs && node --check scripts/serve.mjs",
     "test": "node --test tests/*.test.mjs"
   }
 }

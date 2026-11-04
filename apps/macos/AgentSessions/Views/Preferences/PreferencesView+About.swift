@@ -17,7 +17,7 @@ extension PreferencesView {
                             .frame(width: 16, height: 16)
                             .cornerRadius(3)
                     }
-                    Text("Agent Sessions")
+                    Text("Raphael")
                         .font(.headline)
                         .fontWeight(.semibold)
                 }
@@ -36,35 +36,28 @@ extension PreferencesView {
 
                 labeledRow("Security & Privacy:") {
                     Button("Security & Privacy") {
-                        UpdateCheckModel.shared.openURL("https://github.com/jazzyalex/agent-sessions/blob/main/docs/security.md")
+                        UpdateCheckModel.shared.openURL("https://github.com/Prigoistic/Raphael/blob/main/SECURITY.md")
                     }
                     .buttonStyle(.link)
                 }
 
                 labeledRow("License:") {
                     Button("MIT License") {
-                        UpdateCheckModel.shared.openURL("https://github.com/jazzyalex/agent-sessions/blob/main/LICENSE")
-                    }
-                    .buttonStyle(.link)
-                }
-
-                labeledRow("Website:") {
-                    Button("jazzyalex.github.io/agent-sessions") {
-                        UpdateCheckModel.shared.openURL("https://jazzyalex.github.io/agent-sessions/")
+                        UpdateCheckModel.shared.openURL("https://github.com/Prigoistic/Raphael/blob/main/LICENSE")
                     }
                     .buttonStyle(.link)
                 }
 
                 labeledRow("GitHub:") {
-                    Button("github.com/jazzyalex/agent-sessions") {
-                        UpdateCheckModel.shared.openURL("https://github.com/jazzyalex/agent-sessions")
+                    Button("github.com/Prigoistic/Raphael") {
+                        UpdateCheckModel.shared.openURL("https://github.com/Prigoistic/Raphael")
                     }
                     .buttonStyle(.link)
                 }
 
-                labeledRow("X (Twitter):") {
-                    Button("@jazzyalex") {
-                        UpdateCheckModel.shared.openURL("https://x.com/jazzyalex")
+                labeledRow("Built on:") {
+                    Button("Agent Sessions by Alexander Malakhov") {
+                        UpdateCheckModel.shared.openURL("https://github.com/jazzyalex/agent-sessions")
                     }
                     .buttonStyle(.link)
                 }
@@ -101,78 +94,20 @@ extension PreferencesView {
                 }
             }
 
-            sectionHeader("Diagnostics")
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Crash reports are collected locally. Use the email link below to open a pre-filled report email.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-
-                labeledRow("Email:") {
-                    Button("jazzyalex@gmail.com") {
-                        sendPendingCrashReports()
+            sectionHeader("Local diagnostics")
+            VStack(alignment: .leading, spacing: LayoutTokens.md) {
+                Text("Crash reports stay on this Mac. Export a report to review it before sharing anything.")
+                    .font(.caption).foregroundStyle(.secondary)
+                labeledRow("Pending reports:") { Text("\(crashPendingCount)").monospacedDigit() }
+                HStack(spacing: LayoutTokens.md) {
+                    Button("Export Report") { exportLatestCrashReport() }
+                        .disabled(crashPendingCount == 0)
+                    Button("Raphael issue tracker") {
+                        UpdateCheckModel.shared.openURL("https://github.com/Prigoistic/Raphael/issues")
                     }
-                    .buttonStyle(.link)
-                    .help("Open a pre-filled email draft with the latest crash report in the message body.")
-                }
-
-                labeledRow("Pending reports:") {
-                    Text("\(crashPendingCount)")
-                        .font(.system(.body, design: .monospaced))
-                }
-
-                labeledRow("Last detected:") {
-                    if let date = crashLastDetectedAt {
-                        Text(AppDateFormatting.dateTimeMedium(date))
-                            .font(.system(.body, design: .monospaced))
-                    } else {
-                        Text("None")
-                            .foregroundStyle(.secondary)
-                    }
-                }
-
-                labeledRow("Last email draft:") {
-                    if let date = crashLastSendAt {
-                        Text(AppDateFormatting.dateTimeMedium(date))
-                            .font(.system(.body, design: .monospaced))
-                    } else {
-                        Text("Never")
-                            .foregroundStyle(.secondary)
-                    }
-                }
-
-                if let sendError = crashLastSendError, !sendError.isEmpty {
-                    PreferenceCallout(
-                        iconName: "exclamationmark.triangle.fill",
-                        tint: .orange
-                    ) {
-                        Text(sendError)
-                            .font(.caption)
-                    }
-                }
-
-                HStack(spacing: 12) {
-                    Button(isCrashSendRunning ? "Preparing..." : "Email Crash Report") {
-                        sendPendingCrashReports()
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(isCrashSendRunning || crashPendingCount == 0)
-                    .help("Open the default email app with a pre-filled crash report draft.")
-
-                    Button("Export Report") {
-                        exportLatestCrashReport()
-                    }
-                    .buttonStyle(.bordered)
-                    .disabled(crashPendingCount == 0)
-                    .help("Export the most recent queued crash report as JSON.")
-
-                    Button("Clear Pending") {
-                        showCrashClearConfirm = true
-                    }
-                    .buttonStyle(.bordered)
-                    .disabled(crashPendingCount == 0)
-                    .help("Delete all queued crash reports from local storage.")
-                }
-
+                    Button("Clear Pending") { showCrashClearConfirm = true }
+                        .disabled(crashPendingCount == 0)
+                }.buttonStyle(.bordered)
             }
 
             Spacer()

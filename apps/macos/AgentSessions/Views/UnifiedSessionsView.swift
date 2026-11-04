@@ -600,6 +600,14 @@ struct UnifiedSessionsView: View {
 				.preferredColorScheme(preferredColorScheme)
 				.toolbar { toolbarContent }
 				.overlay(alignment: .topTrailing) { topTrailingNotices }
+				.safeAreaInset(edge: .bottom, spacing: 0) {
+                    if let notice = searchCoordinator.databaseNotice {
+                        Label(notice, systemImage: "info.circle")
+                            .font(.caption).foregroundStyle(.secondary)
+                            .padding(LayoutTokens.sm).frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Surface.chrome)
+                    }
+                }
 				.background(
 					WindowKeyObserver(
 						onBecameKey: { _ in
@@ -959,18 +967,7 @@ struct UnifiedSessionsView: View {
 	    /// is therefore actually on screen and may safely count as an impression.
 	    /// Renders nothing extra when there's nothing to show.
 	    private var listPaneWithTopSlot: some View {
-	        VStack(spacing: 0) {
-	            OnboardingListTopSlot(
-	                coordinator: onboardingCoordinator,
-	                providers: quotaMeterProviders,
-	                audienceReady: topSlotAudienceReady
-	            )
-	            listPane
-	        }
-	        .onboardingSheets(
-	            coordinator: onboardingCoordinator,
-	            quotaMeterProviders: quotaMeterProviders
-	        )
+	        listPane
 	        // Recomputed only when the index changes, never per render: the miss
 	        // cases (no Codex/Claude sessions at all, and the steward tally, which
 	        // cannot short-circuit) are the ones that scan the whole list, and they
@@ -1613,28 +1610,13 @@ struct UnifiedSessionsView: View {
 	        return countText
 	    }
 
-	    private var footerQuotas: [QuotaData] {
-	        // Footer switched off: no meters, whatever tracking is doing. Tracking itself
-	        // keeps running for the menu bar and the Quota Meter.
-	        guard showFooterUsage else { return [] }
-	        var out: [QuotaData] = []
-	        if codexAgentEnabled && codexUsageEnabled {
-	            out.append(.codex(from: codexUsageModel))
-	        }
-	        if claudeAgentEnabled && claudeUsageEnabled {
-	            out.append(.claude(from: claudeUsageModel))
-	        }
-	        return out
-	    }
+	    private var footerQuotas: [QuotaData] { [] }
 
 	    @MainActor
 	    private func updateFooterUsageVisibility() {
-	        // `stripVisible` is only the FOOTER's claim on polling — the menu bar and a
-	        // visible/pinned Quota Meter register their own (see propagateVisibility), so
-	        // hiding the footer stops it asking for refreshes without starving them.
-	        codexUsageModel.setStripVisible(showFooterUsage && codexAgentEnabled && codexUsageEnabled)
-	        claudeUsageModel.setStripVisible(showFooterUsage && claudeAgentEnabled && claudeUsageEnabled)
-	    }
+        codexUsageModel.setStripVisible(false)
+        claudeUsageModel.setStripVisible(false)
+    }
 
     private func restoreFromArchive(_ session: Session) {
         guard let path = unified.claudeArchiveSidecarPath(for: session) else { return }
@@ -2019,7 +2001,7 @@ struct UnifiedSessionsView: View {
                     .help(
                         liveSessionsFeatureEnabled
                             ? "Show only live sessions in the list (Codex, Claude)"
-                            : "Enable live session detection (Beta) in Settings → Quota Meter."
+                            : "Enable live session detection (Beta) in Settings → Active agents."
                     )
 
                 Button(action: { showSubagentHierarchy.toggle() }) {
@@ -2097,15 +2079,15 @@ struct UnifiedSessionsView: View {
         ToolbarItemGroup(placement: .automatic) {
             ToolbarIconButton(
                 help: liveSessionsFeatureEnabled
-                    ? "Open the Quota Meter."
-                    : "Enable live session detection (Beta) in Settings → Quota Meter."
+                    ? "Open local agent activity."
+                    : "Enable live session detection (Beta) in Settings → Active agents."
             ) { _ in
                 ToolbarIcon(systemName: "rectangle.3.group")
             } action: {
                 QuotaMeterPresentationCoordinator.shared.showQuotaMeter()
             }
             .disabled(!liveSessionsFeatureEnabled)
-            .accessibilityLabel(Text("Quota Meter"))
+            .accessibilityLabel(Text("Active agents"))
 
             ToolbarIconButton(help: "Resume the selected session in its original CLI (⌃⌘R).") { _ in
                 ToolbarIcon(systemName: "terminal")

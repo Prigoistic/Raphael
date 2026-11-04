@@ -3,182 +3,210 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f4f0e8">
-  <meta name="description" content="A place for your conversations, memories, and ideas. Explore Raphael, a personal search workspace that brings your sources together and keeps the original context close.">
+  <meta name="theme-color" content="#140d08">
+  <meta name="description" content="Raphael brings the conversations, memories, and notes you keep with your agents into one search, and shows you the place each passage came from.">
   <meta name="robots" content="index, follow">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Raphael · Keep the thread of your thinking">
-  <meta property="og:description" content="Your conversations, memories, and notes. A place to find your way back.">
+  <meta property="og:title" content="Raphael · Find what you worked out with your agents">
+  <meta property="og:description" content="Conversations, memories, and notes, found again with their sources.">
   <meta property="og:image" content="assets/social-preview.jpg">
-  <meta property="og:image:alt" content="Raphael, a personal search workspace inspired by the School of Athens">
+  <meta property="og:image:alt" content="The word Raphael written in ink on a painted Roman tablet above the School of Athens">
   <meta name="twitter:card" content="summary_large_image">
-  <title>Raphael · Keep the thread of your thinking</title>
+  <title>Raphael · Find what you worked out with your agents</title>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-  <link rel="preload" href="assets/geist-variable.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="assets/fonts/Alegreya.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="assets/paintings/athens.jpg" as="image">
   <link rel="stylesheet" href="styles.css">
-  <script type="module" src="app.mjs"></script>
+  <script type="module" src="main.mjs"></script>
 </head>
 <body>
-  <a class="skip-link button-md" href="#main">Skip to content</a>
+  <a class="skip-link" href="#main">Skip to content</a>
 
-  <header class="site-header">
-    <nav class="navigation" aria-label="Main navigation">
-      <a class="brand" href="#home" aria-label="Raphael home">
-        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 26V6h9c6 0 9 8 2 11l8 9h-6l-8-9v9H7Zm5-14h4c3 0 3-3 0-3h-4v3Z" fill="currentColor"/></svg>
-        <span class="title-1">raphael</span>
-      </a>
-      <div class="desktop-links">
-        <a class="nav-link title-4" href="#idea" aria-current="location">The idea</a>
-        <a class="nav-link title-4" href="#preview">The experience</a>
-        <a class="nav-link title-4" href="#questions">Questions</a>
-      </div>
-      <a class="button button-small button-sm nav-cta" href="#preview">Try the preview <span aria-hidden="true">↗</span></a>
-      <button class="menu-toggle" type="button" aria-label="Open navigation" aria-controls="mobile-navigation" aria-expanded="false"><span></span><span></span></button>
-    </nav>
-  </header>
-
-  <div class="mobile-navigation" id="mobile-navigation" inert aria-hidden="true">
-    <span class="caption-3 eyebrow">Find your way</span>
-    <a class="heading-3" href="#idea">The idea</a>
-    <a class="heading-3" href="#preview">The experience</a>
-    <a class="heading-3" href="#questions">Questions</a>
-    <a class="button button-md" href="#preview">Try the preview <span aria-hidden="true">↗</span></a>
-    <p class="body-6">Your thoughts, in good company.</p>
-  </div>
+  <svg class="defs" width="0" height="0" aria-hidden="true">
+    <filter id="bristle" x="-20%" y="-30%" width="140%" height="160%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02 0.09" numOctaves="3" seed="4" result="t"/>
+      <feDisplacementMap in="SourceGraphic" in2="t" scale="14" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.01 0.5" numOctaves="2" seed="9" result="h"/>
+      <feColorMatrix in="h" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -5 0 0 0 4.2" result="hm"/>
+      <feComposite in="d" in2="hm" operator="in"/>
+    </filter>
+    <symbol id="ui-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol><symbol id="ui-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol><symbol id="ui-chat" viewBox="0 0 24 24"><path d="M4 4h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9l-4 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path d="M18 9h2a2 2 0 0 1 2 2v8h-3v3l-4-3h-4"/></symbol><symbol id="ui-book" viewBox="0 0 24 24"><path d="M5 3h13v17H5a2 2 0 0 1 0-4h13M5 3a2 2 0 0 0-2 2v13M7 3v13"/></symbol><symbol id="ui-rule" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="2"/><path d="M5 7h1m3 0h10M5 11h1m3 0h10M5 15h1m3 0h7"/></symbol><symbol id="ui-folder" viewBox="0 0 24 24"><path d="M2 6a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2ZM12 11v6m-3-3h6"/></symbol><symbol id="ui-drive" viewBox="0 0 24 24"><path d="m5 4-3 9v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3-9Z M2 13h20M6 17h6m5 0h1"/></symbol><symbol id="ui-refresh" viewBox="0 0 24 24"><path d="M19 7a8 8 0 1 0 1 10M19 2v6h-6"/></symbol><symbol id="ui-document-search" viewBox="0 0 24 24"><path d="M16 20H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6M7 7h8M7 11h5"/><circle cx="16" cy="16" r="4"/><path d="m19 19 3 3"/></symbol><symbol id="ui-settings" viewBox="0 0 24 24"><path d="m9 3 1-2h4l1 2 3 1 2 3-1 3v4l1 3-2 3-3 1-1 2h-4l-1-2-3-1-2-3 1-3v-4L4 7l2-3Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  </svg>
 
   <main id="main">
-    <section class="hero" id="home" aria-labelledby="hero-heading">
-      <div class="container hero-layout">
-        <div class="hero-copy">
-          <p class="eyebrow caption-3"><span class="small-star" aria-hidden="true">✳</span> A personal search workspace</p>
-          <h1 class="heading-1" id="hero-heading"><span>Keep the thread</span><span>of your thinking.</span></h1>
-          <p class="hero-description body-2">The conversations, memories, and notes that shape your work. Together in one place, with the original context always close.</p>
-          <div class="hero-action">
-            <a class="button button-md" href="#preview">Try the preview <span aria-hidden="true">↗</span></a>
-            <span class="caption-2">No account. Just a little curiosity.</span>
-          </div>
-          <div class="hero-footnote caption-2"><span class="status-dot" aria-hidden="true"></span> A local memory index. A Mac app in development.</div>
-        </div>
-        <figure class="hero-art">
-          <div class="art-frame">
-            <div class="painting-wrap">
-              <img class="hero-painting" src="assets/school-of-athens.webp" width="1000" height="666" alt="Philosophers gathered beneath the vaulted arches in Raphael's School of Athens" fetchpriority="high">
-            </div>
-          </div>
-          <figcaption class="art-caption caption-5"><span>I. A meeting of minds</span><span>Raphael · School of Athens</span></figcaption>
-          <span class="art-note caption-4" aria-hidden="true">A place for<br>what came before.</span>
-        </figure>
-      </div>
-      <div class="container sources-line">
-        <p class="caption-2">For the places your thinking happens</p>
-        <ul aria-label="Supported source categories">
-          <li class="title-2">Claude</li><li class="title-2">Codex</li><li class="title-2">Cursor</li><li class="title-2">Your notes <span class="small-star" aria-hidden="true">✳</span></li>
-        </ul>
+    <section class="scene hero" id="home" aria-labelledby="title"
+      data-scene data-mode="time" data-src="assets/paintings/athens.jpg" data-decor="athens" data-focus="0.5,0.42" data-portrait-focus="0.5,0.45">
+      <canvas class="paint" aria-hidden="true"></canvas>
+      <div class="weave"></div>
+      <div class="glaze"></div>
+      <div class="overlay tablet" data-rect="tablet"><canvas class="pen" aria-hidden="true"></canvas></div>
+      <h1 class="hero-title" id="title">Raphael</h1>
+      <div class="hero-foot later">
+        <p class="lede">Find what you worked out with your agents, and where it came from.</p>
+        <a class="daub" href="#preview">
+          <svg viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"><path d="M8 30 C 60 4, 214 2, 294 16 C 302 34, 266 58, 150 56 C 60 60, 4 52, 8 30 Z"/></svg>
+          <span>Try the preview</span>
+        </a>
+        <a class="build-link later" href="#close">Build on your Mac</a>
       </div>
     </section>
 
-    <section class="idea-section" id="idea" aria-labelledby="idea-heading">
-      <div class="container idea-layout">
-        <p class="caption-3 eyebrow section-number">01 / A place to return to</p>
-        <div>
-          <h2 class="heading-2 word-reveal" id="idea-heading"><span class="reveal-line">Keep the thought.</span><span class="reveal-line">Find your way back.</span></h2>
-          <p class="body-3 idea-description">A good idea can begin in a conversation, become a note, and resurface weeks later. Raphael brings the pieces together, so you can pick up where your thinking left off.</p>
+    <section class="pin" id="narratio" aria-labelledby="narratio-heading">
+      <div class="scene" data-scene data-mode="pinned" data-src="assets/paintings/stanczyk.jpg" data-decor="chamber" data-focus="0.62,0.5" data-portrait-focus="0.6,0.15">
+        <canvas class="paint" aria-hidden="true"></canvas>
+        <div class="weave"></div>
+        <div class="glaze"></div>
+        <div class="overlay page" data-rect="sheet">
+          <div class="writing writing-head" data-write><canvas aria-hidden="true"></canvas><h2 class="ink-text" id="narratio-heading">Of the thought that was lost.</h2></div>
+          <div class="writing writing-body" data-write data-line-height="1.5" data-speed="1040"><canvas aria-hidden="true"></canvas><p class="ink-text">You worked it out with your Agent weeks ago. You remember that it was said. You do not remember where.</p></div>
         </div>
-      </div>
-      <div class="container benefits">
-        <article class="benefit reveal"><span class="benefit-symbol" aria-hidden="true">↗</span><h3 class="title-2">Find the conversation</h3><p class="body-6">The question, the answer, and the detail you almost remembered.</p></article>
-        <article class="benefit reveal"><span class="benefit-symbol" aria-hidden="true">◎</span><h3 class="title-2">Stay close to the source</h3><p class="body-6">Read the original passage. See exactly where it came from.</p></article>
-        <article class="benefit reveal"><span class="benefit-symbol" aria-hidden="true">↳</span><h3 class="title-2">Carry the context forward</h3><p class="body-6">Take a cited excerpt into the next conversation, with its meaning intact.</p></article>
       </div>
     </section>
 
-    <section class="experience-section" id="preview" aria-labelledby="experience-heading">
-      <div class="container">
-        <div class="section-header reveal">
-          <div><p class="eyebrow caption-3">02 / The experience</p><h2 class="heading-2" id="experience-heading">A thought worth<br>finding again.</h2></div>
-          <p class="body-3">Try a small example archive.<br>Search a word. Follow a source.<br>See where the thread leads.</p>
-        </div>
+    <section class="chapter" id="preview" aria-labelledby="preview-heading"
+      data-scene data-mode="backdrop" data-src="assets/paintings/coronation.jpg" data-decor="hall" data-focus="0.5,0.45" data-portrait-focus="0.55,0.45">
+      <div class="backdrop" aria-hidden="true"><canvas class="paint"></canvas><div class="weave"></div><div class="glaze"></div></div>
+      <div class="chapter-body">
+        <div class="writing writing-title" data-write data-ink="#efe4cf" data-align="center"><canvas aria-hidden="true"></canvas><h2 class="ink-text" id="preview-heading">Find it again.</h2></div>
+        <p class="chapter-lede">Explore the app. Search across sources and read the original in the same workspace.</p>
 
-        <div class="archive-demo" aria-label="Interactive Raphael preview with fictional example records">
-          <div class="demo-search-row">
-            <svg class="search-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.75" cy="10.75" r="6.75"/><path d="m16 16 4.25 4.25"/></svg>
-            <label class="visually-hidden" for="archive-search">Search the example archive</label>
-            <input id="archive-search" class="body-3" type="search" placeholder="Try “local”, “research”, or “context”" autocomplete="off" spellcheck="false" aria-controls="result-panel">
-            <kbd class="caption-5 keyboard-hint">⌘ K</kbd>
-          </div>
-          <div class="demo-toolbar">
-            <div class="kind-filters" role="group" aria-label="Filter by record type">
-              <button type="button" class="filter-button caption-1 is-active" data-kind="all" aria-pressed="true">Everything</button>
-              <button type="button" class="filter-button caption-1" data-kind="conversation" aria-pressed="false">Conversations</button>
-              <button type="button" class="filter-button caption-1" data-kind="memory" aria-pressed="false">Memories</button>
-              <button type="button" class="filter-button caption-1" data-kind="instruction" aria-pressed="false">Instructions</button>
-              <button type="button" class="filter-button caption-1" data-kind="note" aria-pressed="false">Notes</button>
-            </div>
-            <div class="view-tabs" role="tablist" aria-label="Archive view">
-              <button id="tab-results" type="button" class="view-button caption-1 is-active" role="tab" aria-selected="true" aria-controls="result-panel" data-view="results">Results</button>
-              <button id="tab-map" type="button" class="view-button caption-1" role="tab" aria-selected="false" aria-controls="result-panel" data-view="map" tabindex="-1">Map</button>
-              <button id="tab-timeline" type="button" class="view-button caption-1" role="tab" aria-selected="false" aria-controls="result-panel" data-view="timeline" tabindex="-1">Timeline</button>
+        <div class="app-preview archive-demo" id="app-preview" data-theme="dark" aria-label="Interactive preview of the Raphael Mac application using example data">
+          <div class="app-titlebar" aria-hidden="true"><span class="window-lights"><i></i><i></i><i></i></span><span>Raphael</span></div>
+          <div class="app-header">
+            <div class="app-brand"><img src="assets/raphael-mark.png" alt="" width="26" height="26"><span>Raphael</span></div>
+            <div class="app-header-actions">
+              <button type="button" id="open-quick-search" class="native-button"><svg class="ui-icon" aria-hidden="true"><use href="#ui-search"/></svg>Quick search</button>
+              <label class="notch-control">Notch <input type="checkbox" role="switch" id="preview-notch"><span class="switch-track" aria-hidden="true"></span></label>
+              <button type="button" class="native-button icon-button" data-dialog="appearance-dialog" aria-label="Settings"><svg class="ui-icon" aria-hidden="true"><use href="#ui-settings"/></svg></button>
             </div>
           </div>
-          <div class="demo-content">
-            <div class="result-panel" id="result-panel" role="tabpanel" aria-labelledby="tab-results" tabindex="0">
-              <div class="result-meta"><span id="result-count" class="caption-2" role="status" aria-live="polite">Opening the example archive</span><span class="caption-5" id="view-explanation">Original source evidence</span></div>
-              <div id="archive-results"><noscript><p class="body-3 noscript-note">Enable JavaScript to explore the example archive. Raphael brings local agent histories, memories, and notes into one search workspace.</p></noscript></div>
-            </div>
-            <aside class="source-panel" aria-labelledby="source-title">
-              <div class="source-panel-heading"><span class="caption-3 eyebrow">The original, always</span><span class="source-glyph" aria-hidden="true">↗</span></div>
-              <div id="source-detail"><p class="body-3">Choose a passage to read its source.</p></div>
-              <div class="source-actions"><button class="copy-button button-sm" id="copy-context" type="button" disabled>Copy with source <span aria-hidden="true">↗</span></button><span class="caption-5" id="copy-status" role="status" aria-live="polite"></span></div>
+          <div class="app-search-row">
+            <svg class="ui-icon search-icon" aria-hidden="true"><use href="#ui-search"/></svg>
+            <label class="visually-hidden" for="archive-search">Search personal archive</label>
+            <input id="archive-search" type="search" placeholder="Search your conversations, memories, and instructions" autocomplete="off" spellcheck="false" aria-controls="result-panel">
+            <button type="button" class="native-button" data-dialog="sources-dialog"><svg class="ui-icon" aria-hidden="true"><use href="#ui-drive"/></svg>Sources</button>
+            <button type="button" class="native-button icon-button" id="refresh-preview" aria-label="Refresh memory files"><svg class="ui-icon" aria-hidden="true"><use href="#ui-refresh"/></svg></button>
+          </div>
+          <div class="app-panes">
+            <aside class="app-sidebar" aria-label="Library and filters">
+              <div class="library-summary"><p class="app-eyebrow">LIBRARY</p><h3>Your context</h3><p id="library-counts"></p></div>
+              <div class="kind-filters" role="group" aria-label="Filter by record type">
+                <button type="button" class="filter-button is-active" data-kind="all" aria-pressed="true"><svg class="ui-icon" aria-hidden="true"><use href="#ui-grid"/></svg>Everything</button>
+                <button type="button" class="filter-button" data-kind="conversation" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#ui-chat"/></svg>Conversations</button>
+                <button type="button" class="filter-button" data-kind="memory" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#ui-book"/></svg>Memories &amp; notes</button>
+                <button type="button" class="filter-button" data-kind="instruction" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#ui-rule"/></svg>Instructions</button>
+              </div>
+              <div class="source-filter"><label for="source-filter" class="app-eyebrow">FILTER BY SOURCE</label><select id="source-filter"><option>All sources</option></select></div>
+              <div class="add-sources"><p>Add a project to include its memory and rules, including Cursor CLI instructions.</p><button type="button" class="native-button" data-local-action="project"><svg class="ui-icon" aria-hidden="true"><use href="#ui-folder"/></svg>Add project…</button><button type="button" class="native-button" data-local-action="notes">Add notes…</button></div>
+            </aside>
+            <section class="app-results" aria-label="Search results">
+              <div class="results-toolbar"><strong id="result-count" role="status" aria-live="polite">Recently updated</strong><div class="view-tabs" role="tablist" aria-label="Display">
+                <button id="tab-results" type="button" class="view-button is-active" role="tab" aria-selected="true" aria-controls="result-panel" data-view="results">Results</button>
+                <button id="tab-map" type="button" class="view-button" role="tab" aria-selected="false" aria-controls="result-panel" data-view="map" tabindex="-1">Map</button>
+                <button id="tab-timeline" type="button" class="view-button" role="tab" aria-selected="false" aria-controls="result-panel" data-view="timeline" tabindex="-1">Timeline</button>
+              </div></div>
+              <div class="result-panel" id="result-panel" role="tabpanel" aria-labelledby="tab-results" tabindex="0"><p id="view-explanation" class="view-explanation" hidden></p><div id="archive-results"><noscript><p>Enable JavaScript to explore the example workspace.</p></noscript></div></div>
+            </section>
+            <aside class="source-panel" aria-label="Source inspector">
+              <div id="source-detail"></div>
+              <div class="source-actions" hidden><button class="native-button" id="copy-context" type="button" disabled>Copy with source</button><button class="native-button" id="reveal-source" type="button">Reveal file</button><span id="copy-status" role="status" aria-live="polite"></span></div>
             </aside>
           </div>
-          <div class="demo-footer caption-5"><span><span class="status-dot" aria-hidden="true"></span> Illustrative preview · example data</span><span>Your files are never opened by this preview.</span></div>
+          <div class="app-status"><span><svg class="ui-icon" aria-hidden="true"><use href="#ui-drive"/></svg><span id="app-status">Search stays on this Mac</span></span><button type="button" data-dialog="sources-dialog" id="context-file-count"></button></div>
+          <button class="notch-launcher" id="notch-launcher" type="button" hidden aria-label="Raphael notch quick search"><span>Raphael</span><span>⌕ Search</span></button>
+          <section class="quick-panel" id="quick-panel" role="dialog" aria-labelledby="quick-heading" hidden>
+            <h3 class="visually-hidden" id="quick-heading">Quick search your local memory</h3>
+            <div class="quick-input-row"><svg class="ui-icon" aria-hidden="true"><use href="#ui-search"/></svg><input id="quick-search" type="search" aria-label="Quick search your local memory" placeholder="Search memories, files, and conversations" autocomplete="off"><button type="button" class="icon-button" id="close-quick" aria-label="Close quick search">⎋</button></div>
+            <div id="quick-results"></div><div class="quick-footer"><span>↑↓ Select　↵ Open　esc Close</span><button type="button" id="open-workspace">Open Raphael</button></div>
+          </section>
         </div>
-        <p class="preview-caption caption-2">An excerpt keeps its source. A connection shows where it belongs. The rest is yours to explore.</p>
+        <p class="preview-caption">The Mac app’s workspace, with fictional example data. This browser preview never opens your files.</p>
       </div>
     </section>
 
-    <section class="process-section" id="how-it-works" aria-labelledby="process-heading">
-      <div class="container process-layout">
-        <figure class="detail-art reveal"><img src="assets/school-of-athens.webp" width="1000" height="666" loading="lazy" alt="A close view of scholars reading and discussing ideas in the School of Athens"><figcaption class="caption-5">II. Every thought has a beginning</figcaption></figure>
-        <div class="process-copy">
-          <p class="eyebrow caption-3">03 / Made to stay with you</p>
-          <h2 class="heading-3" id="process-heading">Your thinking.<br>A little more connected.</h2>
-          <ol class="process-list">
-            <li class="reveal"><span class="caption-3 step-number">01</span><div><h3 class="title-2">Bring your sources together</h3><p class="body-6">Choose your project memories, instructions, notes, and supported agent histories.</p></div></li>
-            <li class="reveal"><span class="caption-3 step-number">02</span><div><h3 class="title-2">Find the thread</h3><p class="body-6">Search the archive, narrow the results, and explore them as a list, a map, or a timeline.</p></div></li>
-            <li class="reveal"><span class="caption-3 step-number">03</span><div><h3 class="title-2">Return with the context</h3><p class="body-6">Read the original evidence and take a cited excerpt into whatever comes next.</p></div></li>
-          </ol>
-        </div>
-      </div>
-    </section>
-
-    <section class="questions-section" id="questions" aria-labelledby="questions-heading">
-      <div class="container questions-layout">
-        <div><p class="eyebrow caption-3">A few things to know</p><h2 class="heading-3" id="questions-heading">Before you begin.</h2><p class="body-6 questions-note">Raphael is taking shape.<br>This is a look at the direction.</p></div>
-        <div class="faq-list">
-          <details><summary class="title-3">Can I download Raphael yet?<span aria-hidden="true">+</span></summary><p class="body-6">Raphael is in development for macOS. There is no signed public download on this page yet. The interactive archive above is a preview of the experience.</p></details>
-          <details><summary class="title-3">Which tools can it read?<span aria-hidden="true">+</span></summary><p class="body-6">The native implementation uses adapters for Codex, Claude Code, Cursor, and other supported local agent histories, alongside memory files and selected notes. Coverage depends on each tool's storage format; some Cursor Desktop formats are still being added.</p></details>
-          <details><summary class="title-3">Does it change my original files?<span aria-hidden="true">+</span></summary><p class="body-6">The added memory index reads source files and stores its own searchable records. Your original memory and instruction files remain intact.</p></details>
-          <details><summary class="title-3">Where does the search happen?<span aria-hidden="true">+</span></summary><p class="body-6">The native memory index and its search run on your Mac. The website preview searches fictional records in your browser. Optional provider features in the native application have their own network behaviour.</p></details>
-          <details><summary class="title-3">What do the lines on the map mean?<span aria-hidden="true">+</span></summary><p class="body-6">Each line connects a matching passage to its source. Select a passage to inspect its original context and citation.</p></details>
-          <details><summary class="title-3">Will other agents be able to search it?<span aria-hidden="true">+</span></summary><p class="body-6">Local CLI and MCP access are planned, alongside evaluated semantic retrieval and reviewable decision history. Those features are not part of the current implementation.</p></details>
+    <section class="chapter questions" id="questions" aria-labelledby="questions-heading"
+      data-scene data-mode="backdrop" data-src="assets/paintings/fallen-angel.jpg" data-decor="angel" data-focus="0.3,0.5" data-portrait-focus="0.35,0.3">
+      <div class="backdrop" aria-hidden="true"><canvas class="paint"></canvas><div class="weave"></div><div class="glaze"></div></div>
+      <div class="chapter-body questions-body">
+        <div class="writing writing-title" data-write data-ink="#efe4cf"><canvas aria-hidden="true"></canvas><h2 class="ink-text" id="questions-heading">Before you begin.</h2></div>
+        <div class="faq">
+          <details><summary>Can I download Raphael yet?</summary><p>Raphael can be built from source on a Mac with access to the private repository. The commands below use Swift and a compatible Apple SDK. A public installer is not available yet. <a href="#close">See the build commands.</a></p></details>
+          <details><summary>Which tools can it read?</summary><p>Supported local histories from Claude Code, Codex, and Cursor / Cursor CLI, plus memory files, project instructions, and notes you choose. Some Cursor formats provide chat titles only.</p></details>
+          <details><summary>Does it change my files?</summary><p>No. It reads your sources and keeps its own index. The originals stay as they are.</p></details>
+          <details><summary>Where does the search happen?</summary><p>On your Mac, without signing in to an agent account. This page searches only fictional examples in your browser.</p></details>
         </div>
       </div>
     </section>
 
-    <section class="closing-section" aria-labelledby="closing-heading">
-      <div class="container closing-layout"><span class="closing-star" aria-hidden="true">✳</span><h2 class="heading-2" id="closing-heading">Good thoughts<br>deserve a way back.</h2><a class="button button-md" href="#preview">Try the preview <span aria-hidden="true">↗</span></a><p class="caption-2">Browse the example archive. No sign up required.</p></div>
+    <section class="scene close" id="close" aria-labelledby="close-heading"
+      data-scene data-mode="backdrop" data-src="assets/paintings/columns.jpg" data-decor="sky" data-focus="0.5,0.5" data-portrait-focus="0.5,0.5">
+      <canvas class="paint" aria-hidden="true"></canvas>
+      <div class="weave"></div>
+      <div class="glaze"></div>
+      <div class="close-body">
+        <div class="writing writing-title" data-write data-align="center"><canvas aria-hidden="true"></canvas><h2 class="ink-text" id="close-heading">Pick up the thread.</h2></div>
+        <a class="daub later" href="#preview">
+          <svg viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"><path d="M8 30 C 60 4, 214 2, 294 16 C 302 34, 266 58, 150 56 C 60 60, 4 52, 8 30 Z"/></svg>
+          <span>Try the preview</span>
+        </a>
+        <section class="source-build later" aria-labelledby="build-heading">
+          <div class="source-build-header"><h3 id="build-heading">Build on your Mac</h3><button type="button" id="copy-build">Copy commands</button></div>
+          <p>Early development · macOS 14 or later</p>
+          <pre tabindex="0" aria-label="Raphael source build commands"><code id="build-commands">git clone https://github.com/Prigoistic/Raphael.git
+cd Raphael
+make build-local</code></pre>
+          <p>Requires access to the private GitHub repository, Python 3, and Swift with a compatible Apple SDK. The build prints the path to your Raphael.app.</p>
+          <div class="source-build-footer"><a href="https://github.com/Prigoistic/Raphael/blob/main/docs/development.md" target="_blank" rel="noopener noreferrer">Build guide · GitHub access required ↗</a><span id="build-copy-status" role="status"></span></div>
+        </section>
+      </div>
     </section>
   </main>
 
-  <footer class="site-footer container">
-    <a class="brand footer-brand" href="#home" aria-label="Back to Raphael home"><span class="title-1">raphael</span><span class="caption-5">A place for your thinking.</span></a>
-    <div class="footer-links"><button class="text-link caption-2" type="button" data-dialog="privacy-dialog">Privacy</button><button class="text-link caption-2" type="button" data-dialog="terms-dialog">Preview terms</button><button class="text-link caption-2" type="button" data-dialog="credits-dialog">Art &amp; credits</button></div>
-    <span class="caption-5 footer-note">A Mac app in development.</span>
+  <footer class="site-footer">
+    <span>Raphael · A Mac app in development.</span>
+    <nav class="footer-links" aria-label="Site information">
+      <button type="button" data-dialog="privacy-dialog">Privacy</button>
+      <button type="button" data-dialog="terms-dialog">Preview terms</button>
+      <button type="button" data-dialog="credits-dialog">Art &amp; credits</button>
+    </nav>
   </footer>
 
-  <dialog id="privacy-dialog" class="information-dialog" aria-labelledby="privacy-heading"><button class="dialog-close" type="button" aria-label="Close privacy information">×</button><p class="eyebrow caption-3">Your context is yours</p><h2 class="heading-4" id="privacy-heading">Privacy in this preview</h2><p class="body-3">This website uses fictional example records. Search runs in your browser; your queries are not sent to an application server.</p><p class="body-3">This version includes no account form, analytics, advertising, or tracking cookies. The font and artwork are served with the site. Your hosting provider may keep ordinary access logs.</p><p class="body-3">The native application is a separate product in development. Its optional provider features have their own network behaviour.</p></dialog>
-  <dialog id="terms-dialog" class="information-dialog" aria-labelledby="terms-heading"><button class="dialog-close" type="button" aria-label="Close preview terms">×</button><p class="eyebrow caption-3">A work in progress</p><h2 class="heading-4" id="terms-heading">About this preview</h2><p class="body-3">The archive on this page is an illustrative browser demonstration. Its records are fictional and its interactions do not open or index your files.</p><p class="body-3">The native macOS implementation is still being qualified. This page offers no public download, account, purchase, or hosted memory service.</p><p class="body-3">Semantic retrieval, reviewed decision extraction, and agent access are planned work. No performance or customer claims are made by the example archive.</p></dialog>
-  <dialog id="credits-dialog" class="information-dialog" aria-labelledby="credits-heading"><button class="dialog-close" type="button" aria-label="Close artwork credits">×</button><p class="eyebrow caption-3">In good company</p><h2 class="heading-4" id="credits-heading">Art &amp; credits</h2><p class="body-3">Artwork: Raphael, <span class="artwork-title">The School of Athens</span>. The reproduction was supplied as a visual reference for this project.</p><p class="body-3"><a class="inline-link" href="https://www.museivaticani.va/content/museivaticani/en/collezioni/musei/stanze-di-raffaello/stanza-della-segnatura/scuola-di-atene.html" target="_blank" rel="noopener noreferrer">Explore the artwork at the Vatican Museums ↗</a></p><p class="body-3">Typeface: Geist, under the SIL Open Font License. The native app builds on Agent Sessions by Alexander Malakhov, with its MIT license retained. Design guidance follows Elaya's landing page design skill, interpreted through the supplied art direction.</p></dialog>
+  <dialog id="sources-dialog" class="native-dialog" aria-labelledby="sources-heading">
+    <div class="native-dialog-head"><h2 id="sources-heading">Sources</h2><button class="dialog-close" type="button" aria-label="Close sources">×</button></div>
+    <p>Example sources in this preview</p><div id="example-sources"></div>
+    <p>The Mac app discovers supported local conversations. Add a project for memory files, AGENTS.md, CLAUDE.md, and Cursor rules, or add a notes folder.</p>
+    <div class="dialog-actions"><button type="button" class="native-button" data-local-action="project">Add project…</button><button type="button" class="native-button" data-local-action="notes">Add notes…</button></div>
+  </dialog>
+  <dialog id="local-action-dialog" class="native-dialog" aria-labelledby="local-action-heading"><div class="native-dialog-head"><h2 id="local-action-heading">Add a project</h2><button class="dialog-close" type="button" aria-label="Close source information">×</button></div><p id="local-action-description"></p><p>This website uses example data. Your files remain on your Mac.</p></dialog>
+  <dialog id="appearance-dialog" class="native-dialog" aria-labelledby="appearance-heading"><div class="native-dialog-head"><h2 id="appearance-heading">Appearance</h2><button class="dialog-close" type="button" aria-label="Close appearance settings">×</button></div><p>Choose the workspace appearance.</p><div class="dialog-actions" role="group" aria-label="Appearance"><button type="button" class="native-button" data-appearance="dark" aria-pressed="true">Dark</button><button type="button" class="native-button" data-appearance="light" aria-pressed="false">Light</button></div></dialog>
+
+  <dialog id="privacy-dialog" class="information-dialog" aria-labelledby="privacy-heading">
+    <button class="dialog-close" type="button" aria-label="Close privacy information">×</button>
+    <h2 id="privacy-heading">Privacy in this preview</h2>
+    <p>This website uses fictional example records. Search runs in your browser; your queries are not sent to an application server.</p>
+    <p>There is no account form, analytics, advertising, or tracking cookie. The paintings, fonts, and handwriting are served with the site. The site’s hosting provider may keep ordinary access logs.</p>
+    <p>The native app is separate from this preview. This website does not connect to its local archive or read your files.</p>
+  </dialog>
+  <dialog id="terms-dialog" class="information-dialog" aria-labelledby="terms-heading">
+    <button class="dialog-close" type="button" aria-label="Close preview terms">×</button>
+    <h2 id="terms-heading">About this preview</h2>
+    <p>The archive on this page is an illustrative browser demonstration. Its records are fictional and its interactions do not open or index your files.</p>
+    <p>The native macOS implementation is still being qualified. This page offers no public download, account, purchase, or hosted memory service.</p>
+    <p>Semantic retrieval, reviewed decision extraction, and agent access are planned work. No performance or customer claims are made by the example archive.</p>
+  </dialog>
+  <dialog id="credits-dialog" class="information-dialog" aria-labelledby="credits-heading">
+    <button class="dialog-close" type="button" aria-label="Close artwork credits">×</button>
+    <h2 id="credits-heading">Art &amp; credits</h2>
+    <p>Each scene is repainted live in your browser, stroke by stroke, from these sources.</p>
+    <ul class="credit-list">
+      <li><cite>The School of Athens</cite>, Raphael, 1509–1511</li>
+      <li><cite>Stańczyk</cite>, Jan Matejko, 1862</li>
+      <li><cite>The Coronation of Napoleon</cite>, Jacques-Louis David, 1805–1807</li>
+      <li><cite>Fallen Angel</cite>, Alexandre Cabanel, 1847</li>
+      <li>Columns and clouds, supplied by the project owner</li>
+    </ul>
+    <p>Paintings are public domain scans from <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>. Type: Alegreya, and the EMS Allure single stroke hand, both under the SIL Open Font License. The Raphael name is drawn with pen strokes made for this site.</p>
+    <p>The native app builds on Agent Sessions by Alexander Malakhov, with its MIT license retained.</p>
+  </dialog>
 </body>
 </html>

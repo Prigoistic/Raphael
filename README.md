@@ -2,6 +2,9 @@
   <img src="docs/images/raphael-banner.svg" alt="Raphael — a personal search workspace connecting conversations, memories, instructions, and notes" width="100%">
 </p>
 
+**[Visit Raphael](https://raphael-henna.vercel.app)** · [Try the product preview](https://raphael-henna.vercel.app/#preview)
+
+
 <p align="center">
   <strong>Find the conversation. Recover the context.</strong>
 </p>
@@ -74,24 +77,29 @@ some Cursor Desktop storage formats remain unsupported. See the
 [coverage and validation notes](docs/validation.md).
 
 The added memory index and its search run on your Mac. Original files stay
-read-only. The inherited application also has optional provider/network features;
-see [data handling](SECURITY.md) for that boundary.
+read-only. Search and local agent activity require no provider sign-in. Inherited account/usage
+monitoring and cloud polling are retired; see [data handling](SECURITY.md).
 
 ## Quick start
 
 Raphael currently builds from source. You'll need **macOS 14 or later** and
-**Xcode** for the full app. The focused checks use Swift command-line tools and
-Node.js; native CI targets Xcode 26.3.
+a compatible Apple SDK with Swift command-line tools for `make build-local`, or
+**Xcode** for the standard build and XCTest. Focused checks also use Node.js;
+native CI targets Xcode 26.3.
 
 ```bash
 git clone https://github.com/Prigoistic/Raphael.git
 cd Raphael
 
 make check
-make build
+make build-local
 ```
 
-Open the project in Xcode:
+The local build prints the path to a new `Raphael.app` under `.local/apps`.
+See the [build guide](docs/development.md) for SDK compatibility. The repository
+is currently private, so cloning requires an authorized GitHub account.
+
+For the standard Xcode build, open the project:
 
 ```bash
 open apps/macos/AgentSessions.xcodeproj
@@ -112,11 +120,13 @@ names; the visible product is Raphael.
 
 ## Website
 
-A single-page introduction pairs the School of Athens with a working example
-archive. Search, filters, source map, timeline, and cited context copying run in
-the browser with fictional records. The preview never opens visitors' files.
+A single-page introduction that paints itself: public domain masterpieces are
+repainted live, stroke by stroke, the name is written with a pen, and headings write
+themselves. It includes a working example archive. Search, filters, source map,
+timeline, and cited context copying run in the browser with fictional records. The
+preview never opens visitors' files.
 
-![Raphael website with a burgundy headline and an arched School of Athens fresco](docs/images/website-desktop.jpg)
+![Raphael website: the name written in ink on a painted Roman tablet above a repainted School of Athens](docs/images/website-desktop.jpg)
 
 ```bash
 make web-check
@@ -125,7 +135,10 @@ make web-preview
 
 Open `http://127.0.0.1:4763`. Requires Node.js 22 or later. The site is in
 [`apps/web`](apps/web); [website setup](docs/website.md) covers builds, deployment,
-and validation. A public hosting destination is not configured yet.
+and validation. The public website is hosted at
+[raphael-henna.vercel.app](https://raphael-henna.vercel.app/).
+The landing page includes the source build commands; repository access is required.
+Raphael has no published npm package or public installer yet.
 
 ## Current status
 

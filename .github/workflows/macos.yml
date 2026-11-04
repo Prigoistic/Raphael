@@ -27,6 +27,8 @@ jobs:
         run: |
           bash scripts/personal_search_checks.sh
           bash scripts/personal_search_fork_checks.sh
+          bash scripts/cursor_cli_checks.sh
+          bash scripts/local_sources_checks.sh
           node --test integrations/opencode-presence/presence.test.mjs
       - name: Validate localization catalogs
         run: |

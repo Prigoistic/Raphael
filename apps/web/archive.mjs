@@ -39,7 +39,7 @@ export const records = [
   },
   {
     id: 'research-note',
-    kind: 'note',
+    kind: 'memory',
     source: 'Research notes',
     title: 'Questions for the next experiment',
     excerpt: 'What would show that a search result helped us recover the right evidence?',
@@ -67,6 +67,13 @@ export const records = [
     location: 'Claude / Example project / event scope_009',
     text: '[User]\nThese two notes use the same name, but they came from different projects.\n\n[Assistant]\nKeep the complete source path with each note. Shared vocabulary alone does not prove that two records describe the same project or decision.',
   },
+  {
+    id: 'cursor-title-only', kind: 'conversation', source: 'Cursor / Cursor CLI',
+    title: 'Local context for a new project', excerpt: 'Example project · Title only',
+    date: '2026-10-22T10:15:00Z', location: 'example-project/.cursor/chats/example/store.db',
+    metadataOnly: true,
+    text: 'Raphael found this Cursor chat’s title and location, but this storage format does not provide a readable message transcript. Project rules and instructions are separate: use Sources → Add project to include them.',
+  },
 ];
 
 export function queryTerms(query) {
@@ -77,12 +84,12 @@ export function queryTerms(query) {
     .filter(Boolean);
 }
 
-export function searchArchive(query = '', kind = 'all', view = 'results', archive = records) {
+export function searchArchive(query = '', kind = 'all', view = 'results', archive = records, source = 'All sources') {
   const terms = queryTerms(query);
   const hasText = String(query).trim().length > 0;
   if (hasText && terms.length === 0) return [];
   return archive
-    .filter((record) => kind === 'all' || record.kind === kind)
+    .filter((record) => (kind === 'all' || record.kind === kind) && (source === 'All sources' || record.source === source))
     .map((record) => {
       const title = record.title.toLowerCase();
       const haystack = [record.title, record.excerpt, record.source, record.text].join(' ').toLowerCase();
@@ -101,6 +108,7 @@ export function searchArchive(query = '', kind = 'all', view = 'results', archiv
 }
 
 export function contextPacket(record) {
+  if (record.metadataOnly) throw new Error('Message transcript unavailable for this title-only record.');
   return [
     'Raphael website preview · fictional example evidence',
     `Title: ${record.title}`,

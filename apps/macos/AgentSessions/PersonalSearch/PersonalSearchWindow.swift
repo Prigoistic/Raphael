@@ -8,9 +8,14 @@ struct PersonalSearchWindow: View {
     @StateObject private var library = PersonalSearchLibrary()
     @StateObject private var coordinator: SearchCoordinator
     private let store: SearchSessionStore
+    private let catalog: SessionProviderCatalog
+    @StateObject private var transcriptFocus = WindowFocusCoordinator()
+    @StateObject private var transcriptSearch = UnifiedSearchState()
 
-    init(unified: UnifiedSessionIndexer, catalog: SessionProviderCatalog) {
+    init(unified: UnifiedSessionIndexer, catalog: SessionProviderCatalog, library: PersonalSearchLibrary? = nil) {
         self.unified = unified
+        self.catalog = catalog
+        _library = StateObject(wrappedValue: library ?? PersonalSearchLibrary())
         let adapters = Dictionary(uniqueKeysWithValues: SessionSourceRegistry.ordered.map {
             ($0.descriptor.source, catalog[$0.descriptor.source].searchAdapter)
         })
@@ -23,30 +28,70 @@ struct PersonalSearchWindow: View {
         PersonalSearchView(library: library,
             searchConversations: search,
             resolveConversation: preview,
-            openConversation: open)
+            conversationDetail: fullConversation)
+        .onChange(of: library.selectedID) { _, _ in
+            if let record = library.selection, let session = session(for: record) {
+                transcriptFocus.perform(.selectSession(id: session.id))
+                unified.setFocusedSession(!record.isMetadataOnly ? session : nil)
+            } else {
+                unified.setFocusedSession(nil)
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .openTranscriptFindFromMenu)) { _ in
+            transcriptFocus.perform(.openTranscriptFind)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .navigateToSessionFromCockpit)) { _ in
+            consumePendingConversation()
+        }
+        .task { consumePendingConversation() }
         .onReceive(coordinator.$results) { sessions in
             guard !library.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-            library.conversations = sessions.prefix(100).map(Self.record)
+            library.conversations = visibleSessions(sessions).map(Self.record)
             library.reconcileSelection()
         }
         .onReceive(coordinator.$isRunning) { library.isSearchingConversations = $0 }
+        .onReceive(coordinator.$databaseNotice) { library.conversationNotice = $0 }
         .onReceive(unified.$allSessions) { sessions in
             let allowed = unified.allowedSearchSources()
-            library.sessionCount = sessions.filter { allowed.contains($0.source) }.count
+            let available = sessions.filter { allowed.contains($0.source) }
+            library.sessionCount = visibleSessions(available).count
+            library.conversationSources = SessionSourceRegistry.ordered.compactMap { adapter in
+                let source = adapter.descriptor.source
+                let matches = sessions.filter { $0.source == source }
+                guard [.codex, .claude, .cursor].contains(source) || !matches.isEmpty else { return nil }
+                return PersonalConversationSource(id: source.rawValue,
+                    name: source == .cursor ? "Cursor / Cursor CLI" : adapter.descriptor.shortLabel,
+                    count: matches.count, metadataOnlyCount: matches.filter(Self.isMetadataOnly).count,
+                    enabled: allowed.contains(source))
+            }
             // An active search is restarted on the authoritative dataset revision
             // below. For the empty query, keep the recent list fresh directly.
             if library.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { showRecent(sessions) }
+            consumePendingConversation()
         }
         .onReceive(unified.$searchDatasetMembershipRevision.dropFirst().debounce(for: .milliseconds(100), scheduler: RunLoop.main)) { _ in
             if !library.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { search(library.query) }
         }
-        .onDisappear { coordinator.cancel() }
+        .onDisappear { coordinator.cancel(); unified.setFocusedSession(nil) }
+        .onChange(of: library.includeSubagents) { _, _ in
+            library.sessionCount = visibleSessions(unified.allSessions.filter { unified.allowedSearchSources().contains($0.source) }).count
+            search(library.query)
+        }
+    }
+
+    private func visibleSessions(_ sessions: [Session]) -> [Session] {
+        sessions.filter { !$0.isHousekeeping && (library.includeSubagents || !$0.isSubagent) }
+    }
+
+    fileprivate static func isMetadataOnly(_ session: Session) -> Bool {
+        session.source == .cursor && session.filePath.hasSuffix("/store.db")
+            && !CursorACPStoreReader.isACPStore(URL(fileURLWithPath: session.filePath))
     }
 
     private func showRecent(_ sessions: [Session]) {
         let allowed = unified.allowedSearchSources()
-        library.conversations = sessions.filter { allowed.contains($0.source) && !$0.isHousekeeping }
-            .sorted { $0.modifiedAt > $1.modifiedAt }.prefix(100).map(Self.record)
+        library.conversations = visibleSessions(sessions.filter { allowed.contains($0.source) })
+            .sorted { $0.modifiedAt > $1.modifiedAt }.map(Self.record)
         library.reconcileSelection()
     }
 
@@ -61,12 +106,15 @@ struct PersonalSearchWindow: View {
             allowed: unified.allowedSearchSources(), enableDeepScan: false, all: unified.allSessions)
     }
 
-    private static func record(_ session: Session) -> PersonalSearchRecord {
-        PersonalSearchRecord(id: "session:\(session.source.rawValue):\(session.id)", kind: .conversation,
-            title: session.listTitle, source: session.source.rawValue.capitalized, path: session.filePath,
+    fileprivate static func record(_ session: Session) -> PersonalSearchRecord {
+        var record = PersonalSearchRecord(id: "session:\(session.source.rawValue):\(session.id)", kind: .conversation,
+            title: String(session.listTitle.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ").prefix(160)),
+            source: session.source == .cursor ? "Cursor / Cursor CLI" : session.source.descriptor.shortLabel, path: session.filePath,
             line: nil, endLine: nil, modified: session.modifiedAt,
             excerpt: session.rowRepoDisplay,
-            text: "Select this conversation to read matching user and assistant messages. Full tool activity is available in Open transcript.")
+            text: "Select this conversation to read its messages and tool activity here.")
+        record.isMetadataOnly = isMetadataOnly(session)
+        return record
     }
 
     private func session(for record: PersonalSearchRecord) -> Session? {
@@ -77,11 +125,16 @@ struct PersonalSearchWindow: View {
         guard let session = session(for: record) else {
             throw PersonalIndexError.unsafeFile("This conversation is no longer in the current archive. Refresh and try again.")
         }
+        if record.isMetadataOnly {
+            var metadata = record
+            metadata.text = "Raphael found this Cursor chat's title and location, but this storage format does not currently provide a readable message transcript.\n\nYou can reveal its local file or resume it in Cursor CLI. Project rules and instructions are separate: use Sources → Add project to include them."
+            return metadata
+        }
         let store = self.store
         let parsed = await Task.detached(priority: .utility) { await store.parseFull(session: session) }.value
         try Task.checkCancellation()
         guard let parsed else {
-            throw PersonalIndexError.unsafeFile("Could not read this conversation. Use Open transcript for the provider's detailed status.")
+            throw PersonalIndexError.unsafeFile("Could not read this conversation. The conversation reader shows the provider's detailed status.")
         }
         let tokens = query.lowercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init)
         let messages = parsed.events.filter { ($0.kind == .user || $0.kind == .assistant) && !($0.text ?? "").isEmpty }
@@ -96,7 +149,7 @@ struct PersonalSearchWindow: View {
         var remaining = 24_000
         var blocks: [String] = []
         if matching.isEmpty && !tokens.isEmpty {
-            blocks.append("No matching dialogue excerpt. This result may match its title, metadata, or tool activity. Showing opening messages; use Open transcript for the full source.")
+            blocks.append("No matching dialogue excerpt. This result may match its title, metadata, or tool activity. Showing opening messages; read the conversation for the full source.")
         }
         for event in selected {
             guard remaining > 0 else { break }
@@ -106,32 +159,166 @@ struct PersonalSearchWindow: View {
             blocks.append("[\(event.kind.rawValue) · event \(event.id)]\n\(text)" + (text.count < original.count ? "\n[excerpt truncated]" : ""))
         }
         if selected.count < (matching.isEmpty ? messages.count : matching.count) || remaining == 0 {
-            blocks.append("[Preview limited to 12 messages / 24,000 characters. Open transcript for the complete conversation.]")
+            blocks.append("[Preview limited to 12 messages / 24,000 characters. The conversation reader shows the complete source.]")
         }
         result.text = blocks.isEmpty ? "No user or assistant text is available in this source." : blocks.joined(separator: "\n\n")
         result.excerpt = String((selected.first?.text ?? result.excerpt).prefix(240))
         return result
     }
 
-    private func open(_ record: PersonalSearchRecord) {
-        guard let session = session(for: record) else { return }
-        // The existing pending-navigation bridge also handles a closed main
-        // window and reveals a session hidden by that window's filters.
-        CockpitNavigationBridge.store(PendingCockpitNavigationRequest(
-            unifiedSessionID: session.id, sourceRawValue: session.source.rawValue,
-            runtimeSessionID: nil, logPath: session.filePath,
-            workingDirectory: session.cwd, createdAt: Date()))
-        AppWindowRouter.showAgentSessionsWindow()
-        NotificationCenter.default.post(name: .navigateToSessionFromCockpit, object: session.id,
-            userInfo: ["source": session.source.rawValue, "logPath": session.filePath,
-                       "workingDirectory": session.cwd ?? ""])
+    private func fullConversation(_ record: PersonalSearchRecord) -> AnyView? {
+        guard let session = session(for: record), !record.isMetadataOnly else { return nil }
+        return AnyView(
+            TranscriptHostView(kind: session.source, selection: session.id, catalog: catalog)
+                .environmentObject(transcriptFocus)
+                .environmentObject(transcriptSearch)
+                .environment(\.embeddedConversationReader, true)
+                .id(record.id)
+                .task(id: record.id) {
+                    guard !Task.isCancelled,
+                          library.selectedID == record.id,
+                          unified.allowedSearchSources().contains(session.source) else { return }
+                    let provider = catalog[session.source]
+                    if let current = provider.indexerObject.allSessions.first(where: { $0.id == session.id }),
+                       current.events.isEmpty || current.isPartiallyHydrated {
+                        provider.handle.reloadFocusedSession(session.id, false, .selection)
+                    }
+                    unified.setFocusedSession(session)
+                }
+        )
     }
+
+    private func open(_ record: PersonalSearchRecord) {
+        library.revealConversation(record)
+    }
+
+    /// Notch/deep-link navigation uses the same list and detail panes as search.
+    private func consumePendingConversation() {
+        guard let pending = CockpitNavigationBridge.load(),
+              let session = unified.allSessions.first(where: {
+                  (pending.sourceRawValue == nil || $0.source.rawValue == pending.sourceRawValue)
+                      && ($0.id == pending.unifiedSessionID || $0.filePath == pending.logPath)
+              }) else { return }
+        open(Self.record(session))
+        CockpitNavigationBridge.clearIfMatching(unifiedSessionID: pending.unifiedSessionID)
+    }
+
 }
 
 struct OpenPersonalSearchWindowButton: View {
-    @Environment(\.openWindow) private var openWindow
     var body: some View {
-        Button("Search Raphael…") { openWindow(id: "PersonalSearch") }
+        Button("Search Raphael…") {
+            AppWindowRouter.showAgentSessionsWindow()
+        }
             .keyboardShortcut("k", modifiers: [.command, .shift])
+    }
+}
+
+/// A separate query state for the transient panel, sharing the existing local
+/// retrieval implementations and source configuration with the main workspace.
+@MainActor
+final class RaphaelQuickSearchController {
+    let library = PersonalSearchLibrary()
+    private let unified: UnifiedSessionIndexer
+    private let workspace: PersonalSearchLibrary
+    private let coordinator: SearchCoordinator
+    private var subscriptions = Set<AnyCancellable>()
+    private var queryTask: Task<Void, Never>?
+    private var refreshTask: Task<Void, Never>?
+    private var visible = false
+    private var activeQuery = ""
+    private var lastRefresh: Date?
+
+    init(unified: UnifiedSessionIndexer, catalog: SessionProviderCatalog, workspace: PersonalSearchLibrary) {
+        self.unified = unified
+        self.workspace = workspace
+        let adapters = Dictionary(uniqueKeysWithValues: SessionSourceRegistry.ordered.map {
+            ($0.descriptor.source, catalog[$0.descriptor.source].searchAdapter)
+        })
+        coordinator = SearchCoordinator(store: SearchSessionStore(adapters: adapters))
+        library.$query.dropFirst().sink { [weak self] query in self?.scheduleSearch(query) }.store(in: &subscriptions)
+        coordinator.$results.sink { [weak self] sessions in
+            guard let self, self.visible, self.library.query == self.activeQuery,
+                  !self.activeQuery.isEmpty else { return }
+            self.library.conversations = self.visibleSessions(sessions).map(PersonalSearchWindow.record)
+            self.library.reconcileQuickSelection()
+        }.store(in: &subscriptions)
+        coordinator.$isRunning.sink { [weak self] in self?.library.isSearchingConversations = $0 }.store(in: &subscriptions)
+        unified.$allSessions.debounce(for: .milliseconds(100), scheduler: RunLoop.main).sink { [weak self] sessions in
+            guard let self, self.visible else { return }
+            self.library.sessionCount = self.visibleSessions(sessions).count
+            if self.library.query.isEmpty { self.showRecent() }
+        }.store(in: &subscriptions)
+    }
+
+    func setVisible(_ visible: Bool) {
+        self.visible = visible
+        if !visible {
+            queryTask?.cancel()
+            coordinator.cancel()
+            return
+        }
+        let rootsChanged = library.roots != workspace.roots
+        library.roots = workspace.roots
+        library.includeSubagents = workspace.includeSubagents
+        if rootsChanged || lastRefresh == nil || Date().timeIntervalSince(lastRefresh!) > 30 {
+            lastRefresh = Date()
+            refreshTask?.cancel()
+            refreshTask = Task { [weak self] in
+                guard let self else { return }
+                await self.library.refresh()
+                self.library.reconcileQuickSelection()
+            }
+        }
+        scheduleSearch(library.query)
+    }
+
+    func open(_ record: PersonalSearchRecord) {
+        workspace.revealEvidence(record, query: library.query)
+        AppWindowRouter.showAgentSessionsWindow()
+    }
+
+    func openLibrary(sources: Bool = false) {
+        workspace.scope = .all
+        workspace.sourceFilter = "All sources"
+        workspace.query = library.query
+        workspace.showSources = sources
+        AppWindowRouter.showAgentSessionsWindow()
+    }
+
+    private func visibleSessions(_ sessions: [Session]) -> [Session] {
+        let allowed = unified.allowedSearchSources()
+        return sessions.filter { allowed.contains($0.source) && !$0.isHousekeeping && (library.includeSubagents || !$0.isSubagent) }
+    }
+
+    private func showRecent() {
+        library.conversations = visibleSessions(unified.allSessions)
+            .sorted { $0.modifiedAt > $1.modifiedAt }.prefix(100).map(PersonalSearchWindow.record)
+        library.reconcileQuickSelection()
+    }
+
+    private func scheduleSearch(_ query: String) {
+        queryTask?.cancel()
+        coordinator.cancel()
+        guard visible else { return }
+        activeQuery = query
+        library.memories = []
+        library.conversations = []
+        library.selectedID = nil
+        if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { showRecent() }
+        else { library.isSearchingConversations = true; library.isSearchingMemories = true }
+        queryTask = Task { [weak self] in
+            guard let self else { return }
+            if !query.isEmpty {
+                do { try await Task.sleep(nanoseconds: 180_000_000) } catch { return }
+            }
+            guard !Task.isCancelled, self.visible, self.library.query == query else { return }
+            if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                self.coordinator.start(query: query, filters: Filters(query: query), allowed: self.unified.allowedSearchSources(),
+                                       enableDeepScan: false, all: self.unified.allSessions)
+            }
+            await self.library.searchMemory()
+            self.library.reconcileQuickSelection()
+        }
     }
 }

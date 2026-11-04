@@ -19,6 +19,19 @@ private final class SearchCoordinatorTestStore: SearchSessionStoring {
 }
 
 final class SessionParserTests: XCTestCase {
+    @MainActor
+    func testSearchCoordinatorFallsBackWhenOpeningIndexFails() async throws {
+        let record = makeRepoSession(id: "fallback-record", source: .codex, repoName: "fallbackrepo")
+        let coordinator = SearchCoordinator(store: SearchCoordinatorTestStore(), openDatabase: {
+            throw IndexDB.DBError.openFailed("Simulated index unavailable")
+        })
+        XCTAssertNotNil(coordinator.databaseNotice)
+        coordinator.start(query: "repo:fallbackrepo", filters: Filters(query: "repo:fallbackrepo"),
+                          allowed: [.codex], enableDeepScan: false, all: [record])
+        try await waitForSearchResults(coordinator, expectedIDs: [record.id])
+        XCTAssertFalse(coordinator.isRunning)
+    }
+
     func fixtureURL(_ name: String) -> URL {
         let bundle = Bundle(for: type(of: self))
         return bundle.url(forResource: name, withExtension: "jsonl")!

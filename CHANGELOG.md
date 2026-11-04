@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+- Add source build commands and clipboard copying to the landing page, state the private repository and Apple SDK requirements, and link the deployed website from the README.
+
+- Align the website preview with the native app: shared three-pane workspace, the same four type filters, source picker, direct conversation reader, title-only Cursor handling, and functional quick-search, notch, Sources, and appearance controls.
+
+- Use “your Agent” in the website’s opening story instead of naming one provider.
+
+- Publish the painted Raphael website and interactive example archive on a separate Vercel URL. Refine local/privacy and Cursor CLI copy, repair fresh section links and painting fallbacks, and verify desktop/mobile layouts, citations, metadata, and branded 404 responses.
+
+- Remove the duplicate Search / Conversations section switch. Conversations now only filters the shared search, preserving its query and source/display settings; selecting any readable conversation opens its full transcript in the existing inspector.
+
+- Replace the empty/passive notch panel with Spotlight-style local quick search: visible launcher, recent records, live matches, arrow-key selection, Return to open, and Escape/outside-click dismissal.
+
+- Give Raphael its own Roman monogram icon, wordmark, and pigment accent; update active loading/settings/permission text and route support to Raphael while retaining upstream attribution.
+
+- Give Search and Conversations one persistent three-pane layout, shared controls and appearance, with full transcripts in the existing detail pane and independent browsing state.
+- Remove inherited provider auth, usage polling, and quota prompts from Raphael; the notch now shows local agent activity and legacy usage preferences are retired.
+- Make Search the default Raphael workspace, with full conversation browsing in the same window and a discoverable Notch switch.
+- Clarify Cursor CLI transcript, title-only chat, and project-instruction coverage; add legacy `cursor-agent` executable discovery.
+- Add a short starting guide, quieter source/status controls, sub-session filtering, and a reproducible SwiftPM native development build.
+- Keep search available through direct-file fallback if the fast index cannot open, and initialize the cache before database connections.
+
+- Rebuild the website as a painting being painted: five public domain scenes repainted live stroke by stroke, a pen-written logotype, self-writing headings, scroll held while writing with scroll-to-fast-forward, and finished scenes for reduced motion.
 - Add an art-led Raphael website with the user-supplied School of Athens, warm paper, burgundy typography, and responsive layouts.
 - Add a working fictional search preview with type filters, source map, timeline, original passages, and cited context copying.
 - Add website checks, static build and preview commands, CI coverage, asset credits, and design/deployment documentation.

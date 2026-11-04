@@ -3,6 +3,16 @@ import Darwin
 @testable import AgentSessions
 
 final class CursorCLIEnvironmentTests: XCTestCase {
+    func testResolveBinaryFindsCursorAgentNamedExecutable() {
+        let executor = MockExecutor()
+        let shell = ProcessInfo.processInfo.environment["SHELL"] ?? "/bin/zsh"
+        let binaryPath = makeTempExecutable(name: "cursor-agent-alias")
+        executor.responses[[shell, "-lic", "command -v cursor-agent || true"]] = CommandResult(stdout: binaryPath + "\n", stderr: "", exitCode: 0)
+        executor.responses[[binaryPath, "--help"]] = CommandResult(stdout: "--resume [chatId]\n--continue", stderr: "", exitCode: 0)
+        let environment = CursorCLIEnvironment(executor: executor)
+        XCTAssertEqual(environment.resolveBinary(customPath: nil)?.path, binaryPath)
+    }
+
     func testProbeParsesHelpForResumeAndContinueFlags() {
         let binaryPath = makeTempExecutable(name: "cursor-probe-ok")
         let executor = MockExecutor()

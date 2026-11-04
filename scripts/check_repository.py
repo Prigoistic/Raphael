@@ -19,7 +19,7 @@ required = [
     'apps/macos/AgentSessionsLogicTests','apps/macos/Resources/Fixtures',
     'apps/macos/ThirdParty/DSHZstd',
     'apps/web/index.html','apps/web/package.json','apps/web/scripts/build.mjs',
-    'apps/web/tests/archive.test.mjs','apps/web/public/assets/geist-LICENSE.txt',
+    'apps/web/tests/archive.test.mjs','apps/web/public/assets/fonts/Alegreya-OFL.txt','apps/web/public/assets/fonts/EMSAllure-OFL.txt',
     'docs/website.md','docs/design/website-direction.md',
 ]
 for relative in required:
@@ -53,7 +53,7 @@ for document in docs:
 
 if (ROOT/'.git').exists():
     raw=subprocess.check_output(['git','ls-files','-z','--cached','--others','--exclude-standard'],cwd=ROOT)
-    files=[ROOT/p for p in raw.decode().split('\0') if p]
+    files=[ROOT/p for p in raw.decode().split('\0') if p and ((ROOT/p).exists() or (ROOT/p).is_symlink())]
 else:
     files=[p for p in ROOT.rglob('*') if p.is_file()]
 for path in files:

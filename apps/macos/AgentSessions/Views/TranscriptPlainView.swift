@@ -501,6 +501,7 @@ struct UnifiedTranscriptView<Indexer: SessionIndexerProtocol>: View {
     @EnvironmentObject var searchState: UnifiedSearchState
     @EnvironmentObject var archiveManager: SessionArchiveManager
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.embeddedConversationReader) private var embeddedInLibrary
     let sessionID: String?
     let sessionIDExtractor: (Session) -> String?  // Extract ID for clipboard
     let sessionIDLabel: String  // "Codex" or "Claude"
@@ -989,11 +990,13 @@ struct UnifiedTranscriptView<Indexer: SessionIndexerProtocol>: View {
                 // inherited: the block table draws no background of its own, so
                 // without this the transcript silently took the window's chrome.
                 .background(Surface.paper)
-                Divider()
-                transcriptSessionIdentityStrip(session: session)
-                    .frame(height: 24)
-                    .frame(maxWidth: .infinity)
-                    .background(Surface.chrome)
+                if !embeddedInLibrary {
+                    Divider()
+                    transcriptSessionIdentityStrip(session: session)
+                        .frame(height: 24)
+                        .frame(maxWidth: .infinity)
+                        .background(Surface.chrome)
+                }
             }
             .onAppear {
                 if lastRenderedSessionID != session.id || transcript.isEmpty {
@@ -1556,13 +1559,68 @@ struct UnifiedTranscriptView<Indexer: SessionIndexerProtocol>: View {
     }
 
     private func toolbar(session: Session) -> some View {
-        ViewThatFits(in: .horizontal) {
-            toolbarLayout(session: session, placeUnifiedPillInline: true)
-            toolbarLayout(session: session, placeUnifiedPillInline: false)
+        Group {
+            if embeddedInLibrary {
+                libraryReaderToolbar(session: session)
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    toolbarLayout(session: session, placeUnifiedPillInline: true)
+                    toolbarLayout(session: session, placeUnifiedPillInline: false)
+                }
+            }
         }
         .overlay(alignment: .topLeading) {
             toolbarShortcutButtons
         }
+    }
+
+    private func libraryReaderToolbar(session: Session) -> some View {
+        VStack(spacing: 0) {
+            HStack(spacing: LayoutTokens.md) {
+                Menu("Messages") {
+                    Button("All messages") {
+                        activeRoleFilters = Set(TranscriptRoleFilter.allCases)
+                        persistRoleFilters()
+                    }
+                    Divider()
+                    ForEach(TranscriptRoleFilter.allCases, id: \.self) { role in
+                        Button { toggleRoleFilter(role) } label: {
+                            if activeRoleFilters.contains(role) {
+                                Label(roleFilterLabel(role), systemImage: "checkmark")
+                            } else { Text(roleFilterLabel(role)) }
+                        }
+                    }
+                }.menuStyle(.borderlessButton).fixedSize()
+                Spacer(minLength: LayoutTokens.sm)
+                Button {
+                    if isFindBarVisible { closeFind() }
+                    else { focusCoordinator.perform(.openTranscriptFind) }
+                } label: { Image(systemName: "magnifyingglass") }
+                    .buttonStyle(.plain).help("Find in conversation (⌘F)")
+                    .accessibilityLabel("Find in session")
+                Menu {
+                    Button("Copy transcript") { copyAll() }
+                        .keyboardShortcut("c", modifiers: [.command, .option])
+                    Button("Export Markdown…") { exportMarkdown(session: session) }
+                    Button("Copy session ID") { copySessionID(for: session) }
+                        .keyboardShortcut("c", modifiers: [.command, .shift])
+                    Divider()
+                    Menu("View as") {
+                        viewModeMenuButton(.blocks, title: "Session", help: "Structured messages and tool calls")
+                        viewModeMenuButton(.transcript, title: "Text", help: "Conversation as text")
+                        viewModeMenuButton(.json, title: "JSON", help: "Original session data")
+                    }
+                    Button("Increase text size") { adjustFont(1) }
+                    Button("Decrease text size") { adjustFont(-1) }
+                } label: { Label("More", systemImage: "ellipsis") }
+                    .menuStyle(.borderlessButton).fixedSize()
+                    .accessibilityLabel("Conversation actions")
+            }
+            .font(.callout).controlSize(.small).padding(LayoutTokens.md)
+            if isFindBarVisible {
+                findBar.padding(.horizontal, LayoutTokens.md).padding(.bottom, LayoutTokens.sm)
+            }
+        }.background(Surface.chrome)
     }
 
     private func toolbarLayout(session: Session, placeUnifiedPillInline: Bool) -> some View {
@@ -4821,6 +4879,6 @@ private struct ClaudeArchiveRestoreStripControl: View {
                 return "Claude’s session file for this conversation couldn’t be read."
             }
         }
-        return "Agent Sessions couldn’t update Claude’s session metadata.\n\n\(error.localizedDescription)"
+        return "Raphael couldn’t update Claude’s session metadata.\n\n\(error.localizedDescription)"
     }
 }

@@ -41,7 +41,7 @@ enum CodexLaunchMode: String, CaseIterable, Identifiable {
     var help: String {
         switch self {
         case .embedded:
-            return "Run Codex inside Agent Sessions and stream output here."
+            return "Run Codex inside Raphael and stream output here."
         case .terminal:
             return "Open Codex in Terminal.app and continue the session there."
         case .iterm:

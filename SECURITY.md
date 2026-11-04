@@ -6,6 +6,11 @@ For sensitive reports, use GitHub private vulnerability reporting when enabled,
 or contact the repository maintainer privately before sharing details.
 
 Raphael's added memory index runs locally and reads source files without rewriting
-them. The inherited app has optional provider/network features; see the native
-privacy documentation in `apps/macos/docs/PRIVACY.md`. Raphael has no signed release
-or configured automatic update feed yet.
+them. Search reads local saved histories and context files. Local activity uses process
+and presence records; it requires no provider authentication. Raphael retires
+inherited provider usage/account monitoring, automatic cloud polling, and their
+authentication prompts. Credentials and original sources are not deleted or changed.
+Explicit user actions such as resuming an installed agent remain separate.
+The native privacy document is retained as upstream reference; see
+[Raphael's current source boundary](docs/native-ux.md). Raphael has no signed
+release or configured automatic update feed yet.

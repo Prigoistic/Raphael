@@ -148,8 +148,13 @@ actor IndexDB {
         var db: OpaquePointer?
         if sqlite3_open(dbURL.path, &db) != SQLITE_OK {
             let msg = db.flatMap { String(cString: sqlite3_errmsg($0)) } ?? "open error"
+            if let db { sqlite3_close(db) }
             throw DBError.openFailed(msg)
         }
+        // A failed schema/pragma setup must not leak an open SQLite connection.
+        // The actor owns the handle only after initialization succeeds.
+        var adoptedHandle = false
+        defer { if !adoptedHandle, let db { sqlite3_close(db) } }
         // Apply pragmas and bootstrap schema using local db pointer (allowed during init)
         try Self.applyPragmas(db)
         #if DEBUG
@@ -157,6 +162,7 @@ actor IndexDB {
         #endif
         try Self.bootstrap(db)
         handle = db
+        adoptedHandle = true
     }
 
     deinit {
@@ -184,9 +190,10 @@ actor IndexDB {
 
     // MARK: - Schema (static helpers usable during init)
     private static func applyPragmas(_ db: OpaquePointer?) throws {
+        // Install the busy handler before journal-mode changes can take locks.
+        try exec(db, "PRAGMA busy_timeout = 5000;")
         try exec(db, "PRAGMA journal_mode=WAL;")
         try exec(db, "PRAGMA synchronous=NORMAL;")
-        try exec(db, "PRAGMA busy_timeout = 5000;")
     }
 
     private static func bootstrap(_ db: OpaquePointer?) throws {

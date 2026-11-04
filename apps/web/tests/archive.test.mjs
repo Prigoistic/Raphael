@@ -42,6 +42,7 @@ test('input is bounded and markup stays ordinary query text', () => {
 test('deployment URLs and subpaths are explicit and safe', () => {
   assert.deepEqual(deploymentSettings({}), { siteURL: '', basePath: '/' });
   assert.deepEqual(deploymentSettings({ SITE_URL: 'https://example.org/Raphael/' }), { siteURL: 'https://example.org/Raphael', basePath: '/Raphael/' });
+  assert.deepEqual(deploymentSettings({ VERCEL_PROJECT_PRODUCTION_URL: 'raphael.example.vercel.app' }), { siteURL: 'https://raphael.example.vercel.app', basePath: '/' });
   assert.throws(() => deploymentSettings({ SITE_URL: 'javascript:alert(1)' }));
   assert.throws(() => deploymentSettings({ BASE_PATH: '/../' }));
 });

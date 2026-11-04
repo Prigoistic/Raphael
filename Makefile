@@ -1,7 +1,7 @@
-.PHONY: check check-repo check-memory check-runtime check-presence check-catalogs preview build test web-check web-build web-preview
+.PHONY: check check-repo check-memory check-runtime check-cursor check-local-sources check-presence check-catalogs preview build build-local test web-check web-build web-preview
 APP_DIR := apps/macos
 
-check: check-repo check-memory check-runtime check-presence check-catalogs web-check
+check: check-repo check-memory check-runtime check-cursor check-local-sources check-presence check-catalogs web-check
 
 check-repo:
 	python3 scripts/check_repository.py
@@ -11,6 +11,15 @@ check-memory:
 
 check-runtime:
 	cd $(APP_DIR) && bash scripts/personal_search_fork_checks.sh
+
+check-cursor:
+	cd $(APP_DIR) && bash scripts/cursor_cli_checks.sh
+
+check-local-sources:
+	cd $(APP_DIR) && bash scripts/local_sources_checks.sh
+
+build-local:
+	cd $(APP_DIR) && python3 scripts/build_local_native.py
 
 check-presence:
 	cd $(APP_DIR) && node --test integrations/opencode-presence/presence.test.mjs

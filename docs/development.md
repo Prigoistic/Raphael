@@ -19,12 +19,13 @@ From the repository root:
 make check       # Repository, native focused checks, catalogs, and website checks
 make preview     # Compile/render the actual new UI using generated fixtures
 make build       # Full native Debug build, unsigned; Xcode required
+make build-local # Native development .app via SwiftPM and an installed Apple SDK
 make test        # Both native XCTest targets; Xcode required
 ```
 
 Open `apps/macos/AgentSessions.xcodeproj` and select the `AgentSessions` scheme.
-Build output retains the executable/project name `AgentSessions`; the visible
-product name is Raphael and its bundle identity is `io.github.Prigoistic.Raphael`.
+The Xcode target/module retain the name `AgentSessions`; the local packaged
+executable and visible product name are Raphael and its bundle identity is `io.github.Prigoistic.Raphael`.
 Its main application-support folder is `~/Library/Application Support/Raphael`.
 No automatic migration of an earlier prototype's local data is claimed.
 
@@ -40,7 +41,25 @@ requires the Ruby `xcodeproj` gem for that editing script, not for normal builds
 
 The native CI workflow selects Xcode 26.3 and runs focused checks, full app build,
 localization extraction, and both XCTest targets. The local command-line-tools-only
-environment cannot replace that qualification. See [validation](validation.md).
+environment can build and launch a development app with SwiftPM, but cannot replace
+the Xcode pipeline and XCTest qualification. See [validation](validation.md).
+
+## Native development without full Xcode
+
+`make build-local` stages the app sources in the ignored `.local/native-spm`
+directory, resolves the checked dependency lock, compiles, embeds Sparkle, bundles
+ordinary images, an explicit AppIcon.icns, and localized string tables, and ad-hoc signs a new `.app` under
+`.local/apps`. It never replaces an existing output app. The installed CLT 27 SDK
+is missing SwiftUI macro plugins, so this Mac uses its installed macOS 26.5 SDK.
+An explicit `--sdk` is supported by `apps/macos/scripts/build_local_native.py`.
+
+Xcode editor previews are excluded only in the generated build copy. This local
+packaging does not compile asset catalogs; catalog-only chart colours may differ.
+Signing for public distribution, notarization, and the full Xcode tests remain
+separate qualification steps. The script does not launch or replace a running app.
+
+See [native UX and source coverage](native-ux.md) for the main workspace, notch,
+and Cursor CLI boundaries.
 
 Upstream release/deployment tooling is retained as reference inside the native
 module. Raphael has no configured release signing, notarization, or update feed;

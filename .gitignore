@@ -10,3 +10,6 @@
 .build/
 __pycache__/
 *.pyc
+
+# Local design-agent workspace
+.superpowers/

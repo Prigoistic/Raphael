@@ -15,8 +15,162 @@ Do not treat a syntax check or a source test-method inventory as executed XCTest
 
 The development Mac has Swift command-line tools but no full Xcode installation.
 `xcodebuild` reports that the active developer directory is
-`/Library/Developer/CommandLineTools`. Full local application build, Apple catalog
-compiler checks, and live provider/window integration are unverified in that environment.
+`/Library/Developer/CommandLineTools`. A full native development executable has
+since compiled and launched through SwiftPM with the installed macOS 26.5 SDK.
+Apple catalog compiler checks, the Xcode build pipeline, and XCTest remain separate
+and unverified in this environment.
+
+## Single search workspace — 2026-11-04
+
+The duplicate Search / Conversations selector, destination model, separate query
+snapshots, and Browse conversations menu action were removed. Conversations is
+only a type filter. The full reader is selected by record kind, so it works in
+Everything and Conversations without a second Full conversation action.
+
+The full native SwiftPM app built, passed deep/strict signature verification,
+and was installed and relaunched. Live checks confirmed the header has no
+workspace selector, a real conversation renders directly from Everything,
+Everything → Conversations → Everything keeps the same query, editing the query
+under Conversations updates that same shared search, and the same main window
+identifier and splitters (240 / 612) remain. Command-F opened transcript Find
+under Everything. Rendered fixture views and the live workspace were inspected.
+
+`make preview` passed 39 checks and wrote nine generated renders. Former
+per-destination navigation assertions were rewritten for the requested unified
+query/filter contract; indexing, source evidence, keyboard selection, handoff,
+and notch sizing coverage remain. Three checks and one render were added in
+net, including reader rendering under both type filters. The full reader in the
+fixture harness uses generated placeholder content; the live check exercises
+the real provider reader. Full Xcode/XCTest remain unavailable. `make check`
+remains blocked by the shared checker requiring the concurrently removed website
+Geist license asset; no website files were changed for this native UI correction.
+
+## Notch quick search — 2026-11-04
+
+The full native SwiftPM app built, passed deep/strict signature verification,
+and was installed and relaunched. Live checks verified the workspace entry point,
+Command-Shift-Space, search-field focus, a real local conversation query, Up/Down
+and Return handoff to the full conversation reader, and a memory result opening
+its original passage in Search with the query retained. A query with no matches
+showed explanatory guidance; Escape removed the panel content, and the app
+shortcut reopened it. The launcher, full results, and empty state were visually
+inspected. Physical hover and outside-click dismissal were not automated.
+
+The actual notch host initially reproduced a clipping failure: its old
+preference-based measurement retained a 440 × 220 fallback while the larger
+search content painted outside it. Geometry-change observation fixes that frame.
+The focused render harness now compiles the production notch model/root/hosting
+view (with a stub for legacy quota wing content) and checks initial measurement
+and growth when records arrive. These checks fail against the old implementation
+with the expected fallback-size assertion and pass against the fix.
+
+`make preview` passed 36 view-state checks and wrote eight generated renders
+(12 checks and three renders added; none removed). The local native checks also
+passed: 40 memory cases, runtime/icon metadata, two Cursor CLI discovery cases,
+12 local-source cases, two presence cases, and localization catalog shape. Build
+warnings remain in inherited code and CLT search paths; there are no final build
+errors. Full Xcode/XCTest and Apple catalog compilation remain unavailable.
+`make check` is still blocked at the shared repository checker by the concurrent
+website removal of the required Geist license path; that work was preserved.
+
+## Native identity checks — 2026-11-04
+
+The full SwiftPM app compiled, packaged, passed deep/strict code-signature
+verification, and was installed and relaunched. The running executable and
+bundle executable field are Raphael. AppIcon.icns is explicitly declared and
+bundled; all ten PNG icon dimensions match their asset-catalog declarations.
+The in-app mark uses an explicit file image for the local build and a named
+asset fallback for Xcode. The live workspace wordmark/mark/accent and generated
+icon were visually inspected. Only the Raphael app was found running in the
+relevant app inventory. Upstream attribution remains in About and the license.
+
+Native checks passed: 40 memory cases, runtime/icon metadata, 2 Cursor CLI-name
+cases, 12 local-source cases, 2 presence cases, catalog shape validation, and 24
+view-state checks with five generated renders. The 24 portable localization
+validator tests passed. Its three additional compiler tests cannot run because
+xcstringstool is absent without full Xcode; all 27 test methods are retained.
+The reviewed catalog baseline now contains 1,603 keys: 34 Raphael-name keys were
+added, and every one of the previous 1,569 keys and its translations was verified
+unchanged. Permission descriptions were updated in English and Simplified Chinese.
+
+The overall `make check` is currently blocked before native checks by concurrent
+website work removing `apps/web/public/assets/geist-LICENSE.txt`, a path still
+required by the repository checker. That website change was preserved. The native
+targets were run directly and passed; no repository-wide pass is claimed for this
+snapshot. Full Xcode/XCTest qualification remains separate.
+
+## Shared Search / Conversations UI — 2026-11-04
+
+The native app compiled, packaged, passed signature verification, and was
+installed and relaunched. Both destinations now use one persistent split-view
+hierarchy and the same search field, sidebar, result cards, inspector, footer,
+and appearance. The full provider transcript reader is embedded in the inspector
+with a compact Messages / Find / More toolbar. Its existing provider reload
+capability hydrates a lightweight selection before the full reader paints it;
+focused local-file monitoring follows the selected conversation.
+
+The actual view-model/render harness passed 24 checks (9 added; none removed) and
+wrote five generated renders, including both conversation appearances. Checks
+cover per-destination queries, filters, selection, presentation, full-conversation
+handoff, and selection arriving after asynchronous retrieval. The required
+repository checks passed, including the existing native focused checks, runtime
+identity, presence, catalogs, and web checks. The final embedded-reader change
+was then verified by another full native build, the 24 view-state checks, and
+live interaction.
+
+Live Search → Conversations and Search → Full conversation → Search checks kept
+one window identifier and the same two splitter values (240 / 612). A full local
+transcript rendered real message and tool blocks; its toolbar fit the inspector
+without clipped role controls or an automatic second search field. Returning to
+Search preserved the original query. Temporary QA input was cleared afterward.
+Generated light/dark renders and the live full reader were visually inspected;
+private transcript screenshots were not written to the repository. XCTest and
+physical notch hover remain outside this qualification.
+
+## Local-source mode checks — 2026-11-04
+
+The native app was rebuilt, signature-verified, installed with framework symlinks
+preserved, and relaunched. Live checks confirmed that Conversations no longer
+shows Codex authentication or Claude retrying banners, the upstream promotion is
+absent, and old usage settings open the Active agents pane. The local activity
+preferences were visually inspected. A runtime snapshot found one Raphael
+process, no child executables, and no open TCP sockets; this is a point-in-time
+observation, not a claim about every possible explicit action.
+
+All required `make check` checks passed: 40 memory-index cases, 2 CLI-name cases,
+12 new local-source cases, runtime identity, presence, catalogs, and website checks.
+The first static-server test attempt was blocked by the sandbox's loopback policy;
+the same checks passed with local loopback access. `make preview` passed 15
+view-model checks and wrote three generated native renders.
+
+The 12 local-source cases execute the production defaults configuration and
+provider activation method bodies, with spies replacing service construction.
+They verify retirement of legacy tracking preferences, preservation of local
+sources and presence, stable preference routing, and no account-service starts.
+They do not replace full model integration tests or XCTest. The local compiler
+reported inherited warnings, including missing CLT developer library search paths;
+there were no final build errors. Physical notch hover remains unautomated.
+
+## Native workspace checks — 2026-11-04
+
+The revised workspace passed 40 memory-index checks, 15 view-model checks with
+three generated native renders, 2 Cursor CLI executable-name checks, runtime
+identity checks, presence tests, catalog validation, and repository checks.
+The full native executable compiled through the locked SwiftPM development build;
+the packaged application passed ad-hoc code-signature verification and launched.
+Live checks confirmed a single main window, Search → Full conversation → Search
+navigation, preserved queries, the Sources sheet, and the enabled Notch control.
+The final installed layout was visually inspected. Physical notch hover was not
+automated; the existing hover implementation is retained.
+
+A live conversation handoff exposed a debug assertion when the fast index could
+not open. The assertion is replaced by a visible notice and the existing direct
+file-search fallback. Failed database initialization now closes its connection,
+the busy timeout is applied before WAL setup, and cache migration runs before
+index connections open. The crash report established the failing initialization
+path, but did not expose the underlying SQLite error. Two additional XCTest
+methods cover Cursor executable aliases and injected database-open failure;
+these methods were syntax-checked but have not run in XCTest on this Mac.
 
 ## Standalone import checks — 2026-11-03
 
@@ -41,6 +195,7 @@ for GitHub's current details before treating CI as qualified.
 ```bash
 make check
 make preview
+make build-local  # Swift command-line tools and compatible macOS SDK
 make build  # Xcode required
 make test   # Xcode required
 ```

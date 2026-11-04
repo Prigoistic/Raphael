@@ -5,6 +5,7 @@ import SwiftUI
 @MainActor
 final class QuotaStripModel: ObservableObject {
     @Published var expanded = false
+    @Published var searchFocusRequest: UInt64 = 0
     /// Minimal style: the collapsed shape is the notch only; hairlines replace the wings.
     /// Set by the controller (from `QuotaMeterNotchStyle`) before it computes any hit rect.
     @Published var minimal = false
@@ -76,11 +77,6 @@ extension EnvironmentValues {
     }
 }
 
-private struct ExpandedContentSizeKey: PreferenceKey {
-    static let defaultValue: CGSize = .zero
-    static func reduce(value: inout CGSize, nextValue: () -> CGSize) { value = nextValue() }
-}
-
 struct QuotaStripRootView<Expanded: View>: View {
     @ObservedObject var model: QuotaStripModel
     let expandedContent: Expanded
@@ -122,15 +118,17 @@ struct QuotaStripRootView<Expanded: View>: View {
                 VStack(spacing: 0) {
                     Color.clear.frame(height: model.notchHeight)
                     expandedContent
+                        .environment(\.quickSearchFocusRequest, model.searchFocusRequest)
                         .environment(\.quotaStripExpanded, model.expanded)
                         .environment(\.quotaStripPopoverReporter, { [weak model] open in
                             model?.toolbarPopoverOpen = open
                         })
                 }
                 .fixedSize()
-                .background(GeometryReader { proxy in
-                    Color.clear.preference(key: ExpandedContentSizeKey.self, value: proxy.size)
-                })
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { measured in
+                    guard measured.width > 0, measured.height > 0, measured != model.expandedContentSize else { return }
+                    model.expandedContentSize = measured
+                }
                 .opacity(model.expanded ? 1 : 0)
                 .scaleEffect(model.expanded ? 1 : 0.98, anchor: .top)
                 .animation(model.expanded ? .easeOut(duration: 0.22).delay(0.08) : .easeIn(duration: 0.1),
@@ -139,16 +137,6 @@ struct QuotaStripRootView<Expanded: View>: View {
             }
         }
         .frame(width: model.panelSize.width, height: model.panelSize.height, alignment: .top)
-        .onPreferenceChange(ExpandedContentSizeKey.self) { size in
-            guard size.width > 0, size.height > 0, size != model.expandedContentSize else { return }
-            // While open, the black shape follows the content (e.g. the right-click toolbar
-            // sliding in) with the same 0.2 s ease instead of jumping to the new size.
-            if model.expanded {
-                withAnimation(Self.contentResize) { model.expandedContentSize = size }
-            } else {
-                model.expandedContentSize = size
-            }
-        }
         .environment(\.colorScheme, .dark)
     }
 }
@@ -171,31 +159,15 @@ struct QuotaStripWings: View {
     @AppStorage(PreferencesKey.usageLimitCockpitProjectionEnabled) private var projectionEnabled = true
 
     var body: some View {
-        let cells = self.cells
-        if model.minimal {
-            // Hairlines sit on the bottom edge of the menu bar row beside the notch, where menu
-            // bar items leave the pixels empty, so they never cover app windows below the bar.
-            HStack(spacing: model.notchWidth + 12) {
-                QuotaStripHairline(cell: cells.left?.cell, width: model.wingWidth - 12,
-                                   label: Self.accessibilityLabel(cells.left))
-                QuotaStripHairline(cell: cells.right?.cell, width: model.wingWidth - 12,
-                                   label: Self.accessibilityLabel(cells.right))
-            }
-            .padding(.top, model.notchHeight - 4)
-        } else {
-            HStack(spacing: 0) {
-                // Inset inside the wing frame; outside it the row overflows and the
-                // icons touch the shape's edges.
-                wing(cells.left, mirrored: false)
-                    .padding(.leading, 10)
-                    .frame(width: model.wingWidth, alignment: .leading)
-                Spacer(minLength: model.notchWidth)
-                wing(cells.right, mirrored: true)
-                    .padding(.trailing, 10)
-                    .frame(width: model.wingWidth, alignment: .trailing)
-            }
+        HStack(spacing: 0) {
+            Text("Raphael").font(.custom("Baskerville-SemiBold", size: 14))
+                .frame(width: model.wingWidth, alignment: .center)
+            Spacer(minLength: model.notchWidth)
+            Label("Search", systemImage: "magnifyingglass").font(.caption.weight(.medium))
+                .frame(width: model.wingWidth, alignment: .center)
+        }.foregroundStyle(.white.opacity(0.85))
             .padding(.horizontal, NotchShape.closedTop)
-        }
+            .accessibilityLabel("Raphael quick search. Click to type.")
     }
 
     private typealias Entry = (quota: QuotaData, cell: StripCell)

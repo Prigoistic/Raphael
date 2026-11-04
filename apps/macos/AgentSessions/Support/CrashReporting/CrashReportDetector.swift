@@ -14,7 +14,7 @@ struct CrashReportDetector {
 
     init(fileManager: FileManager = .default,
          reportsRootURL: URL? = nil,
-         appName: String = Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "Agent Sessions",
+         appName: String = Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "Raphael",
          bundleIdentifier: String = Bundle.main.bundleIdentifier ?? "io.github.Prigoistic.Raphael",
          appVersion: String = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown",
          appBuild: String = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "unknown",
@@ -181,7 +181,7 @@ struct CrashReportDetector {
     }
 
     /// Compares without spaces: reports name the executable ("AgentSessions"),
-    /// while `appName` is the display name ("Agent Sessions").
+    /// while `appName` is the display name ("Raphael").
     private func isAppProcessName(_ name: String?) -> Bool {
         guard let name, !name.isEmpty else { return false }
         let squashed = { (value: String) in value.replacingOccurrences(of: " ", with: "").lowercased() }

@@ -26,3 +26,37 @@ enum Surface {
     /// Hairline between two Level 0 regions.
     static let hairline = Color(nsColor: .separatorColor)
 }
+
+/// Presentation context for the full reader embedded in Raphael's shared inspector.
+private struct EmbeddedConversationReaderKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    var embeddedConversationReader: Bool {
+        get { self[EmbeddedConversationReaderKey.self] }
+        set { self[EmbeddedConversationReaderKey.self] = newValue }
+    }
+}
+
+/// A restrained pigment accent shared by Raphael's workspace and settings.
+/// Provider/message colours continue to identify their original sources and roles.
+enum RaphaelIdentity {
+    static let accent = Color(nsColor: NSColor(name: "RaphaelAccent") { appearance in
+        if appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua {
+            return NSColor(srgbRed: 0.83, green: 0.59, blue: 0.47, alpha: 1)
+        }
+        return NSColor(srgbRed: 0.44, green: 0.18, blue: 0.21, alpha: 1)
+    })
+}
+
+private struct QuickSearchFocusRequestKey: EnvironmentKey {
+    static let defaultValue: UInt64 = 0
+}
+
+extension EnvironmentValues {
+    var quickSearchFocusRequest: UInt64 {
+        get { self[QuickSearchFocusRequestKey.self] }
+        set { self[QuickSearchFocusRequestKey.self] = newValue }
+    }
+}

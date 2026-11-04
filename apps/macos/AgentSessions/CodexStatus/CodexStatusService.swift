@@ -279,17 +279,15 @@ final class CodexUsageModel: ObservableObject {
     }
 
     func setEnabled(_ enabled: Bool) {
-        if AppRuntime.isRunningTests {
-            if !enabled { stop() }
-            return
-        }
-        guard enabled != isEnabled else { return }
-        isEnabled = enabled
-        if enabled {
-            start()
-        } else {
+        // This fork is a local file/presence browser. A legacy preference or
+        // retained upstream control must never start provider auth/usage probes.
+        if isEnabled {
+            isEnabled = false
             stop()
         }
+        authStatus = nil
+        isUpdating = false
+        quotaFetchIssue = nil
     }
 
     #if DEBUG
@@ -424,7 +422,7 @@ final class CodexUsageModel: ObservableObject {
     /// fetcher's own long cooldown gates how often the network is actually hit,
     /// so this is safe to call from every refresh path.
     func refreshResetCredits() {
-        guard !AppRuntime.isRunningTests else { return }
+        guard isEnabled, !AppRuntime.isRunningTests else { return }
         guard UserDefaults.standard.bool(forKey: PreferencesKey.codexUsageEnabled) else { return }
         Task { [weak self] in
             guard let self else { return }

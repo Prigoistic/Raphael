@@ -105,148 +105,30 @@ extension PreferencesView {
     }
 
     var agentCockpitTab: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            Text("Quota Meter")
-                .font(.title2)
-                .fontWeight(.semibold)
-
-            sectionHeader("Appearance")
-            VStack(alignment: .leading, spacing: 12) {
-                Toggle("Reduce transparency", isOn: $cockpitReduceTransparency)
-                    .help("Uses a denser window background for better readability over dark or busy wallpapers.")
-                Text("Also respects macOS System Settings > Accessibility > Display > Reduce transparency.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: LayoutTokens.lg) {
+            Text("Active agents").font(.title2.weight(.semibold))
+            Text("Track local agent processes and session presence files. Search reads saved conversations, memories, and project instructions from this Mac. No provider sign-in is needed.")
+                .foregroundStyle(.secondary)
+            Toggle("Detect running agents", isOn: $codexActiveSessionsEnabled)
+            Text("Detection is best-effort. Remote sessions without local records do not appear here.")
+                .font(.caption).foregroundStyle(.secondary)
+            Divider()
+            labeledRow("Show activity in") {
+                Picker("Placement", selection: $quotaMeterPlacementRaw) {
+                    ForEach(QuotaMeterPlacement.allCases) { Text($0.title).tag($0.rawValue) }
+                }.pickerStyle(.segmented).labelsHidden()
             }
-
-            sectionHeader("Live Sessions BETA")
-            VStack(alignment: .leading, spacing: 12) {
-                Toggle("Enable live session detection (Beta)", isOn: $codexActiveSessionsEnabled)
-                    .help("Beta feature. Tracks live/open Codex and Claude sessions, feeds the Quota Meter's session rows, and powers live dots/focus actions in Sessions.")
-
-                HStack(spacing: 12) {
-                    TextField("Active registry directory (optional)", text: $codexActiveRegistryRootOverride)
-                        .textFieldStyle(.roundedBorder)
-                        .frame(maxWidth: 360)
-                        .onSubmit { validateCodexActiveRegistryRootOverride() }
-                        .onChange(of: codexActiveRegistryRootOverride) { _, _ in
-                            validateCodexActiveRegistryRootOverride()
-                            codexActiveRegistryRootDebounce?.cancel()
-                            let work = DispatchWorkItem { validateCodexActiveRegistryRootOverride() }
-                            codexActiveRegistryRootDebounce = work
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: work)
-                        }
-                        .help("Override the directory used for active-session presence files. Leave blank to use $CODEX_HOME/active or ~/.codex/active.")
-
-                    Button(action: pickCodexActiveRegistryFolder) {
-                        Label("Choose…", systemImage: "folder")
-                            .labelStyle(.titleAndIcon)
-                    }
-                    .buttonStyle(.bordered)
-                    .help("Browse for a directory containing active-session presence JSON files")
-                }
-
-                if !codexActiveRegistryRootValid {
-                    Label("Path must point to an existing folder", systemImage: "exclamationmark.triangle.fill")
-                        .font(.caption)
-                        .foregroundStyle(.red)
-                }
-
-                Text("Status: Beta. Scope in this release: Codex + Claude live/open detection.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-
-                Text("Default: $CODEX_HOME/active or ~/.codex/active")
-                    .font(.system(.caption, design: .monospaced))
-                    .foregroundStyle(.secondary)
-            }
-
-            sectionHeader("Quota Meter")
-            VStack(alignment: .leading, spacing: 12) {
-                labeledRow("Show Quota Meter in") {
-                    Picker("", selection: Binding(
-                        get: { QuotaMeterPlacement.current(raw: quotaMeterPlacementRaw) },
-                        set: { quotaMeterPlacementRaw = $0.rawValue }
-                    )) {
-                        ForEach(QuotaMeterPlacement.allCases) { placement in
-                            Text(placement.title).tag(placement)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .frame(maxWidth: 320)
-                    .help("Show the Quota Meter in the notch or on the desktop.")
-                }
-
-                Text(QuotaMeterPlacement.current(raw: quotaMeterPlacementRaw).detail)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                if QuotaMeterPlacement.current(raw: quotaMeterPlacementRaw) != .floating {
-                    labeledRow("Notch Style") {
-                        Picker("", selection: Binding(
-                            get: { QuotaMeterNotchStyle.current(raw: quotaMeterNotchStyleRaw) },
-                            set: { quotaMeterNotchStyleRaw = $0.rawValue }
-                        )) {
-                            ForEach(QuotaMeterNotchStyle.allCases) { style in
-                                Text(style.title).tag(style)
-                            }
-                        }
-                        .pickerStyle(.segmented)
-                        .labelsHidden()
-                        .frame(maxWidth: 240)
-                        .help("Choose how much of the menu bar the collapsed notch uses.")
-                    }
-
-                    Text(QuotaMeterNotchStyle.current(raw: quotaMeterNotchStyleRaw).detail)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                labeledRow("Projection") {
-                    Toggle("Show 5h run-out token", isOn: $usageLimitCockpitProjectionEnabled)
-                        .toggleStyle(.checkbox)
-                        .help("Show a compact token such as ▸2h in the Quota Meter when fresh 5h usage samples project exhaustion before reset.")
-                }
-
-                Text("Quota Meter run-out tokens use fresh 5h usage velocity and can show longer before-reset ETAs than notification alerts. This display setting is independent of notification delivery.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                labeledRow("Size") {
-                    Picker("", selection: $quotaMeterEnlarged) {
-                        Text("Standard").tag(false)
-                        Text("Enlarged").tag(true)
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .frame(maxWidth: 240)
-                    .help("Enlarged raises every Quota Meter font by one point (provider rows and Session Runway alike) for easier reading, keeping the same relative scale.")
-                }
-
-                labeledRow("Toolbar") {
-                    Picker("", selection: Binding(
-                        get: { QuotaMeterChrome.current(raw: quotaMeterChromeRaw) },
-                        set: { quotaMeterChromeRaw = $0.rawValue }
-                    )) {
-                        ForEach(QuotaMeterChrome.allCases) { chrome in
-                            Text(chrome.title).tag(chrome)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .frame(maxWidth: 240)
-                    .help("Controls when the Quota Meter toolbar and reset-credits line appear.")
-                }
-
-                Text(QuotaMeterChrome.current(raw: quotaMeterChromeRaw).detail)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            Text("The notch opens quick local search. Hover to preview, click to type, or use Search → Quick search. The desktop panel shows running agents.")
+                .font(.caption).foregroundStyle(.secondary)
+            Toggle("Reduce transparency", isOn: $cockpitReduceTransparency)
+            Divider()
+            Text("Presence folder override").font(.headline)
+            TextField("Optional local presence folder", text: $codexActiveRegistryRootOverride)
+                .textFieldStyle(.roundedBorder)
+                .onSubmit { validateCodexActiveRegistryRootOverride() }
+            Button("Choose folder…", action: pickCodexActiveRegistryFolder)
+            Text("Leave blank to use the default local presence directory. Memory and project folders are managed from Search → Sources.")
+                .font(.caption).foregroundStyle(.secondary)
         }
     }
 
@@ -259,7 +141,7 @@ extension PreferencesView {
             sectionHeader("Saved Sessions")
             VStack(alignment: .leading, spacing: 12) {
                 Toggle("Save also keeps locally", isOn: $starPinsSessions)
-                    .help("When enabled, saving a session also archives its source files into Agent Sessions storage so it cannot disappear when the upstream CLI prunes history.")
+                    .help("When enabled, saving a session also archives its source files into Raphael storage so it cannot disappear when the upstream CLI prunes history.")
                 HStack(spacing: 12) {
                     Text("Stop syncing after inactivity")
                     Picker("", selection: $stopSyncAfterInactivityMinutes) {
@@ -270,7 +152,7 @@ extension PreferencesView {
                     .labelsHidden()
                     .frame(width: 120)
                 }
-                .help("After a saved session stops changing upstream for this long, Agent Sessions stops syncing the local copy. If it changes later, syncing resumes.")
+                .help("After a saved session stops changing upstream for this long, Raphael stops syncing the local copy. If it changes later, syncing resumes.")
                 Toggle("Remove from Saved deletes local copy", isOn: $unstarRemovesArchive)
                     .help("When enabled, removing a session from Saved also deletes the local archive copy. By default, removing from Saved is non-destructive.")
             }
@@ -306,7 +188,7 @@ extension PreferencesView {
                 get: { UserDefaults.standard.object(forKey: PreferencesKey.Advanced.hideDockIcon) as? Bool ?? false },
                 set: { DockIconPreferenceController.setDockIconHidden($0) }
             ))
-            .help("Removes Agent Sessions from the Dock while the Quota Meter in the notch, or a pinned Quota Meter on the desktop, keeps the app reachable. Hiding the Dock icon without either moves the Quota Meter to the notch.")
+            .help("Removes Raphael from the Dock while the activity panel in the notch, or a pinned activity panel on the desktop, keeps the app reachable. Hiding the Dock icon without either moves the activity panel to the notch.")
 
             sectionHeader("Claude Archived Sessions")
             VStack(alignment: .leading, spacing: 8) {
@@ -314,8 +196,8 @@ extension PreferencesView {
                     get: { UserDefaults.standard.bool(forKey: PreferencesKey.Advanced.allowClaudeArchiveRestore) },
                     set: { UserDefaults.standard.set($0, forKey: PreferencesKey.Advanced.allowClaudeArchiveRestore) }
                 ))
-                .help("Agent Sessions is otherwise read-only. Enabling this lets it modify Claude Desktop's session metadata to un-archive a session. Best done while Claude Desktop is quit, since Claude may overwrite the change. Your transcripts are never altered.")
-                Text("Off by default. Agent Sessions only writes to Claude's files when this is enabled.")
+                .help("Raphael is otherwise read-only. Enabling this lets it modify Claude Desktop's session metadata to un-archive a session. Best done while Claude Desktop is quit, since Claude may overwrite the change. Your transcripts are never altered.")
+                Text("Off by default. Raphael only writes to Claude's files when this is enabled.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -388,9 +270,6 @@ extension PreferencesView {
                     .frame(maxWidth: 320)
                     .help("When opening a session without a search query, choose which prompt to jump to in Session view")
                 }
-
-                Toggle("Show Transcript Window", isOn: $unifiedShowTranscriptWindow)
-                    .help("Show or hide the Transcript window in the Unified Window")
 
                 Toggle("Show inline image thumbnails in Session view", isOn: $inlineSessionImageThumbnailsEnabled)
                     .help("Show small image thumbnails inline in Session view. Thumbnails load after scrolling stops to reduce CPU and I/O during fast scroll.")

@@ -51,12 +51,17 @@ struct CursorCLIEnvironment: CursorCLIEnvironmentProviding {
         // otherwise mask a real Cursor CLI installed further down this list.
         let candidates: [String] = [
             whichViaLoginShell("agent"),
+            whichViaLoginShell("cursor-agent"),
             whichViaLoginShell("cursor"),
             which("agent"),
+            which("cursor-agent"),
             which("cursor"),
             "\(home)/.local/bin/agent",
             "/opt/homebrew/bin/agent",
             "/usr/local/bin/agent",
+            "\(home)/.local/bin/cursor-agent",
+            "/opt/homebrew/bin/cursor-agent",
+            "/usr/local/bin/cursor-agent",
             "\(home)/.local/bin/cursor",
             "/opt/homebrew/bin/cursor",
             "/usr/local/bin/cursor"

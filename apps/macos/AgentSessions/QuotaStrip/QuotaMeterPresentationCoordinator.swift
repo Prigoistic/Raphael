@@ -95,6 +95,13 @@ final class QuotaMeterPresentationCoordinator: ObservableObject {
         }
     }
 
+    /// Explicit invocation focuses the search panel; hover alone remains a preview.
+    func openQuickSearch() {
+        moveToNotch()
+        showQuotaMeter()
+        strip?.openSearch()
+    }
+
     /// Puts the Quota Meter in the notch and makes it visible, also when it was hidden from
     /// the View menu. A placement that already resolves to the notch (Notch, or Automatic on
     /// the built-in display) is kept: only the hidden flag is cleared, so Automatic stays

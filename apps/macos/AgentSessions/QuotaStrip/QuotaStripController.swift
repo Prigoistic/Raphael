@@ -2,14 +2,15 @@ import Combine
 import AppKit
 import SwiftUI
 
-/// Non-activating panel that never becomes key or main.
+/// Hover previews stay non-activating; an explicit click or command enables typing.
 private final class QuotaStripPanel: NSPanel {
-    override var canBecomeKey: Bool { false }
+    var acceptsKeyboard = false
+    override var canBecomeKey: Bool { acceptsKeyboard }
     override var canBecomeMain: Bool { false }
 }
 
 /// Owns the menu bar strip: one borderless non-activating panel on the target screen. The
-/// SwiftUI notch shape grows from the collapsed wings into the real Quota Meter. Clicks
+/// SwiftUI notch shape grows from the labelled launcher into local quick search. Clicks
 /// outside the shape pass through (`hitTest` limited to the shape, `ignoresMouseEvents`
 /// toggled from mouse monitors, which also drive hover).
 @MainActor
@@ -32,6 +33,8 @@ final class QuotaStripController {
     private let codexUsage: CodexUsageModel
     private let claudeUsage: ClaudeUsageModel
 
+    private let quickSearch: RaphaelQuickSearchController
+    private var keyObserver: NSObjectProtocol?
     private var panel: QuotaStripPanel?
     private var host: QuotaStripHostingView<AnyView>?
     private var model: QuotaStripModel?
@@ -47,13 +50,15 @@ final class QuotaStripController {
     private let pollingID = UUID()
 
     init(codexIndexer: SessionIndexer, claudeIndexer: ClaudeSessionIndexer, opencodeIndexer: OpenCodeSessionIndexer,
-         activeCodex: CodexActiveSessionsModel, codexUsage: CodexUsageModel, claudeUsage: ClaudeUsageModel) {
+         activeCodex: CodexActiveSessionsModel, codexUsage: CodexUsageModel, claudeUsage: ClaudeUsageModel,
+         unified: UnifiedSessionIndexer, catalog: SessionProviderCatalog, workspace: PersonalSearchLibrary) {
         self.codexIndexer = codexIndexer
         self.claudeIndexer = claudeIndexer
         self.opencodeIndexer = opencodeIndexer
         self.activeCodex = activeCodex
         self.codexUsage = codexUsage
         self.claudeUsage = claudeUsage
+        self.quickSearch = RaphaelQuickSearchController(unified: unified, catalog: catalog, workspace: workspace)
     }
 
     /// Shows the strip on the given screen, rebuilding it if the screen or its geometry changed.
@@ -80,6 +85,9 @@ final class QuotaStripController {
     }
 
     func dismiss() {
+        quickSearch.setVisible(false)
+        if let keyObserver { NotificationCenter.default.removeObserver(keyObserver) }
+        keyObserver = nil
         QuotaMeterPollingRegistry.set(pollingID, nil)
         hoverTimer?.invalidate()
         hoverTimer = nil
@@ -112,12 +120,12 @@ final class QuotaStripController {
         // shows current sessions and runway at once; hidden parts pause their animations.
         model.contentMounted = true
         self.model = model
-        let hud = AgentCockpitHUDView(codexIndexer: codexIndexer, claudeIndexer: claudeIndexer,
-                                      opencodeIndexer: opencodeIndexer, surface: .strip)
-            .environment(activeCodex)
-            .environmentObject(codexUsage)
-            .environmentObject(claudeUsage)
-        let root = QuotaStripRootView(model: model, expandedContent: hud)
+        let search = RaphaelQuickSearchView(library: quickSearch.library,
+            onOpen: { [weak self] record in self?.openResult(record) },
+            onOpenLibrary: { [weak self] in self?.openLibrary() },
+            onSources: { [weak self] in self?.openLibrary(sources: true) },
+            onDismiss: { [weak self] in self?.setExpanded(false) })
+        let root = QuotaStripRootView(model: model, expandedContent: search)
             .environment(activeCodex)
             .environmentObject(codexUsage)
             .environmentObject(claudeUsage)
@@ -130,6 +138,7 @@ final class QuotaStripController {
 
         let panel = QuotaStripPanel(contentRect: frame(for: model, on: screen, layout: layout),
                                     styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.title = "Raphael Quick Search"
         panel.identifier = NSUserInterfaceItemIdentifier(Self.windowIdentifier)
         panel.level = .statusBar
         panel.hidesOnDeactivate = false
@@ -142,8 +151,12 @@ final class QuotaStripController {
         // While the panel takes events, pointer moves over its transparent area arrive here
         // rather than at the global monitor; they must still update hover and pass-through.
         panel.acceptsMouseMovedEvents = true
+        panel.becomesKeyOnlyIfNeeded = false
         panel.contentView = host
         self.panel = panel
+        keyObserver = NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: panel, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.setExpanded(false) }
+        }
 
         currentLayout = layout
         // The expanded size is measured after layout; keep the panel pinned top-centre on the
@@ -215,7 +228,7 @@ final class QuotaStripController {
     }
 
     private static var minimalStyle: Bool {
-        QuotaMeterNotchStyle.current(raw: UserDefaults.standard.string(forKey: PreferencesKey.quotaMeterNotchStyle)) == .minimal
+        false
     }
 
     static func displayID(_ screen: NSScreen) -> UInt32? {
@@ -233,10 +246,31 @@ final class QuotaStripController {
             MainActor.assumeIsolated { self?.updatePointer() }
             return event
         }) { mouseMonitors.append(local) }
-        // Clicks on the collapsed strip, or on the notch row of the open panel, open the menu.
-        if let clicks = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown, handler: { [weak self] event in
-            MainActor.assumeIsolated { (self?.handleClick(event) ?? false) ? nil : event }
+        // Left-click enables search input; right-click preserves the utility menu.
+        if let clicks = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown], handler: { [weak self] event in
+            MainActor.assumeIsolated {
+                if let self, event.window !== self.panel, self.panel?.isKeyWindow == true { self.setExpanded(false) }
+                return (self?.handleClick(event) ?? false) ? nil : event
+            }
         }) { mouseMonitors.append(clicks) }
+        if let keys = NSEvent.addLocalMonitorForEvents(matching: .keyDown, handler: { [weak self] event in
+            MainActor.assumeIsolated {
+                guard let self, event.window === self.panel, self.panel?.isKeyWindow == true,
+                      self.model?.expanded == true else { return event }
+                if let input = self.panel?.firstResponder as? NSTextView, input.hasMarkedText() { return event }
+                guard event.modifierFlags.intersection([.command, .control, .option]).isEmpty else { return event }
+                switch event.keyCode {
+                case 125: self.quickSearch.library.moveQuickSelection(1)
+                case 126: self.quickSearch.library.moveQuickSelection(-1)
+                case 36, 76:
+                    if let record = self.quickSearch.library.quickResults.first(where: { $0.id == self.quickSearch.library.selectedID })
+                        ?? self.quickSearch.library.quickResults.first { self.openResult(record) }
+                case 53: self.setExpanded(false)
+                default: return event
+                }
+                return nil
+            }
+        }) { mouseMonitors.append(keys) }
         // A click in another app closes the open panel, even when a toolbar popover is up
         // (a transient popover from a non-activating panel may not close by itself).
         if let outside = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown], handler: { [weak self] _ in
@@ -261,7 +295,7 @@ final class QuotaStripController {
         guard inside != pointerInside else {
             // A toolbar popover held the panel open while the pointer was outside; once it
             // closes, the next pointer move starts the close.
-            if !inside, let model, model.expanded, hoverTimer?.isValid != true, !isPopoverOpen {
+            if !inside, let model, model.expanded, hoverTimer?.isValid != true, !isPopoverOpen, panel?.isKeyWindow != true {
                 scheduleClose()
             }
             return
@@ -273,7 +307,7 @@ final class QuotaStripController {
             NSHapticFeedbackManager.defaultPerformer.perform(.levelChange, performanceTime: .now)
             guard !model.expanded else { return }
             scheduleHover(after: Self.openDelay) { [weak self] in self?.setExpanded(true) }
-        } else if model.expanded, !isPopoverOpen {
+        } else if model.expanded, !isPopoverOpen, panel?.isKeyWindow != true {
             scheduleClose()
         }
     }
@@ -282,7 +316,7 @@ final class QuotaStripController {
         scheduleHover(after: Self.closeDelay) { [weak self] in
             guard let self else { return }
             // A popover opened from the right-click toolbar keeps the panel open.
-            if self.isPopoverOpen { return }
+            if self.isPopoverOpen || self.panel?.isKeyWindow == true { return }
             self.setExpanded(false)
         }
     }
@@ -310,16 +344,45 @@ final class QuotaStripController {
         // The close timer must exist before the panel opens: `updatePointer` otherwise sees
         // an open panel with no timer and the pointer outside, and closes it at once.
         scheduleHover(after: duration) { [weak self] in
-            guard let self, !self.pointerInside, !self.isPopoverOpen else { return }
+            guard let self, !self.pointerInside, !self.isPopoverOpen, self.panel?.isKeyWindow != true else { return }
             self.setExpanded(false)
         }
         setExpanded(true)
     }
 
     private func setExpanded(_ expanded: Bool) {
+        if !expanded {
+            panel?.acceptsKeyboard = false
+            if panel?.isKeyWindow == true { panel?.resignKey() }
+        }
         guard let model, model.expanded != expanded else { return }
+        quickSearch.setVisible(expanded)
         withAnimation(expanded ? Self.openSpring : Self.closeSpring) { model.expanded = expanded }
         updatePointer()
+    }
+
+    func openSearch() {
+        guard isPresented else { return }
+        hoverTimer?.invalidate()
+        setExpanded(true)
+        focusSearch()
+    }
+
+    private func focusSearch() {
+        hoverTimer?.invalidate()
+        panel?.acceptsKeyboard = true
+        panel?.makeKeyAndOrderFront(nil)
+        model?.searchFocusRequest &+= 1
+    }
+
+    private func openResult(_ record: PersonalSearchRecord) {
+        setExpanded(false)
+        quickSearch.open(record)
+    }
+
+    private func openLibrary(sources: Bool = false) {
+        setExpanded(false)
+        quickSearch.openLibrary(sources: sources)
     }
 
     private func handleClick(_ event: NSEvent) -> Bool {
@@ -327,6 +390,11 @@ final class QuotaStripController {
         let point = host.topLeft(host.convert(event.locationInWindow, from: nil))
         guard model.hitRect.contains(point) else { return false }
         let inNotchRow = point.y <= model.notchHeight
+        if event.type == .leftMouseDown {
+            if !model.expanded || inNotchRow { openSearch(); return true }
+            focusSearch()
+            return false
+        }
         // With a toolbar popover open, let the click just close it: collapsing the panel now
         // would leave the popover anchored to a toolbar that is no longer visible.
         guard !(model.expanded && isPopoverOpen) else { return false }

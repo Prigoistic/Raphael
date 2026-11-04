@@ -176,6 +176,13 @@ enum CockpitNavigationBridge {
 
 @main
 struct AgentSessionsApp: App {
+    @MainActor private static let raphaelMarkImage: NSImage? = {
+        if let url = Bundle.main.url(forResource: "RaphaelMark", withExtension: "png") {
+            return NSImage(contentsOf: url)
+        }
+        return NSImage(named: "RaphaelMark")
+    }()
+
     @NSApplicationDelegateAdaptor(AgentSessionsApplicationDelegate.self) private var appDelegate
     /// One lifecycle owner for every registered provider, replacing the twelve `@StateObject`
     /// indexers that used to be declared here and threaded positionally into every
@@ -199,6 +206,7 @@ struct AgentSessionsApp: App {
     @StateObject private var updaterController = UpdaterController()
     @StateObject private var onboardingCoordinator = OnboardingCoordinator()
     @StateObject private var unifiedIndexerHolder = _UnifiedHolder()
+    @StateObject private var personalLibrary = PersonalSearchLibrary()
     @State private var analyticsToggleObserver: NSObjectProtocol?
     @State private var mainWindowCloseObserver: NSObjectProtocol?
     @State private var menuBarDefaultsObserver: NSObjectProtocol?
@@ -255,6 +263,8 @@ struct AgentSessionsApp: App {
 
     init() {
         guard !AppRuntime.isRunningTests else { return }
+        RaphaelLocalSources.configure()
+        Self.migrateAnalyticsCacheIfNeeded()
         Self.applyQuotaMeterPlacementDefaults()
 #if DEBUG
         // Beachball watchdog for the "make every action instant" perf pass (lever #0).
@@ -288,21 +298,40 @@ struct AgentSessionsApp: App {
         }
     }
 
+    private var workspaceColorScheme: ColorScheme? {
+        switch AppAppearance(rawValue: appAppearanceRaw) ?? .system {
+        case .light: return .light
+        case .dark: return .dark
+        case .system: return nil
+        }
+    }
+
     @ViewBuilder
     private func configuredUnifiedWindow(unified: UnifiedSessionIndexer) -> some View {
-        let layoutMode = LayoutMode(rawValue: layoutModeRaw) ?? .vertical
-        UnifiedSessionsView(
-            unified: unified,
-            catalog: catalog,
-            analyticsReady: analyticsReady,
-            analyticsPhase: analyticsPhase,
-            analyticsIsStale: analyticsStale,
-            layoutMode: layoutMode,
-            onToggleLayout: {
-                let current = LayoutMode(rawValue: layoutModeRaw) ?? .vertical
-                layoutModeRaw = (current == .vertical ? LayoutMode.horizontal : .vertical).rawValue
-            }
-        )
+        return VStack(spacing: 0) {
+            HStack(spacing: LayoutTokens.lg) {
+                HStack(spacing: LayoutTokens.sm) {
+                    if let mark = Self.raphaelMarkImage {
+                        Image(nsImage: mark).resizable().frame(width: 26, height: 26)
+                            .accessibilityHidden(true)
+                    }
+                    Text("Raphael").font(.custom("Baskerville-SemiBold", size: 24, relativeTo: .title2))
+                }.accessibilityElement(children: .combine)
+                Spacer()
+                Button { QuotaMeterPresentationCoordinator.shared.openQuickSearch() } label: {
+                    Label("Quick search", systemImage: "magnifyingglass")
+                }.help("Open notch search (⌘⇧Space while Raphael is active)")
+                RaphaelNotchControl()
+                Button {
+                    PreferencesWindowController.shared.show(indexer: indexer, updaterController: updaterController)
+                } label: { Label("Settings", systemImage: "gearshape") }.labelStyle(.iconOnly).help("Settings")
+            }.padding(.horizontal, LayoutTokens.lg).padding(.vertical, LayoutTokens.md)
+            Divider()
+            PersonalSearchWindow(unified: unified, catalog: catalog, library: personalLibrary)
+        }
+        .tint(RaphaelIdentity.accent)
+        .accentColor(RaphaelIdentity.accent)
+        .preferredColorScheme(workspaceColorScheme)
         .environmentObject(codexUsageModel)
         .environmentObject(claudeUsageModel)
         .environment(activeCodexSessions)
@@ -378,13 +407,14 @@ struct AgentSessionsApp: App {
     }
 
     var body: some Scene {
-        // Default unified window
-        WindowGroup("Agent Sessions", id: AppWindowRouter.mainWindowSceneIdentifier) {
+        // One primary workspace; keep the historical scene identifier stable.
+        Window("Raphael", id: AppWindowRouter.mainWindowSceneIdentifier) {
             unifiedWindowRoot
         }
+        .defaultSize(width: 1280, height: 800)
         .commands {
             CommandGroup(replacing: .appInfo) {
-                Button("About Agent Sessions") {
+                Button("About Raphael") {
                     PreferencesWindowController.shared.show(indexer: indexer, updaterController: updaterController, initialTab: .about)
                     NSApp.activate(ignoringOtherApps: true)
                 }
@@ -399,73 +429,34 @@ struct AgentSessionsApp: App {
             }
             CommandGroup(replacing: .appSettings) { Button("Settings…") { PreferencesWindowController.shared.show(indexer: indexer, updaterController: updaterController) }.keyboardShortcut(",", modifiers: .command) }
             CommandMenu("Search") {
+                Button("Quick search") { QuotaMeterPresentationCoordinator.shared.openQuickSearch() }
+                    .keyboardShortcut(" ", modifiers: [.command, .shift])
                 OpenPersonalSearchWindowButton()
                 Divider()
-                Button("Search Sessions…") {
-                    NotificationCenter.default.post(name: .openSessionsSearchFromMenu, object: nil)
-                }
-                .keyboardShortcut("f", modifiers: [.command, .option])
-
                 Button("Find in Transcript…") {
                     NotificationCenter.default.post(name: .openTranscriptFindFromMenu, object: nil)
                 }
                 .keyboardShortcut("f", modifiers: [.command])
-                .disabled(!showTranscriptWindow)
+                .disabled(personalLibrary.selection?.kind != .conversation || personalLibrary.selection?.isMetadataOnly == true)
             }
             // View menu with Saved Only toggle (stateful)
-            CommandMenu("View") {
+            CommandGroup(after: .toolbar) {
                 AgentCockpitMenu()
-                Button("Image Browser") {
-                    NotificationCenter.default.post(name: .showImagesFromMenu, object: nil)
-                }
-                .keyboardShortcut("i", modifiers: [.command, .option, .shift])
                 OpenPinnedSessionsWindowButton()
                 Divider()
-                // Bind through UserDefaults so it persists; also forward to unified when it changes
-                FavoritesOnlyToggle(unifiedHolder: unifiedIndexerHolder)
-                Toggle("Transcript Window", isOn: $showTranscriptWindow)
                 Toggle("Session info", isOn: $showSessionInfo)
                     .keyboardShortcut("i", modifiers: [.command, .shift])
-                    .disabled(!showTranscriptWindow)
-                Divider()
-                Button("Collapse All") {
-                    NotificationCenter.default.post(name: .collapseAllUnifiedSessionGroupsFromMenu, object: nil)
-                }
-                Button("Expand All") {
-                    NotificationCenter.default.post(name: .expandAllUnifiedSessionGroupsFromMenu, object: nil)
-                }
                 Button("Toggle Dark/Light") { indexer.toggleDarkLightUsingSystemAppearance() }
                 Button("Use System Appearance") { indexer.useSystemAppearance() }
                     .disabled((AppAppearance(rawValue: appAppearanceRaw) ?? .system) == .system)
             }
             CommandGroup(after: .help) {
-                Button("Power Tips") {
-                    NotificationCenter.default.post(name: .showPowerTipsFromMenu, object: nil)
-                    NSApp.activate(ignoringOtherApps: true)
-                }
-                Button("What's New") {
-                    NotificationCenter.default.post(name: .showWhatsNewFromMenu, object: nil)
-                    NSApp.activate(ignoringOtherApps: true)
-                }
-                Button("Show Onboarding") {
-                    NotificationCenter.default.post(name: .showOnboardingFromMenu, object: nil)
-                    NSApp.activate(ignoringOtherApps: true)
+                Button("Local sources") {
+                    personalLibrary.showSources = true
+                    AppWindowRouter.showAgentSessionsWindow()
                 }
             }
         }
-
-        Window("Raphael", id: "PersonalSearch") {
-            if AppRuntime.isRunningTests {
-                EmptyView()
-            } else {
-                PersonalSearchWindow(
-                    unified: unifiedIndexerHolder.makeUnified(catalog: catalog),
-                    catalog: catalog
-                )
-                .onAppear { runSharedLaunchBootstrap(windowLabel: "Raphael") }
-            }
-        }
-        .defaultSize(width: 1280, height: 800)
 
         WindowGroup("Saved Sessions", id: AppWindowRouter.savedSessionsWindowIdentifier) {
             if AppRuntime.isRunningTests {
@@ -482,7 +473,7 @@ struct AgentSessionsApp: App {
             }
         }
 
-        Window("Quota Meter", id: AppWindowRouter.cockpitWindowIdentifier) {
+        Window("Active agents", id: AppWindowRouter.cockpitWindowIdentifier) {
             if AppRuntime.isRunningTests {
                 EmptyView()
             } else {
@@ -534,6 +525,29 @@ final class _UnifiedHolder: ObservableObject {
         let u = UnifiedSessionIndexer(catalog: catalog)
         unified = u
         return u
+    }
+}
+
+/// Keep the notch's visibility next to the primary navigation. The floating
+/// usage window and the notch are placement alternatives, not a search error.
+private struct RaphaelNotchControl: View {
+    @ObservedObject private var presentation = QuotaMeterPresentationCoordinator.shared
+
+    var body: some View {
+        Toggle("Notch", isOn: Binding(
+            get: { presentation.isStripPresented },
+            set: { enabled in
+                if enabled {
+                    presentation.moveToNotch()
+                    presentation.showQuotaMeter()
+                    presentation.peekStrip(duration: 6)
+                } else {
+                    presentation.setQuotaMeterVisible(false)
+                }
+            }
+        ))
+        .toggleStyle(.switch).controlSize(.small)
+        .help("Hover to preview local search; click to type. No sign-in is needed.")
     }
 }
 
@@ -617,7 +631,7 @@ private struct AgentCockpitMenu: View {
     @AppStorage(PreferencesKey.Cockpit.codexActiveSessionsEnabled) private var liveSessionsFeatureEnabled: Bool = true
 
     var body: some View {
-        Toggle("Quota Meter", isOn: Binding(
+        Toggle("Active agents", isOn: Binding(
             get: { visibility.isVisible },
             set: { shouldShow in
                 QuotaMeterPresentationCoordinator.shared.setQuotaMeterVisible(shouldShow)
@@ -628,11 +642,11 @@ private struct AgentCockpitMenu: View {
         .disabled(!liveSessionsFeatureEnabled)
         .help(
             liveSessionsFeatureEnabled
-                ? "Show or hide the Quota Meter."
-                : "Enable live session detection (Beta) in Settings → Quota Meter."
+                ? "Show or hide local agent activity."
+                : "Enable local session detection in Settings → Active agents."
         )
 
-        Picker("Show Quota Meter in", selection: Binding(
+        Picker("Show activity in", selection: Binding(
             get: { QuotaMeterPlacement.current(raw: placementRaw) },
             set: { placementRaw = $0.rawValue }
         )) {
@@ -659,20 +673,14 @@ private struct OpenPinnedSessionsWindowButton: View {
 @MainActor
 final class AgentSessionsApplicationDelegate: NSObject, NSApplicationDelegate {
 
-    /// The only launch hook that always runs.
-    ///
-    /// The cloud poll was previously started from `rebuildIfReady` (gated by a weak
-    /// `activeCodex` and the HUD rebuild gate), then from `runStartupTasksIfNeeded`
-    /// (which fires on a *window appearing*). Both are invisible to a menu-bar-only
-    /// launch with the Quota Meter pinned, so the fetch never ran and the source sat
-    /// at its initial state forever. `applicationDidFinishLaunching` has no such
-    /// precondition. `startIfNeeded()` is idempotent and a no-op while the feature
-    /// toggle is off.
+    /// Start only local presence integration; provider usage/cloud polling is retired.
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard !AppRuntime.isRunningTests else { return }
-        Task { @MainActor in ClaudeCloudLiveModel.shared.startIfNeeded() }
+        if let url = Bundle.main.url(forResource: "AppIcon", withExtension: "icns"),
+           let icon = NSImage(contentsOf: url) {
+            NSApplication.shared.applicationIconImage = icon
+        }
         OpenCodePresenceIntegrationModel.shared.start()
-        OpenCodeRateSampler.startShared()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -701,8 +709,7 @@ final class AgentSessionsApplicationDelegate: NSObject, NSApplicationDelegate {
 
 
 extension AgentSessionsApp {
-    private static let crashSupportRecipient = "jazzyalex@gmail.com"
-    private static let crashIssueURL = URL(string: "https://github.com/jazzyalex/agent-sessions/issues/new?title=Crash%20Report&body=Please%20attach%20the%20exported%20crash%20report%20JSON%20file%20and%20steps%20to%20reproduce.")!
+    private static let crashIssueURL = URL(string: "https://github.com/Prigoistic/Raphael/issues/new?title=Crash%20Report&body=Please%20attach%20the%20exported%20crash%20report%20JSON%20file%20and%20steps%20to%20reproduce.")!
 
     private static func applyActivationPolicy(
         hideDockIcon: Bool,
@@ -787,26 +794,16 @@ extension AgentSessionsApp {
         LaunchProfiler.reset(windowLabel)
         LaunchProfiler.log("Window appeared")
         LaunchProfiler.log("UnifiedSessionIndexer.refresh() invoked")
-        // Cloud rows must not depend on which window is open, nor on the app ever
-        // becoming frontmost — a menu-bar-only launch never posts didBecomeActive.
-        // Idempotent, and a no-op while the feature toggle is off.
-        ClaudeCloudLiveModel.shared.startIfNeeded()
-        onboardingCoordinator.checkAndPresentIfNeeded()
+        // The search workspace provides the starting steps. Legacy provider and
+        // quota onboarding remains available explicitly from Help.
         Task {
             await AppReadyGate.waitUntilReady()
             AgentEnablement.seedIfNeeded()
             AgentEnablement.migrateKnownAvailableProvidersIfNeeded()
             unified.detectNewlyAvailableProviders()
-            migrateAnalyticsCacheIfNeeded()
             unified.syncAgentEnablementFromDefaults()
             unified.refresh(trigger: .launch)
             setupAnalytics()
-            presentAnalyticsOnDemandNoticeIfNeeded()
-        }
-        Task.detached(priority: .utility) {
-            await AppReadyGate.waitUntilReady()
-            await CodexStatusService.cleanupOrphansOnLaunch()
-            await ClaudeStatusService.cleanupOrphansOnLaunch()
         }
         Task {
             await AppReadyGate.waitUntilReady()
@@ -826,7 +823,7 @@ extension AgentSessionsApp {
         claudeUsageModel.setAppActive(isAppActive)
     }
 
-    private func migrateAnalyticsCacheIfNeeded() {
+    private static func migrateAnalyticsCacheIfNeeded() {
         let defaults = UserDefaults.standard
         let key = "AnalyticsOnDemandCacheReset_v1"
         if defaults.bool(forKey: key) { return }
@@ -857,7 +854,7 @@ extension AgentSessionsApp {
             comment: "Informational alert title shown once after analytics became explicitly user-triggered."
         )
         alert.informativeText = String(
-            localized: "Agent Sessions now prioritizes Unified and Quota Meter responsiveness.\nAnalytics indexing starts only when you open Analytics.",
+            localized: "Raphael keeps local search and agent activity responsive.\nAnalytics indexing starts only when you open Analytics.",
             comment: "Informational alert body. Keep the two sentences and line break together."
         )
         alert.addButton(withTitle: String(localized: "OK", comment: "Confirmation button in an informational alert."))
@@ -871,10 +868,6 @@ extension AgentSessionsApp {
         activeCodexSessions.setAppActive(true)
         codexUsageModel.setAppActive(true)
         claudeUsageModel.setAppActive(true)
-        // Started here, not from the Quota Meter view: cloud rows must not depend on
-        // which window happens to be open. Idempotent, and a no-op while the
-        // feature toggle is off.
-        ClaudeCloudLiveModel.shared.startIfNeeded()
         archiveManager.syncPinnedSessionsNow()
     }
 
@@ -982,32 +975,9 @@ extension AgentSessionsApp {
 
     private func updateUsageModels(menuBarEnabledOverride: Bool? = nil) {
         guard !AppRuntime.isRunningTests else { return }
-        let d = UserDefaults.standard
-        let effectiveMenuBarEnabled = menuBarEnabledOverride ?? menuBarEnabled
-        // Migration defaults on first run of new toggles
-        let codexEnabled: Bool = {
-            if d.object(forKey: "CodexUsageEnabled") == nil {
-                // default to previous implicit behavior: on when either strip or menu bar shown
-                let def = effectiveMenuBarEnabled || showUsageStrip
-                d.set(def, forKey: "CodexUsageEnabled")
-                return def
-            }
-            return d.bool(forKey: "CodexUsageEnabled")
-        }()
-        let codexTrackingEnabled = codexEnabled && codexAgentEnabled
-        codexUsageModel.setEnabled(codexTrackingEnabled)
-
-        let claudeEnabled: Bool = {
-            if d.object(forKey: "ClaudeUsageEnabled") == nil {
-                // default to previous behavior tied to ShowClaudeUsageStrip
-                let def = d.bool(forKey: "ShowClaudeUsageStrip")
-                d.set(def, forKey: "ClaudeUsageEnabled")
-                return def
-            }
-            return d.bool(forKey: "ClaudeUsageEnabled")
-        }()
-        let claudeTrackingEnabled = claudeEnabled && claudeAgentEnabled
-        claudeUsageModel.setEnabled(claudeTrackingEnabled)
+        RaphaelLocalSources.configure()
+        codexUsageModel.setEnabled(false)
+        claudeUsageModel.setEnabled(false)
     }
 
     /// Creates the menu bar strip and hands it to the placement coordinator (idempotent).
@@ -1020,7 +990,8 @@ extension AgentSessionsApp {
                                          opencodeIndexer: opencodeIndexer,
                                          activeCodex: activeCodexSessions,
                                          codexUsage: codexUsageModel,
-                                         claudeUsage: claudeUsageModel)
+                                         claudeUsage: claudeUsageModel,
+                                         unified: unifiedIndexer(), catalog: catalog, workspace: personalLibrary)
         // The old status item's menu, now opened by clicking the strip (held by the closure).
         let menuController = StatusItemController(indexer: indexer,
                                                   claudeIndexer: claudeIndexer,
@@ -1168,47 +1139,16 @@ extension AgentSessionsApp {
     private func presentCrashRecoveryPrompt(newCrashCount: Int) async {
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = String(localized: "Crash report detected", comment: "Title of the crash recovery alert.")
-        alert.informativeText = String(
-            localized: "Agent Sessions detected \(newCrashCount) new crash reports from a prior run. You can email the report directly or export it and open a GitHub issue: https://github.com/jazzyalex/agent-sessions/issues/new",
-            comment: "Crash recovery explanation. The count needs plural variants; the product name and URL remain verbatim."
-        )
-        alert.addButton(withTitle: String(localized: "Email Crash Report", comment: "Button that opens an email draft for a crash report."))
-        alert.addButton(withTitle: String(localized: "Export + Open GitHub Issue", comment: "Button that exports a crash report and opens the issue tracker."))
-        alert.addButton(withTitle: String(localized: "Later", comment: "Button that postpones handling a crash report."))
-
-        switch alert.runModal() {
-        case .alertFirstButtonReturn:
-            let didOpen = await openCrashReportEmailDraft()
-            if didOpen {
+        alert.messageText = String(localized: "Crash report detected")
+        alert.informativeText = String(localized: "Raphael found a local crash report. Export it to review before choosing what to share in Raphael’s GitHub issue tracker.")
+        alert.addButton(withTitle: String(localized: "Export + Open GitHub Issue"))
+        alert.addButton(withTitle: String(localized: "Later"))
+        if alert.runModal() == .alertFirstButtonReturn {
+            if await exportCrashReportAndOpenIssue() {
                 await CrashReportingService.shared.clearPendingReports()
             }
-        case .alertSecondButtonReturn:
-            let didExport = await exportCrashReportAndOpenIssue()
-            if didExport {
-                await CrashReportingService.shared.clearPendingReports()
-            }
-        default:
-            await CrashReportingService.shared.deferPendingReports()
-        }
-    }
-
-    @MainActor
-    private func openCrashReportEmailDraft() async -> Bool {
-        let maybeURL = await CrashReportingService.shared.supportEmailDraftURL(recipient: Self.crashSupportRecipient)
-        guard let url = maybeURL else {
-            await CrashReportingService.shared.setLastEmailError("Failed to build email draft URL.")
-            showCrashPromptError(title: String(localized: "Unable to Prepare Email", comment: "Title of a crash-report email error."), message: String(localized: "The crash email draft could not be prepared.", comment: "Explanation when a crash-report email draft cannot be prepared."))
-            return false
-        }
-
-        if NSWorkspace.shared.open(url) {
-            await CrashReportingService.shared.markEmailDraftOpened()
-            return true
         } else {
-            await CrashReportingService.shared.setLastEmailError("Could not open the default email app.")
-            showCrashPromptError(title: String(localized: "Unable to Open Email App", comment: "Title of an error opening the email app."), message: String(localized: "Please ensure a default email app is configured, or export the report and file a GitHub issue.", comment: "Recovery instructions when the email app cannot be opened."))
-            return false
+            await CrashReportingService.shared.deferPendingReports()
         }
     }
 
@@ -1217,7 +1157,7 @@ extension AgentSessionsApp {
         let panel = NSSavePanel()
         panel.canCreateDirectories = true
         panel.allowedContentTypes = [.json]
-        panel.nameFieldStringValue = "agent-sessions-crash-report-\(Int(Date().timeIntervalSince1970)).json"
+        panel.nameFieldStringValue = "raphael-crash-report-\(Int(Date().timeIntervalSince1970)).json"
 
         guard panel.runModal() == .OK, let url = panel.url else { return false }
 
@@ -1276,6 +1216,12 @@ final class WindowIdentifierView: NSView {
     func applyIdentifier(_ identifier: String) {
         identifierValue = identifier
         window?.identifier = NSUserInterfaceItemIdentifier(identifier)
+        // SwiftUI may assign the scene's default identifier after insertion.
+        // Reapply ours after that pass so existing-window routing stays stable.
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.window?.identifier = NSUserInterfaceItemIdentifier(self.identifierValue)
+        }
     }
 }
 

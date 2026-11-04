@@ -214,7 +214,7 @@ final class UpdaterController: NSObject, ObservableObject, SPUUpdaterDelegate, S
     private func postUpdateNotification(for update: SUAppcastItem) {
         let content = UNMutableNotificationContent()
         content.title = "Update Available"
-        content.body = "Agent Sessions \(update.displayVersionString) is ready to install."
+        content.body = "Raphael \(update.displayVersionString) is ready to install."
         content.sound = .default
 
         let request = UNNotificationRequest(

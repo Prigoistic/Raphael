@@ -121,3 +121,27 @@ enum AppReadyGate {
         }
     }
 }
+
+/// Raphael consumes local files and process presence. Retire inherited account
+/// monitoring preferences without touching credentials, source roots, or agents.
+enum RaphaelLocalSources {
+    static let retiredPreferenceKeys = [
+        "CodexUsageEnabled", "ClaudeUsageEnabled", "ShowUsageStrip",
+        "ShowClaudeUsageStrip", "UnifiedShowFooterUsage", "CodexAllowStatusProbe",
+        "ClaudeCloudSessionsEnabled", "ClaudeWebApiEnabled",
+        "ClaudeTmuxAutoFallbackOptIn", "UsageLimitNotificationsEnabled"
+    ]
+
+    static func configure(defaults: UserDefaults = .standard) {
+        for key in retiredPreferenceKeys where defaults.object(forKey: key) as? Bool != false {
+            defaults.set(false, forKey: key)
+        }
+    }
+
+    static func preferencesDestination(_ raw: String) -> String {
+        switch raw {
+        case "usageTracking", "limitAlerts", "usageProbes", "menuBar": return "agentCockpit"
+        default: return raw
+        }
+    }
+}

@@ -223,16 +223,16 @@ actor CrashReportingService {
         let stamp = formatter.string(from: nowProvider())
 
         if let report {
-            return "Agent Sessions Crash Report [\(stamp)] - \(report.id)"
+            return "Raphael Crash Report [\(stamp)] - \(report.id)"
         }
-        return "Agent Sessions Crash Report [\(stamp)]"
+        return "Raphael Crash Report [\(stamp)]"
     }
 
     private func buildEmailBody(report: CrashReportEnvelope?, pendingCount: Int) -> String {
         var lines: [String] = []
         lines.append("Hi Alex,")
         lines.append("")
-        lines.append("I am sending a crash report from Agent Sessions.")
+        lines.append("I am sending a crash report from Raphael.")
         lines.append("Pending crash reports in queue: \(pendingCount)")
         lines.append("")
 

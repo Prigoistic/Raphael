@@ -5,9 +5,11 @@
 	<key>CFBundleDisplayName</key>
 	<string>Raphael</string>
 	<key>CFBundleExecutable</key>
-	<string>AgentSessions</string>
+	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
 	<key>CFBundleName</key>
 	<string>Raphael</string>
 	<key>CFBundlePackageType</key>
@@ -21,13 +23,13 @@
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>Agent Sessions controls Terminal to resume Codex sessions on your behalf.</string>
+	<string>Raphael controls Terminal to resume Codex sessions on your behalf.</string>
 	<key>NSDownloadsFolderUsageDescription</key>
-	<string>Agent Sessions saves exported images and terminal recordings to your Downloads folder.</string>
+	<string>Raphael saves exported images and terminal recordings to your Downloads folder.</string>
 	<key>NSDesktopFolderUsageDescription</key>
-	<string>Agent Sessions needs access to read session files in this location.</string>
+	<string>Raphael needs access to read session files in this location.</string>
 	<key>NSDocumentsFolderUsageDescription</key>
-	<string>Agent Sessions needs access to read session files in this location.</string>
+	<string>Raphael needs access to read session files in this location.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<!-- Sparkle 2 Update Configuration -->

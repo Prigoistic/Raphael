@@ -725,7 +725,6 @@ private final class AgentCockpitHUDDerivedStateModel: ObservableObject {
         let skipAgentsPreamble = UserDefaults.standard.object(forKey: PreferencesKey.Unified.skipAgentsPreamble) == nil
             ? true
             : UserDefaults.standard.bool(forKey: PreferencesKey.Unified.skipAgentsPreamble)
-        ClaudeCloudLiveModel.shared.startIfNeeded()
         let gateInputs = HUDRebuildGate.Inputs(
             membershipVersion: activeCodex.activeMembershipVersion,
             badgeVersion: activeCodex.subagentBadgeVersion,
@@ -969,9 +968,7 @@ struct AgentCockpitHUDView: View {
     /// Natural width of the compact limits row at the active font size. Drives the
     /// limits-only window's fixed width so it hugs its content (no right-edge dead
     /// space) and resizes once when the Enlarged font is toggled.
-    private var measuredLimitsContentWidth: CGFloat {
-        HUDLimitsColumnLayout.compactContentWidth(enlarged: quotaMeterEnlarged)
-    }
+    private var measuredLimitsContentWidth: CGFloat { 640 }
 
     @AppStorage(PreferencesKey.codexUsageEnabled) private var codexUsageEnabledForLimits: Bool = false
     @AppStorage(PreferencesKey.claudeUsageEnabled) private var claudeUsageEnabledForLimits: Bool = false
@@ -1268,19 +1265,7 @@ struct AgentCockpitHUDView: View {
                     .transition(.opacity)
             }
 
-            if !activeEnabled {
-                disabledCallout
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-            }
-
-            HUDLimitsRowsPanel(
-                activeRows: displayState.rowsForDisplay,
-                detectionEnabled: activeEnabled,
-                // The strip has no toolbar to reveal, so its extra lines always show.
-                showsChrome: surface == .strip ? true : showsCompactToolbar,
-                hiddenProvidersRaw: $quotaMeterHiddenProvidersRaw
-            )
+            localActivityRows(displayState.rowsForDisplay)
 
             if surface == .window {
                 hiddenShortcuts
@@ -1383,43 +1368,65 @@ struct AgentCockpitHUDView: View {
     }
 
     @ViewBuilder
-    private func header(activeCount _: Int, idleCount _: Int, openCodeGroupVisible: Bool) -> some View {
-        let runwayControlAvailable = OpenCodeHUDGroup.controlAvailable(
-            providersShown: runwayProvidersShown, openCodeGroupVisible: openCodeGroupVisible)
-        return
-        VStack(spacing: 0) {
-            HStack(spacing: 10) {
-                // Destinations zone: both buttons leave the Quota Meter for
-                // another window, so they lead together and stay out of the
-                // view-options cluster on the right.
-                HStack(spacing: AgentCockpitHUDTheme.toolbarIntraGroupSpacing) {
-                    cockpitOpenButton
-                    cockpitSettingsButton
-                }
-
-                Spacer(minLength: 0)
-
-                // Keep the runway controls intact before shedding the probe. The
-                // Wk/Hr/$/tk selector changes what the drawer reports, so it must
-                // not be the first control displaced by another toolbar button.
-                // Text size lives in Quota Meter Settings instead of competing
-                // for this width.
-                //
-                // Chrome and pin survive to the last rung; the destinations zone
-                // sits outside ViewThatFits and never drops.
-                ViewThatFits(in: .horizontal) {
-                    limitsToolbarCluster(showRunway: runwayControlAvailable, showProbe: true)
-                    limitsToolbarCluster(showRunway: runwayControlAvailable, showProbe: false)
-                    limitsToolbarCluster(showRunway: false, showProbe: false)
-
-                    Color.clear
-                        .frame(width: 0, height: 1)
-                }
-            }
-            .padding(.horizontal, 14)
-            .padding(.top, 10)
-            .padding(.bottom, 10)
+    private func header(activeCount: Int, idleCount: Int, openCodeGroupVisible: Bool) -> some View {
+        HStack(spacing: LayoutTokens.md) {
+            Text("Active agents").font(.headline)
+            Spacer()
+            cockpitOpenButton
+            cockpitSettingsButton
+            if surface == .window { cockpitPinButton }
         }
+        .padding(LayoutTokens.md)
+    }
+
+    private func localActivityRows(_ rows: [HUDRow]) -> some View {
+        VStack(spacing: 0) {
+            if !activeEnabled {
+                Text("Local agent detection is off.")
+                    .foregroundStyle(.secondary).padding(LayoutTokens.lg)
+            } else if rows.isEmpty {
+                VStack(alignment: .leading, spacing: LayoutTokens.sm) {
+                    Text("No local agents detected").font(.headline)
+                    Text("Open an agent in your terminal or editor. Available processes and local session records appear here; no sign-in is required.")
+                        .font(.callout).foregroundStyle(.secondary)
+                }.frame(maxWidth: .infinity, alignment: .leading).padding(LayoutTokens.lg)
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 0) {
+                        ForEach(rows) { row in
+                            Button { goToSession(row) } label: {
+                                HStack(spacing: LayoutTokens.md) {
+                                    Circle().fill(row.liveState == .active ? Color.green : Color.secondary)
+                                        .frame(width: LayoutTokens.sm, height: LayoutTokens.sm)
+                                    VStack(alignment: .leading, spacing: LayoutTokens.xs) {
+                                        Text(row.displayName).font(.callout.weight(.medium)).lineLimit(1)
+                                        Text(row.projectName).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                    }
+                                    Spacer(minLength: LayoutTokens.md)
+                                    VStack(alignment: .trailing, spacing: LayoutTokens.xs) {
+                                        Text(row.source.descriptor.shortLabel).font(.caption)
+                                        Text(row.liveState == .active ? "Working" : "Open / idle")
+                                            .font(.caption).foregroundStyle(.secondary)
+                                    }
+                                }.padding(LayoutTokens.md).contentShape(Rectangle())
+                            }.buttonStyle(.plain)
+                                .help(row.navigationConfidence.isNavigable ? "Open the saved local conversation" : "A local process was detected; its conversation is not available yet")
+                                .contextMenu {
+                                    Button("Open conversation") { goToSession(row) }
+                                        .disabled(!row.navigationConfidence.isNavigable)
+                                    Button("Open project folder") { openWorkingDirectory(row) }
+                                        .disabled(row.workingDirectory == nil)
+                                }
+                            Divider()
+                        }
+                    }
+                }.frame(height: min(CGFloat(rows.count) * 64, 320))
+            }
+        }
+        .frame(width: 640)
+        .background(GeometryReader { geometry in
+            Color.clear.preference(key: LimitsContentHeightKey.self, value: geometry.size.height)
+        })
     }
 
     private var cockpitOpenButton: some View {
@@ -1430,7 +1437,7 @@ struct AgentCockpitHUDView: View {
                 .font(.system(size: 11, weight: .medium))
         }
         .buttonStyle(HUDIconButtonStyle(isOn: false, tint: nil))
-        .help("Open Agent Sessions")
+        .help("Open Raphael")
     }
 
     private var cockpitSettingsButton: some View {
@@ -1445,7 +1452,7 @@ struct AgentCockpitHUDView: View {
                 .font(.system(size: 11, weight: .medium))
         }
         .buttonStyle(HUDIconButtonStyle(isOn: false, tint: nil))
-        .help("Open Quota Meter settings")
+        .help("Open local agent settings")
     }
 
     /// The toolbar's own visibility control. Load-bearing: with no context menu,

@@ -6,11 +6,24 @@ All notable changes to this project will be documented in this file.
 
 ### Features
 
-- **Personal Search (Prigoistic fork).** Search agent memories and project instructions alongside conversations in a separate window (Shift-Command-K), inspect original evidence, explore source membership, browse by date, and copy cited context. Memory indexing is incremental, local, and read-only; fork caches/archives use a separate application-support folder and upstream updating is disabled.
+- **One search workspace.** Remove the duplicate Search / Conversations navigation and separate query snapshots. Conversations is a type filter, and full transcripts render directly under Everything or Conversations. Activity/notch links use that same inspector, and transcript Find works from either filter.
+
+- **Notch quick search.** Hover previews a compact local search panel; click to type. Recent records and up to eight matches show source labels. Arrow keys select, Return opens the shared source reader, and Escape or an outside click closes it. Quick search is also available from the workspace and Search menu (Command-Shift-Space while Raphael is active).
+
+- **Raphael identity.** Replace the inherited icon with a burgundy/ivory serif monogram, use it in the workspace and Dock, share the accent across views/settings, and update active product labels and permission descriptions. Local builds use the Raphael executable name and bundle an explicit macOS icon. Upstream attribution stays in About and the license.
+
+- **Consistent workspace.** Search and Conversations share the same sidebar, result cards, search field, inspector, footer, and appearance. Full transcripts use the existing provider reader inside that inspector; switching restores each destination’s query, filters, selection, and presentation.
+- **Local files and activity.** Retire provider usage/account monitoring and cloud polling. Show Working/Open-idle local agents in the notch, keep local history and memory-file search independent of authentication, and replace quota settings and promos with Active agents.
+- **Raphael workspace.** Search opens first. Full conversations and search share one main window, with a visible Notch switch, a starting guide, and clearer source coverage. Cursor CLI title-only chats are labelled and cannot be copied as message evidence. Agent sub-sessions are opt-in from Sources.
+- **Local native build.** Build a development `.app` with the installed Swift compiler and a compatible Apple SDK through `make build-local`; the normal Xcode project and test targets remain available.
+
+- **Personal Search (Prigoistic fork).** Search agent memories and project instructions alongside conversations in the main workspace (Shift-Command-K), inspect original evidence, explore source membership, browse by date, and copy cited context. Memory indexing is incremental, local, and read-only; fork caches/archives use a separate application-support folder and upstream updating is disabled.
 
 - **Resume in Ghostty.** Choose Ghostty under Preferences → General → Terminal App for CLI Resume, including Codex. Resume opens a new window in the session folder. Requires a Ghostty build with AppleScript support; verified with Ghostty 1.4.0. Contributed by @buildfolk in #89.
 
 ### Bug Fixes
+
+- **Index-open resilience.** Keep the workspace running with a visible direct-file search fallback when the fast index cannot open. Close failed connections, install the busy timeout before WAL setup, and migrate derived caches before opening the index.
 
 - **Pressing Esc in OpenCode no longer hides its rate.** An OpenCode step you interrupt before any output used to blank that session's rate in the Quota Meter for 30 minutes, and mark its Session Info token total as incomplete. It now counts as no usage, like a refused request.
 

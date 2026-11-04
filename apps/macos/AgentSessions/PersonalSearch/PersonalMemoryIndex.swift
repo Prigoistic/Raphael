@@ -20,6 +20,7 @@ struct PersonalSearchRecord: Identifiable, Equatable, Sendable {
     var excerpt: String
     var text: String
     var eventID: String? = nil
+    var isMetadataOnly: Bool = false
 
     var citation: String {
         if let line { return "\(path):\(line)-\(endLine ?? line)" }

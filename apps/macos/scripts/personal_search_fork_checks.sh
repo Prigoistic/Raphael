@@ -15,6 +15,16 @@ assert 'SUFeedURL' not in info and 'SUPublicEDKey' not in info
 assert info['SUEnableAutomaticChecks'] is False and info['SUAutomaticallyUpdate'] is False
 assert info['CFBundleIdentifier']=='$(PRODUCT_BUNDLE_IDENTIFIER)'
 assert info['CFBundleName']=='Raphael'
+assert info['CFBundleExecutable']=='$(EXECUTABLE_NAME)'
+assert info['CFBundleIconFile']=='AppIcon'
+iconset=root/'AgentSessions/Assets.xcassets/AppIcon.appiconset'
+import json, struct
+for entry in json.loads((iconset/'Contents.json').read_text())['images']:
+    png=(iconset/entry['filename']).read_bytes()
+    assert png[:8]==b'\x89PNG\r\n\x1a\n'
+    expected=int(entry['size'].split('x')[0])*int(entry['scale'][0])
+    assert struct.unpack('>II',png[16:24])==(expected,expected),entry['filename']
+assert (root/'AgentSessions/Assets.xcassets/RaphaelMark.imageset/raphael-mark.png').is_file()
 project=(root/'AgentSessions.xcodeproj/project.pbxproj').read_text()
 assert 'PRODUCT_BUNDLE_IDENTIFIER = com.triada.AgentSessions' not in project
 assert 'PRODUCT_BUNDLE_IDENTIFIER = io.github.Prigoistic.Raphael;' in project

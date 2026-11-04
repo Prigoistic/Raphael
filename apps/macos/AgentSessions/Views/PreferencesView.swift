@@ -173,8 +173,9 @@ struct PreferencesView: View {
     @State var showCoreIndexRebuildConfirm: Bool = false
 
     init(initialTab: PreferencesTab = .general) {
-        self.initialTabArg = initialTab
-        _selectedTab = State(initialValue: initialTab)
+        let destination = PreferencesTab(rawValue: RaphaelLocalSources.preferencesDestination(initialTab.rawValue)) ?? .general
+        self.initialTabArg = destination
+        _selectedTab = State(initialValue: destination)
     }
 
     // General tab state
@@ -378,10 +379,13 @@ struct PreferencesView: View {
         }
         .frame(width: 740, height: 520)
         .background(Color(nsColor: .windowBackgroundColor))
+        .tint(RaphaelIdentity.accent)
+        .accentColor(RaphaelIdentity.accent)
         .onAppear {
+            RaphaelLocalSources.configure()
             loadCurrentSettings()
             // Respect caller-provided tab, otherwise restore last selection
-            if initialTabArg == .general, let restored = PreferencesTab(rawValue: lastSelectedTabRaw) {
+            if initialTabArg == .general, let restored = PreferencesTab(rawValue: RaphaelLocalSources.preferencesDestination(lastSelectedTabRaw)) {
                 selectedTab = restored == .droidCLI ? .general : restored
             }
             // Trigger any probes needed for the initial/visible tab
@@ -405,32 +409,6 @@ struct PreferencesView: View {
                 refreshCrashDiagnosticsState()
             }
         }
-        .alert("Claude Usage Tracking (Experimental)", isPresented: $showClaudeExperimentalWarning) {
-            Button("Cancel", role: .cancel) { }
-                .help("Keep Claude usage tracking disabled")
-            Button("Enable Anyway") {
-                UserDefaults.standard.set(true, forKey: PreferencesKey.showClaudeUsageStrip)
-                ClaudeUsageModel.shared.setEnabled(true)
-            }
-            .help("Enable the experimental Claude usage tracker despite the warning")
-        } message: {
-            Text("""
-            This feature runs Claude Code headlessly via tmux to fetch `/usage` data (default: every 3 minutes while visible).
-
-            Requirements: Claude CLI + tmux installed and authenticated
-
-            Install tmux (via Homebrew):
-              brew install tmux
-
-            ⚠️ Warnings:
-            - Experimental - may fail or cause slowdowns
-            - Probing may count toward Claude Code usage limits
-            - Disable immediately if you notice performance issues
-            - First use requests file access permission (one-time)
-
-            Privacy: Only reads usage percentages, no conversation data accessed.
-            """)
-        }
         .alert("Rebuild Core Index?", isPresented: $showCoreIndexRebuildConfirm) {
             Button("Rebuild", role: .destructive) {
                 NotificationCenter.default.post(name: .requestCoreIndexRebuild, object: nil)
@@ -449,11 +427,11 @@ struct PreferencesView: View {
             case .general:
                 generalTab
             case .usageTracking:
-                usageTrackingTab
+                agentCockpitTab
             case .limitAlerts:
-                limitAlertsTab
+                agentCockpitTab
             case .usageProbes:
-                usageProbesTab
+                agentCockpitTab
             case .menuBar:
                 // The Menu Bar pane is retired with the old status item; old deep links land here.
                 agentCockpitTab
@@ -1144,52 +1122,11 @@ struct PreferencesView: View {
         }
     }
 
-    func sendPendingCrashReports() {
-        if isCrashSendRunning { return }
-        isCrashSendRunning = true
-        Task {
-            let recipient = "jazzyalex@gmail.com"
-            let maybeURL = await CrashReportingService.shared.supportEmailDraftURL(recipient: recipient)
-            guard let url = maybeURL else {
-                await CrashReportingService.shared.setLastEmailError("Failed to build email draft URL.")
-                await MainActor.run {
-                    isCrashSendRunning = false
-                    crashSendResultMessage = "Could not prepare the email draft."
-                    showCrashSendResult = true
-                }
-                refreshCrashDiagnosticsState()
-                return
-            }
-
-            let opened = await MainActor.run { NSWorkspace.shared.open(url) }
-            if opened {
-                await CrashReportingService.shared.markEmailDraftOpened()
-            } else {
-                await CrashReportingService.shared.setLastEmailError("Could not open the default email app.")
-            }
-
-            await MainActor.run {
-                isCrashSendRunning = false
-                if opened {
-                    if crashPendingCount > 0 {
-                        crashSendResultMessage = "Opened an email draft to \(recipient) with the latest crash report in the message body."
-                    } else {
-                        crashSendResultMessage = "Opened an email draft to \(recipient). No pending crash report was available."
-                    }
-                } else {
-                    crashSendResultMessage = "Unable to open the email draft."
-                }
-                showCrashSendResult = true
-            }
-            refreshCrashDiagnosticsState()
-        }
-    }
-
     func exportLatestCrashReport() {
         let panel = NSSavePanel()
         panel.canCreateDirectories = true
         panel.allowedContentTypes = [.json]
-        panel.nameFieldStringValue = "agent-sessions-crash-report-\(Int(Date().timeIntervalSince1970)).json"
+        panel.nameFieldStringValue = "raphael-crash-report-\(Int(Date().timeIntervalSince1970)).json"
         panel.begin { response in
             guard response == .OK, let url = panel.url else { return }
             Task {
@@ -1255,7 +1192,7 @@ enum PreferencesTab: String, CaseIterable, Identifiable {
         case .menuBar: return "Menu Bar"
         case .unified: return "Unified Window"
         case .advanced: return "Advanced"
-        case .agentCockpit: return "Quota Meter"
+        case .agentCockpit: return "Active agents"
         case .codexCLI: return "Codex CLI"
         case .claudeResume: return "Claude Code"
         case .opencode: return "OpenCode"
@@ -1391,8 +1328,7 @@ extension PreferencesTab {
 
     /// The app-wide panes, in sidebar order.
     static let generalSidebarTabs: [PreferencesTab] = [
-        .general, .agentCockpit, .unified, .usageTracking,
-        .limitAlerts, .usageProbes, .advanced, .about
+        .general, .agentCockpit, .unified, .advanced, .about
     ]
 }
 

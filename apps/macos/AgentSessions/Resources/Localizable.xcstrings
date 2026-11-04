@@ -26262,6 +26262,587 @@
           }
         }
       }
+    },
+    "Conversations use Raphael’ enabled providers. Memory sources below are read-only. Removing a source clears its derived search index.": {
+      "comment": "Raphael UI. Preserve format placeholders and their order; counts describe the current local archive.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conversations use Raphael’ enabled providers. Memory sources below are read-only. Removing a source clears its derived search index."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对话使用 Raphael 中已启用的提供方。下列记忆来源为只读。移除来源会清除其派生搜索索引。"
+          }
+        }
+      }
+    },
+    "Raphael could not find saved Codex credentials.": {
+      "comment": "Codex quota fetch warning detail: no saved Codex sign-in was found.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raphael could not find saved Codex credentials."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raphael 找不到已保存的 Codex 凭据。"
+          }
+        }
+      }
+    },
+    "Check your internet connection and VPN or proxy, then choose Retry. Raphael also retries automatically within one minute while usage tracking is visible.": {
+      "comment": "Codex quota fetch recovery step for network and HTTP failures.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check your internet connection and VPN or proxy, then choose Retry. Raphael also retries automatically within one minute while usage tracking is visible."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请检查网络连接以及 VPN 或代理，然后选择“重试”。用量跟踪可见时，Raphael 也会在一分钟内自动重试。"
+          }
+        }
+      }
+    },
+    "Codex returned usage data Raphael could not read.": {
+      "comment": "Codex quota fetch warning detail: the usage response had an unknown format.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex returned usage data Raphael could not read."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex 返回的用量数据无法被 Raphael 读取。"
+          }
+        }
+      }
+    },
+    "Codex temporarily limited usage checks. Raphael will retry after the server's waiting period.": {
+      "comment": "Codex quota fetch warning detail: the server rate-limited usage requests (HTTP 429).",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex temporarily limited usage checks. Raphael will retry after the server's waiting period."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex 暂时限制了用量检查。Raphael 会在服务器的等待时间结束后重试。"
+          }
+        }
+      }
+    },
+    "Update Raphael, then choose Retry. If this continues, report the problem with the app version.": {
+      "comment": "Codex quota fetch recovery step when the usage response format is unreadable.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update Raphael, then choose Retry. If this continues, report the problem with the app version."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请更新 Raphael，然后选择“重试”。如果问题仍然存在，请报告问题并附上应用版本。"
+          }
+        }
+      }
+    },
+    "The Codex desktop app now packs sessions idle for 7 days into compressed files. Raphael reads them as before: transcripts, search, Session Info, images, stars and pins keep working.": {
+      "comment": "Body for the Raphael 5.7 What's New highlight about compressed Codex sessions. Session Info is the product feature name.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Codex desktop app now packs sessions idle for 7 days into compressed files. Raphael reads them as before: transcripts, search, Session Info, images, stars and pins keep working."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex 桌面应用现在会把闲置 7 天的会话打包为压缩文件。Raphael 照常读取这些会话：对话记录、搜索、会话信息、图片、星标和固定都能继续使用。"
+          }
+        }
+      }
+    },
+    "About Raphael": {
+      "comment": "App menu item that opens the About tab.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About Raphael"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关于 Raphael"
+          }
+        }
+      }
+    },
+    "After a saved session stops changing upstream for this long, Raphael stops syncing the local copy. If it changes later, syncing resumes.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After a saved session stops changing upstream for this long, Raphael stops syncing the local copy. If it changes later, syncing resumes."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存的会话在上游停止变化达到此时长后，Raphael 将停止同步其本地副本。如果之后再次发生变化，同步将恢复。"
+          }
+        }
+      }
+    },
+    "After each status probe, only Codex probe sessions are deleted once safety checks verify they were created by Raphael.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After each status probe, only Codex probe sessions are deleted once safety checks verify they were created by Raphael."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每次状态探测后，只有经安全检查确认由 Raphael 创建的 Codex 探测会话才会被删除。"
+          }
+        }
+      }
+    },
+    "Raphael adds new agents from user contributions — a pull request, your coding agent working from our brief, or a sanitized sample. Never share real transcripts, keys, or private paths.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raphael adds new agents from user contributions — a pull request, your coding agent working from our brief, or a sanitized sample. Never share real transcripts, keys, or private paths."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raphael 通过用户贡献添加新智能体，包括 Pull Request、让你的编码智能体按照我们的说明工作，或提供经过脱敏的样本。切勿分享真实对话记录、密钥或私有路径。"
+          }
+        }
+      }
+    },
+    "Raphael can combine multiple local agent histories.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raphael can combine multiple local agent histories."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raphael 可以整合多个本地智能体的历史记录。"
+          }
+        }
+      }
+    },
+    "Raphael detected %lld new crash reports from a prior run. You can email the report directly or export it and open a GitHub issue: https://github.com/jazzyalex/agent-sessions/issues/new": {
+      "comment": "Crash recovery explanation. The count needs plural variants; the product name and URL remain verbatim.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Raphael detected %lld new crash report from a prior run. You can email the report directly or export it and open a GitHub issue: https://github.com/jazzyalex/agent-sessions/issues/new"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Raphael detected %lld new crash reports from a prior run. You can email the report directly or export it and open a GitHub issue: https://github.com/jazzyalex/agent-sessions/issues/new"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Raphael 检测到上次运行产生的%lld份新崩溃报告。你可以直接通过电子邮件发送报告，也可以将其导出并创建 GitHub Issue：https://github.com/jazzyalex/agent-sessions/issues/new"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Raphael 检测到上次运行产生的%lld份新崩溃报告。你可以直接通过电子邮件发送报告，也可以将其导出并创建 GitHub Issue：https://github.com/jazzyalex/agent-sessions/issues/new"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Raphael is local-first, independent, and actively maintained. A GitHub star or sponsorship keeps it going.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raphael is local-first, independent, and actively maintained. A GitHub star or sponsorship keeps it going."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raphael 坚持本地优先、独立开发并持续维护。为项目加 GitHub Star 或提供赞助，都能帮助它继续发展。"
+          }
+        }
+      }
+    },
+    "Raphael is now available in English and Simplified Chinese. Help bring it to your language—no Swift required.": {
+      "comment": "Body of the translation contribution card. Simplified Chinese names the currently shipped Chinese locale specifically.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raphael is now available in English and Simplified Chinese. Help bring it to your language—no Swift required."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raphael 现已支持英语和简体中文。帮助我们将它翻译成你的语言——无需会 Swift。"
+          }
+        }
+      }
+    },
+    "Raphael is otherwise read-only. Enabling this lets it modify Claude Desktop's session metadata to un-archive a session. Best done while Claude Desktop is quit, since Claude may overwrite the change. Your transcripts are never altered.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raphael is otherwise read-only. Enabling this lets it modify Claude Desktop's session metadata to un-archive a session. Best done while Claude Desktop is quit, since Claude may overwrite the change. Your transcripts are never altered."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "除此功能外，Raphael 只执行读取操作。启用此功能后，它可以修改 Claude Desktop 的会话元数据，以取消归档会话。最好在 Claude Desktop 已退出时操作，因为 Claude 可能会覆盖此更改。你的对话记录绝不会被修改。"
+          }
+        }
+      }
+    },
+    "Raphael will only import files that match Droid’s stream-json schema to avoid false positives.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raphael will only import files that match Droid’s stream-json schema to avoid false positives."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raphael 只会导入符合 Droid stream-json 架构的文件，以免误判。"
+          }
+        }
+      }
+    },
+    "Help make Raphael better": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Help make Raphael better"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帮助改进 Raphael"
+          }
+        }
+      }
+    },
+    "Hide Raphael": {
+      "comment": "Menu command that hides the main app window.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide Raphael"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏 Raphael"
+          }
+        }
+      }
+    },
+    "Looking for a steward to help keep Raphael reading it correctly when the format moves. One command, a few times a year. No code, nothing shared.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking for a steward to help keep Raphael reading it correctly when the format moves. One command, a few times a year. No code, nothing shared."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在寻找一位维护人，帮助确保格式变化后 Raphael 仍能正确读取。每年只需运行几次命令，无需编写代码，也不会共享任何内容。"
+          }
+        }
+      }
+    },
+    "Off by default. Raphael only writes to Claude's files when this is enabled.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off by default. Raphael only writes to Claude's files when this is enabled."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "默认关闭。只有启用后，Raphael 才会写入 Claude 的文件。"
+          }
+        }
+      }
+    },
+    "Open Raphael": {
+      "comment": "Menu command that opens the main app window.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Raphael"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开 Raphael"
+          }
+        }
+      }
+    },
+    "Open Raphael to see how to fix it.": {
+      "comment": "Body of an authentication problem notification.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Raphael to see how to fix it."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开 Raphael 查看解决方法。"
+          }
+        }
+      }
+    },
+    "Override where Raphael scans for Copilot session-state JSONL files": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Override where Raphael scans for Copilot session-state JSONL files"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "覆盖 Raphael 扫描 Copilot 会话状态 JSONL 文件的位置"
+          }
+        }
+      }
+    },
+    "Override where Raphael scans for Droid interactive session JSONL files": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Override where Raphael scans for Droid interactive session JSONL files"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "覆盖 Raphael 扫描 Droid 交互式会话 JSONL 文件的位置"
+          }
+        }
+      }
+    },
+    "Override where Raphael scans for OpenClaw and clawdbot transcripts": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Override where Raphael scans for OpenClaw and clawdbot transcripts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "覆盖 Raphael 扫描 OpenClaw 和 clawdbot 对话记录的位置"
+          }
+        }
+      }
+    },
+    "Paste your claude.ai session cookie so Raphael can read subscription usage without the CLI. Sign-in stays in your browser — the app only stores the token you paste, in your Keychain.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste your claude.ai session cookie so Raphael can read subscription usage without the CLI. Sign-in stays in your browser — the app only stores the token you paste, in your Keychain."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "粘贴 claude.ai 会话 Cookie，让 Raphael 无需 CLI 即可读取订阅用量。登录仍在浏览器中进行，App 只会将你粘贴的令牌存入“钥匙串”。"
+          }
+        }
+      }
+    },
+    "Probe sessions are short /usage checks created by Raphael in a dedicated Claude project. This cleanup only removes that probe project after validation, and never touches your normal Claude sessions.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probe sessions are short /usage checks created by Raphael in a dedicated Claude project. This cleanup only removes that probe project after validation, and never touches your normal Claude sessions."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "探测会话是 Raphael 在专用 Claude 项目中创建的短时 /usage 检查。此清理操作只会在验证后移除该探测项目，绝不会影响你的普通 Claude 会话。"
+          }
+        }
+      }
+    },
+    "Removes Raphael from the Dock while the Quota Meter in the notch, or a pinned Quota Meter on the desktop, keeps the app reachable. Hiding the Dock icon without either moves the Quota Meter to the notch.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removes Raphael from the Dock while the Quota Meter in the notch, or a pinned Quota Meter on the desktop, keeps the app reachable. Hiding the Dock icon without either moves the Quota Meter to the notch."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当可通过刘海中的额度监视器或固定在桌面上的额度监视器访问 Raphael 时，从程序坞中隐藏它。如果两者都不可用，隐藏程序坞图标会将额度监视器移至刘海。"
+          }
+        }
+      }
+    },
+    "Sign in at claude.ai, then enable Web API mode — or install the Claude CLI so Raphael can read usage directly.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in at claude.ai, then enable Web API mode — or install the Claude CLI so Raphael can read usage directly."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登录 claude.ai 后启用 Web API 模式，或安装 Claude CLI，让 Raphael 直接读取用量。"
+          }
+        }
+      }
+    },
+    "The provider asked Raphael to pause usage requests. Tracking will retry automatically; hiding affects only Quota Meter.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The provider asked Raphael to pause usage requests. Tracking will retry automatically; hiding affects only Quota Meter."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提供商要求 Raphael 暂停用量请求。跟踪功能会自动重试；隐藏仅影响额度监视器。"
+          }
+        }
+      }
+    },
+    "Turn it on from Settings > Advanced. Raphael keeps the menu bar item enabled so the app remains reachable.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn it on from Settings > Advanced. Raphael keeps the menu bar item enabled so the app remains reachable."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可在“设置”>“高级”中启用。Raphael 会保留菜单栏项目，以便你仍能打开 App。"
+          }
+        }
+      }
+    },
+    "What's the one thing you wish Raphael did better?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What's the one thing you wish Raphael did better?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你最希望 Raphael 改进哪一点？"
+          }
+        }
+      }
+    },
+    "When enabled, saving a session also archives its source files into Raphael storage so it cannot disappear when the upstream CLI prunes history.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When enabled, saving a session also archives its source files into Raphael storage so it cannot disappear when the upstream CLI prunes history."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启用后，保存会话时还会将其源文件归档到 Raphael 存储中，防止上游 CLI 清理历史记录时导致会话消失。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
