@@ -122,7 +122,8 @@ names; the visible product is Raphael.
 
 A single-page introduction that paints itself: public domain masterpieces are
 repainted live, stroke by stroke, the name is written with a pen, and headings write
-themselves. It includes a working example archive. Search, filters, source map,
+themselves. Chapter navigation, artwork notes and a source catalogue frame a working example
+archive. Search, filters, source map,
 timeline, and cited context copying run in the browser with fictional records. The
 preview never opens visitors' files.
 

@@ -15,7 +15,7 @@ const clamp01 = (v) => Math.min(1, Math.max(0, v));
 export function entrySection(hash) {
   let section;
   try { section = decodeURIComponent(hash.replace(/^#/, '')); } catch { return null; }
-  return ['narratio', 'preview', 'questions', 'close'].includes(section) ? section : null;
+  return ['narratio', 'preview', 'sources', 'questions', 'close'].includes(section) ? section : null;
 }
 
 export function startStage() {
@@ -23,14 +23,15 @@ export function startStage() {
   const hash = new URLSearchParams(location.hash.slice(1));
   const still = hash.has('still');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const instant = still || reduced;
+  let instant = still || reduced;
   const initialSection = entrySection(location.hash);
-  const stillProgress = still ? clamp01(parseFloat(hash.get('still')) || 1) : 1;
+  let stillProgress = still ? clamp01(parseFloat(hash.get('still')) || 1) : 1;
   html.classList.add('painted');
+  if (instant) html.classList.add('still-art');
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 
   let vt = 0, boost = 0, held = false, canHurry = true, heldAt = 0, holdY = 0;
-  const clock = () => vt;
+  const clock = () => instant ? Infinity : vt;
   const block = (event) => {
     if (!held) return;
     event.preventDefault();
@@ -45,7 +46,7 @@ export function startStage() {
   document.addEventListener('keydown', (event) => { if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') travel(); });
 
   function hold({ toTop = false, hurry = true } = {}) {
-    if (held || instant || performance.now() < travelUntil) return false;
+    if (held || instant || document.querySelector?.('dialog[open]') || performance.now() < travelUntil) return false;
     held = true; canHurry = hurry; boost = 0; heldAt = performance.now();
     if (toTop) scrollTo(0, 0);
     holdY = scrollY;
@@ -145,8 +146,18 @@ export function startStage() {
     applyClasses(scene, stillProgress);
     if (stillProgress < 0.8) return;
     scene.pen?.write({ instant: true });
+    scene.pen?.redraw();
     for (const s of scene.scribes || []) s.scribe.write(s.text, { instant: true });
     scene.written = true;
+  }
+
+  async function finish() {
+    instant = true; stillProgress = 1; html.classList.add('still-art'); release();
+    await Promise.all(scenes.map(async (scene) => {
+      if (scene.state === 'idle') await prepare(scene);
+      else if (scene.state === 'ready') finishInstantly(scene);
+      // An in-flight prepare observes instant mode when it completes.
+    }));
   }
 
   function applyClasses(scene, p, caughtUp = true) {
@@ -160,6 +171,7 @@ export function startStage() {
     if (!hold({ hurry: true }) && !instant) return;
     scene.writing = true;
     const next = (i) => {
+      if (instant) { scene.writing = false; finishInstantly(scene); release(); return; }
       if (i >= scene.scribes.length) { scene.writing = false; scene.written = true; release(); return; }
       const s = scene.scribes[i];
       s.scribe.write(s.text, { clock, onDone: () => next(i + 1) });
@@ -234,13 +246,14 @@ export function startStage() {
       }, { rootMargin: '100% 0px' });
       scenes.forEach((s) => observer.observe(s.container));
     }
-    return { hold, release };
+    return { hold, release, finish, isInstant: () => instant };
   }
 
   if (initialSection) document.getElementById(initialSection)?.scrollIntoView({ behavior: 'instant', block: 'start' });
   if (!initialSection && scenes[0]?.mode === 'time') hold({ toTop: true, hurry: true });
   let last = performance.now();
   const tick = (now) => {
+    if (instant) return;
     const dt = Math.min(64, now - last); last = now;
     boost = Math.max(0, boost - dt / 700);
     const step = dt * (1 + boost * 5);
@@ -250,5 +263,5 @@ export function startStage() {
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
-  return { hold, release };
+  return { hold, release, finish, isInstant: () => instant };
 }

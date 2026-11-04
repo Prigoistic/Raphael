@@ -23,8 +23,8 @@ testimonials, or invented claims.
 | 1 | `home` | Raphael, *School of Athens*, with a painted Roman tablet (*tabula ansata*) | Pen-written "Raphael"; "Find what you worked out with your agents, and where it came from."; Try the preview | Paints on load (about 11 s). Scroll held until the name is written; scrolling fast-forwards. |
 | 2 | `narratio` | Matejko, *Stańczyk*, with a painted parchment sheet | Diary writes "Of the thought that was lost." and "You worked it out with your Agent weeks ago. You remember that it was said. You do not remember where." | Pinned for 260vh. Paints on entry (about 9 s, scroll pushes ahead). Writing starts once pinned and painted; scroll held while writing; scrolling fast-forwards. |
 | 3 | `preview` | David, *Coronation of Napoleon*, darkened to candlelight | Diary heading "Find it again."; one line; the native app workspace, using fictional examples | Painted backdrop is sticky behind the content. Heading writes when the section reaches the top. |
-| 4 | `questions` | Cabanel, *Fallen Angel*, shadowed on the text side | Diary heading "Before you begin."; four questions | As scene 3. |
-| 5 | `close` | Supplied columns-and-clouds illustration | Diary heading "Pick up the thread."; Try the preview; footer links | Paints on entry; heading writes; footer is plain text. |
+| 4 | `questions` | Cabanel, *Fallen Angel*, shadowed on the text side | Diary heading "Before you begin."; six questions | As scene 3. |
+| 5 | `close` | Supplied columns-and-clouds illustration | Diary heading "Pick up the thread."; Try the preview; source build; colophon | Paints on entry; heading writes; footer is plain text. |
 
 Every diary heading follows the same rule: once it is on screen and its scene is
 settled, scroll is held while it writes; any scroll attempt fast-forwards it (wheel
@@ -97,3 +97,17 @@ quick search and its notch launcher are interactive. Local-only file actions
 explain their desktop behavior instead of requesting browser file access.
 At narrow widths the same controls and panes stack; this is a responsive browser
 preview, not a claim that the macOS app runs on phones.
+
+## Editorial product layer — 2026-11-04
+
+The five painted scenes and their handwriting remain the visual thesis. A quiet
+floating chapter bar, numbered annotations, artwork captions, and a colophon give
+visitors orientation. The workspace includes three guided fictional examples;
+the source catalogue lives in that same chapter and explains actual coverage.
+Privacy and current feature limits are stated without invented release claims.
+
+`site.mjs` tracks visible chapter geometry, including Sources inside the longer
+workspace. The mobile chapter menu is a native modal dialog. A deliberate Skip
+painting action finishes the artwork and releases scrolling; reduced motion and
+`#still` retain their original immediate behavior. The original preview's chrome,
+filters and conversation reader stay intact.

@@ -22,6 +22,26 @@
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
 
+
+  <header class="site-header" aria-label="Raphael">
+    <a class="site-brand" href="#home" aria-label="Raphael, back to the beginning"><img src="assets/raphael-mark.png" width="28" height="28" alt=""><span>Raphael</span></a>
+    <nav class="chapter-nav" aria-label="Chapters">
+      <a href="#narratio">The idea</a><a href="#preview">The workspace</a><a href="#sources">Sources</a><a href="#questions">Questions</a>
+    </nav>
+    <a class="header-build" href="#close">Build for Mac <span aria-hidden="true">↗</span></a>
+    <button type="button" class="menu-toggle" id="open-chapters" aria-label="Open chapters" aria-controls="chapter-menu" aria-expanded="false"><span></span><span></span></button>
+    <span class="reading-progress" aria-hidden="true"><span id="reading-progress"></span></span>
+  </header>
+  <button type="button" class="motion-control" id="finish-painting"><span aria-hidden="true">»</span><span id="motion-label">Skip painting</span></button>
+  <p id="motion-status" class="visually-hidden" role="status"></p>
+  <dialog class="chapter-menu" id="chapter-menu" aria-labelledby="menu-heading">
+    <div class="menu-top"><span id="menu-heading">The Raphael collection</span><button type="button" class="dialog-close" aria-label="Close chapters">×</button></div>
+    <nav aria-label="Mobile chapters">
+      <a href="#home"><span>00</span>The beginning</a><a href="#narratio"><span>01</span>The idea</a><a href="#preview"><span>02</span>The workspace</a><a href="#sources"><span>03</span>Your sources</a><a href="#questions"><span>04</span>Questions</a><a href="#close"><span>05</span>Build for Mac</a>
+    </nav>
+    <p>A personal archive, kept on your Mac.<br>Early development · macOS 14 or later</p>
+  </dialog>
+
   <svg class="defs" width="0" height="0" aria-hidden="true">
     <filter id="bristle" x="-20%" y="-30%" width="140%" height="160%">
       <feTurbulence type="fractalNoise" baseFrequency="0.02 0.09" numOctaves="3" seed="4" result="t"/>
@@ -34,7 +54,7 @@
   </svg>
 
   <main id="main">
-    <section class="scene hero" id="home" aria-labelledby="title"
+    <section class="scene hero" id="home" data-chapter aria-labelledby="title"
       data-scene data-mode="time" data-src="assets/paintings/athens.jpg" data-decor="athens" data-focus="0.5,0.42" data-portrait-focus="0.5,0.45">
       <canvas class="paint" aria-hidden="true"></canvas>
       <div class="weave"></div>
@@ -42,6 +62,7 @@
       <div class="overlay tablet" data-rect="tablet"><canvas class="pen" aria-hidden="true"></canvas></div>
       <h1 class="hero-title" id="title">Raphael</h1>
       <div class="hero-foot later">
+        <p class="eyebrow hero-eyebrow">A personal archive for your work with agents</p>
         <p class="lede">Find what you worked out with your agents, and where it came from.</p>
         <a class="daub" href="#preview">
           <svg viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"><path d="M8 30 C 60 4, 214 2, 294 16 C 302 34, 266 58, 150 56 C 60 60, 4 52, 8 30 Z"/></svg>
@@ -49,9 +70,13 @@
         </a>
         <a class="build-link later" href="#close">Build on your Mac</a>
       </div>
+      <div class="hero-margin">
+        <button class="art-caption" type="button" data-dialog="credits-dialog"><span class="plate-index">Plate I</span><span><cite>The School of Athens</cite><small>Raphael · 1509–1511</small></span></button>
+        <a class="scroll-cue" href="#narratio"><span>Begin the story</span><span aria-hidden="true">↓</span></a>
+      </div>
     </section>
 
-    <section class="pin" id="narratio" aria-labelledby="narratio-heading">
+    <section class="pin" id="narratio" data-chapter aria-labelledby="narratio-heading">
       <div class="scene" data-scene data-mode="pinned" data-src="assets/paintings/stanczyk.jpg" data-decor="chamber" data-focus="0.62,0.5" data-portrait-focus="0.6,0.15">
         <canvas class="paint" aria-hidden="true"></canvas>
         <div class="weave"></div>
@@ -60,16 +85,21 @@
           <div class="writing writing-head" data-write><canvas aria-hidden="true"></canvas><h2 class="ink-text" id="narratio-heading">Of the thought that was lost.</h2></div>
           <div class="writing writing-body" data-write data-line-height="1.5" data-speed="1040"><canvas aria-hidden="true"></canvas><p class="ink-text">You worked it out with your Agent weeks ago. You remember that it was said. You do not remember where.</p></div>
         </div>
+        <button class="art-caption scene-caption" type="button" data-dialog="credits-dialog"><span class="plate-index">Plate II</span><span><cite>Stańczyk</cite><small>Jan Matejko · 1862</small></span></button>
       </div>
     </section>
 
-    <section class="chapter" id="preview" aria-labelledby="preview-heading"
+    <section class="chapter" id="preview" data-chapter aria-labelledby="preview-heading"
       data-scene data-mode="backdrop" data-src="assets/paintings/coronation.jpg" data-decor="hall" data-focus="0.5,0.45" data-portrait-focus="0.55,0.45">
       <div class="backdrop" aria-hidden="true"><canvas class="paint"></canvas><div class="weave"></div><div class="glaze"></div></div>
       <div class="chapter-body">
+        <p class="eyebrow section-index">02 / The workspace</p>
         <div class="writing writing-title" data-write data-ink="#efe4cf" data-align="center"><canvas aria-hidden="true"></canvas><h2 class="ink-text" id="preview-heading">Find it again.</h2></div>
         <p class="chapter-lede">Explore the app. Search across sources and read the original in the same workspace.</p>
 
+        <div class="preview-intro"><span class="eyebrow">A working preview <span class="live-dot" aria-hidden="true"></span></span><span>Fictional records. The real layout.</span></div>
+        <div class="preview-prompts" role="group" aria-label="Try an example"><span>Start with a thread:</span><button type="button" data-preview-example="local-choice">A past conversation <span aria-hidden="true">↗</span></button><button type="button" data-preview-example="source-rule">A project instruction <span aria-hidden="true">↗</span></button><button type="button" data-preview-example="context-handoff">Context to carry forward <span aria-hidden="true">↗</span></button></div>
+        <p class="visually-hidden" id="example-status" role="status"></p>
         <div class="app-preview archive-demo" id="app-preview" data-theme="dark" aria-label="Interactive preview of the Raphael Mac application using example data">
           <div class="app-titlebar" aria-hidden="true"><span class="window-lights"><i></i><i></i><i></i></span><span>Raphael</span></div>
           <div class="app-header">
@@ -120,30 +150,53 @@
             <div id="quick-results"></div><div class="quick-footer"><span>↑↓ Select　↵ Open　esc Close</span><button type="button" id="open-workspace">Open Raphael</button></div>
           </section>
         </div>
-        <p class="preview-caption">The Mac app’s workspace, with fictional example data. This browser preview never opens your files.</p>
+        <div class="preview-caption"><span>Fig. 01 — Raphael for macOS</span><span>Example data only. This preview never opens your files.</span></div>
+        <ol class="workspace-notes" aria-label="From a question to its source">
+          <li><span class="note-number">01</span><div><h3>Follow a thought.</h3><p>Search the words you remember across conversations, memory files, and notes.</p></div></li>
+          <li><span class="note-number">02</span><div><h3>Read where it came from.</h3><p>Open the original conversation or passage, with its source still attached.</p></div></li>
+          <li><span class="note-number">03</span><div><h3>Pick up where you left off.</h3><p>Copy a cited excerpt into your next task, without rebuilding the whole history.</p></div></li>
+        </ol>
+
+        <section class="source-collection" id="sources" data-chapter aria-labelledby="sources-heading">
+          <div class="collection-heading"><div><p class="eyebrow">03 / The collection</p><h2 id="sources-heading">Many places.<br>One way back.</h2></div><p>Your work already leaves a trail.<br>Raphael helps you read it.</p></div>
+          <dl class="source-catalogue">
+            <div><dt><span>01</span>Conversations</dt><dd><p>Local histories from Claude Code, Codex, and Cursor / Cursor CLI.</p><span class="source-specimen">Sessions, messages, and original context</span></dd></div>
+            <div><dt><span>02</span>Memories</dt><dd><p>Codex memories, Claude project memory folders, and project memory files.</p><span class="source-specimen">MEMORY.md <span aria-hidden="true">·</span> memory/</span></dd></div>
+            <div><dt><span>03</span>Instructions</dt><dd><p>The rules and preferences your agents read when work begins.</p><span class="source-specimen">AGENTS.md <span aria-hidden="true">·</span> CLAUDE.md <span aria-hidden="true">·</span> .cursor/rules <span aria-hidden="true">·</span> .cursorrules</span></dd></div>
+            <div><dt><span>04</span>Notes</dt><dd><p>Markdown and text files in the folders you choose to include.</p><span class="source-specimen">Your folders, added explicitly</span></dd></div>
+          </dl>
+          <p class="catalogue-note"><span>[1]</span> Coverage depends on each tool’s local storage. Some Cursor formats expose titles only. <a href="#questions">Read the details ↗</a></p>
+          <div class="local-principles"><p class="eyebrow">An archive that stays yours</p><div><p><strong>On your Mac.</strong> The added memory index and search run locally.</p><p><strong>Originals intact.</strong> Source files are read without changing them.</p><p><strong>No agent sign-in.</strong> Local search does not need a provider account.</p></div></div>
+        </section>
+        <button class="art-caption chapter-caption" type="button" data-dialog="credits-dialog"><span class="plate-index">Plate III</span><span><cite>The Coronation of Napoleon</cite><small>Jacques-Louis David · 1805–1807</small></span></button>
       </div>
     </section>
 
-    <section class="chapter questions" id="questions" aria-labelledby="questions-heading"
+    <section class="chapter questions" id="questions" data-chapter aria-labelledby="questions-heading"
       data-scene data-mode="backdrop" data-src="assets/paintings/fallen-angel.jpg" data-decor="angel" data-focus="0.3,0.5" data-portrait-focus="0.35,0.3">
       <div class="backdrop" aria-hidden="true"><canvas class="paint"></canvas><div class="weave"></div><div class="glaze"></div></div>
       <div class="chapter-body questions-body">
+        <p class="eyebrow section-index">04 / A few particulars</p>
         <div class="writing writing-title" data-write data-ink="#efe4cf"><canvas aria-hidden="true"></canvas><h2 class="ink-text" id="questions-heading">Before you begin.</h2></div>
         <div class="faq">
           <details><summary>Can I download Raphael yet?</summary><p>Raphael can be built from source on a Mac with access to the private repository. The commands below use Swift and a compatible Apple SDK. A public installer is not available yet. <a href="#close">See the build commands.</a></p></details>
           <details><summary>Which tools can it read?</summary><p>Supported local histories from Claude Code, Codex, and Cursor / Cursor CLI, plus memory files, project instructions, and notes you choose. Some Cursor formats provide chat titles only.</p></details>
           <details><summary>Does it change my files?</summary><p>No. It reads your sources and keeps its own index. The originals stay as they are.</p></details>
           <details><summary>Where does the search happen?</summary><p>On your Mac, without signing in to an agent account. This page searches only fictional examples in your browser.</p></details>
+          <details><summary>Does it generate memories or answers?</summary><p>The current app indexes and retrieves your existing material using keyword search. Semantic retrieval, generated answers, and reviewed decision extraction are planned work.</p></details>
+          <details><summary>What do the map connections mean?</summary><p>A connection shows that a result belongs to a source. It does not claim an inferred relationship between ideas. Timeline dates reflect recorded activity or file modifications.</p></details>
         </div>
+        <button class="art-caption chapter-caption" type="button" data-dialog="credits-dialog"><span class="plate-index">Plate IV</span><span><cite>Fallen Angel</cite><small>Alexandre Cabanel · 1847</small></span></button>
       </div>
     </section>
 
-    <section class="scene close" id="close" aria-labelledby="close-heading"
+    <section class="scene close" id="close" data-chapter aria-labelledby="close-heading"
       data-scene data-mode="backdrop" data-src="assets/paintings/columns.jpg" data-decor="sky" data-focus="0.5,0.5" data-portrait-focus="0.5,0.5">
       <canvas class="paint" aria-hidden="true"></canvas>
       <div class="weave"></div>
       <div class="glaze"></div>
       <div class="close-body">
+        <p class="eyebrow section-index">05 / Continue the work</p>
         <div class="writing writing-title" data-write data-align="center"><canvas aria-hidden="true"></canvas><h2 class="ink-text" id="close-heading">Pick up the thread.</h2></div>
         <a class="daub later" href="#preview">
           <svg viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"><path d="M8 30 C 60 4, 214 2, 294 16 C 302 34, 266 58, 150 56 C 60 60, 4 52, 8 30 Z"/></svg>
@@ -151,24 +204,23 @@
         </a>
         <section class="source-build later" aria-labelledby="build-heading">
           <div class="source-build-header"><h3 id="build-heading">Build on your Mac</h3><button type="button" id="copy-build">Copy commands</button></div>
-          <p>Early development · macOS 14 or later</p>
+          <p class="build-status"><span class="status-mark" aria-hidden="true"></span>Development build <span aria-hidden="true">/</span> macOS 14 or later</p>
           <pre tabindex="0" aria-label="Raphael source build commands"><code id="build-commands">git clone https://github.com/Prigoistic/Raphael.git
 cd Raphael
 make build-local</code></pre>
           <p>Requires access to the private GitHub repository, Python 3, and Swift with a compatible Apple SDK. The build prints the path to your Raphael.app.</p>
           <div class="source-build-footer"><a href="https://github.com/Prigoistic/Raphael/blob/main/docs/development.md" target="_blank" rel="noopener noreferrer">Build guide · GitHub access required ↗</a><span id="build-copy-status" role="status"></span></div>
         </section>
+        <button class="art-caption closing-caption" type="button" data-dialog="credits-dialog"><span class="plate-index">Plate V</span><span><cite>Columns and clouds</cite><small>Illustration supplied by the project owner</small></span></button>
       </div>
     </section>
   </main>
 
   <footer class="site-footer">
-    <span>Raphael · A Mac app in development.</span>
-    <nav class="footer-links" aria-label="Site information">
-      <button type="button" data-dialog="privacy-dialog">Privacy</button>
-      <button type="button" data-dialog="terms-dialog">Preview terms</button>
-      <button type="button" data-dialog="credits-dialog">Art &amp; credits</button>
-    </nav>
+    <div class="footer-main"><a class="footer-brand" href="#home">Raphael</a><p>A place for the work<br>you want to remember.</p><span class="eyebrow">Made for the Mac. Kept on the Mac.</span></div>
+    <nav class="footer-explore" aria-label="Explore Raphael"><span class="eyebrow">Explore</span><a href="#preview">The workspace</a><a href="#sources">Supported sources</a><a href="#close">Build for Mac</a></nav>
+    <nav class="footer-links" aria-label="Site information"><span class="eyebrow">The particulars</span><button type="button" data-dialog="privacy-dialog">Privacy</button><button type="button" data-dialog="terms-dialog">Preview terms</button><button type="button" data-dialog="credits-dialog">Art &amp; credits</button></nav>
+    <div class="footer-colophon"><span>© 2026 Raphael · In development</span><p>Independently built on <a href="https://github.com/jazzyalex/agent-sessions" target="_blank" rel="noopener noreferrer">Agent Sessions ↗</a></p><a href="#home">Back to the beginning ↑</a></div>
   </footer>
 
   <dialog id="sources-dialog" class="native-dialog" aria-labelledby="sources-heading">

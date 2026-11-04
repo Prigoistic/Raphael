@@ -83,7 +83,8 @@ made, and `prigoistic.me` was not attached to this project.
 
 Rendered references: [desktop](images/website-desktop.jpg) and
 [mobile](images/website-mobile.jpg), plus the
-[interactive preview](images/website-preview.jpg).
+[interactive preview](images/website-preview.jpg) and
+[source catalogue](images/website-sources.jpg).
 
 These checks qualify the website preview, not the full native application.
 See the [design direction](design/website-direction.md) for the painting, pen, and
@@ -145,3 +146,27 @@ website tests/build). `make preview` passed 39 behavior checks and rendered nine
 native fixture views. Full Xcode/XCTest and a signed public release remain
 outside this local qualification. Deployment continues through the linked Vercel
 CLI project; pushing GitHub alone does not trigger a deployment.
+
+## Editorial product refinements — 2026-11-04
+
+The chapter bar links the story, workspace, source catalogue, questions and build.
+Its active state follows the visible section, including the nested catalogue;
+mobile navigation uses a modal with Escape, focus containment and link dismissal.
+Numbered workflow notes and artwork plates connect the product to its painting
+setting. Guided example buttons select fictional sources in the unchanged native
+preview. The catalogue, six questions and footer explain coverage, privacy,
+current keyword retrieval and the private source build.
+
+Skip painting finishes all scenes and releases the scroll hold, including when
+chosen while writing. The geometry selector and explicit still mode have focused
+regression checks alongside the existing site suite. Public screenshots continue
+to use fictional data only.
+
+Verification for this refinement: all 29 website tests passed, including nested
+chapter selection, direct source links and releasing active painting holds. The
+site passed module checks, the production build and repository boundary checks.
+Live browser checks covered active chapters, guided original-source handoff,
+mobile Tab / Shift-Tab focus containment, Escape, menu link dismissal, FAQ,
+privacy, build layout, and finishing all five scenes during the opening hold.
+Desktop and 390 px layouts were inspected without horizontal overflow. The pinned
+story keeps its viewport alignment; normal painting and handwriting remain.

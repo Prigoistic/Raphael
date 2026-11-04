@@ -152,6 +152,7 @@ function resetSearch() {
 }
 function render() {
   const results = state.results;
+  for (const control of $$('[data-preview-example]')) control.setAttribute('aria-pressed', String(control.dataset.previewExample === state.selected));
   $('#result-count').textContent = state.query ? `${results.length} ${results.length === 1 ? 'result' : 'results'}` : 'Recently updated';
   const explanation = $('#view-explanation'); explanation.hidden = state.view !== 'map'; explanation.textContent = 'Sources → matching passages. Connections show source membership.';
   resultPanel.setAttribute('aria-labelledby', `tab-${state.view}`); sourceFilter.value = state.source; resultsElement.replaceChildren();
@@ -227,6 +228,14 @@ for (const dialog of $$('dialog')) {
   $('.dialog-close', dialog).addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', event => { if (event.target !== dialog) return; const bounds = dialog.getBoundingClientRect(); if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close(); });
 }
+for (const control of $$('[data-preview-example]')) control.addEventListener('click', () => {
+  const record = records.find(record => record.id === control.dataset.previewExample);
+  if (!record) return;
+  state.reveal(record, ''); searchInput.value = state.query; closeQuick(); render();
+  $('#example-status').textContent = `Opened example: ${record.title}`;
+  const target = matchMedia('(max-width: 760px)').matches ? detailElement : frame;
+  target.scrollIntoView({ behavior: 'instant', block: 'start' });
+});
 $('#copy-build').addEventListener('click', async () => {
   const status = $('#build-copy-status');
   try {

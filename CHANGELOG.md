@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Refine the painted website with chapter navigation, artwork captions, guided preview examples, a source catalogue, honest feature notes, a complete colophon, and an optional still-artwork control.
+
 - Add source build commands and clipboard copying to the landing page, state the private repository and Apple SDK requirements, and link the deployed website from the README.
 
 - Align the website preview with the native app: shared three-pane workspace, the same four type filters, source picker, direct conversation reader, title-only Cursor handling, and functional quick-search, notch, Sources, and appearance controls.

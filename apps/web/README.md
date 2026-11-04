@@ -60,6 +60,7 @@ No analytics, user account, email collection, or network search API is present.
 index.html              Five scenes, archive, FAQ and information dialogs
 styles.css              Tokens, painted scenes, native workspace and responsive layouts
 main.mjs                Entry point
+site.mjs                Chapter navigation, mobile menu, reading progress and motion control
 stage.mjs               Animation loop, scroll hold and fast-forward, scene triggers
 painter.mjs             Stroke planning, bristle brush and scene decor
 pen.mjs                 Pen-stroke Raphael logotype
