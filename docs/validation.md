@@ -51,8 +51,10 @@ credential; the save button was disabled for the attempted replacement. They
 subsequently confirmed saving a replacement privately. The running app now serves
 port 4777, its existing HTTPS tunnel returns 200 for the login page, and an
 unauthenticated search request redirects with 303. A fresh browser login page was
-opened. These reachability checks do not prove the owner's password login succeeds;
-that final sign-in still requires their confirmation.
+opened. The owner then confirmed successful sign-in, and browser inspection
+confirmed the authenticated “Search shared sources” heading without reading result
+contents. This confirms the owner's web login; Instinct vault setup and retrieval
+are separate checks.
 
 ## Instinct browser connection — 2026-11-07
 
