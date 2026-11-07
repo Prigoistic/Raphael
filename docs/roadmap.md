@@ -23,7 +23,7 @@ are deployed. The work below is planned, not a claim of current capability.
 
 - Extract reviewable candidate decisions, rejected approaches, and unresolved questions.
 - Preserve provenance and explicit supersession; expose uncertainty rather than inventing current truth.
-- Add scoped local CLI/MCP access and bounded context packets after retrieval qualification.
+- Evaluate local CLI/MCP access after retrieval qualification. Optional scoped browser access for Instinct is implemented separately; see [connection setup](instinct.md).
 - Investigate Cursor state.vscdb formats and prove joins/deduplication before adding an importer.
 
 ## Efficiency and maintenance

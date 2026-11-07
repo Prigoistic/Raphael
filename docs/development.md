@@ -22,6 +22,7 @@ From the repository root:
 ```bash
 make check       # Repository, native focused checks, catalogs, and website checks
 make preview     # Compile/render the actual new UI using generated fixtures
+make check-local-api # Isolated auth, HTTP, index-export and scope checks
 make build       # Full native Debug build, unsigned; Xcode required
 make build-local # Native development .app via SwiftPM and an installed Apple SDK
 make test        # Both native XCTest targets; Xcode required
@@ -75,6 +76,11 @@ separate qualification steps. The script does not launch or replace a running ap
 
 See [native UX and source coverage](native-ux.md) for the main workspace, notch,
 and Cursor CLI boundaries.
+
+The optional native browser server lives in `AgentSessions/LocalAPI`; see
+[Instinct setup](instinct.md) for source grants, HTTPS origins, authentication,
+synthetic verification, and the final vault handoff. No public server or tunnel
+starts during builds or ordinary launch.
 
 Upstream release/deployment tooling is retained as reference inside the native
 module. Raphael has no configured release signing, notarization, or update feed;

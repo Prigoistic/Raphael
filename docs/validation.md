@@ -11,6 +11,7 @@ hosted and its preview uses fictional data.
 | :--- | :--- |
 | Native focused checks | 40 memory cases, runtime identity, 2 Cursor executable-name cases, 12 local-source cases, presence, and catalog shape checks passed. |
 | Native fixture UI | 39 view-state checks and nine generated renders passed. |
+| Local API | 68 isolated behavior checks and a synthetic HTTPS browser flow passed; actual Instinct/archive handoff is separate. |
 | Website | 29 tests, module/build checks, desktop and 320/390 px navigation checks passed; see [website evidence](website.md). |
 | Full native qualification | Xcode build pipeline, Apple catalog compilation, and both XCTest bundles remain unverified on the development Mac. |
 | Hosted CI | Workflows are configured; recorded startup failures produced no hosted build/test pass. |
@@ -21,6 +22,50 @@ blockers, including the removed Geist license path, were resolved by later
 repository-wide checks documented in [website evidence](website.md). Older
 Search / Conversations split-state checks describe an earlier UI that was replaced
 by the single-workspace change; they are not the current navigation contract.
+
+## Instinct browser connection — 2026-11-07
+
+Implemented the PDF proposal's required HTML browser interface as an opt-in native
+Network-framework server. All source grants start excluded and no server starts on
+launch. JSON was optional and is not implemented. The new native Settings pane,
+loopback server, authentication, scoped retrieval and original-passage pages are
+part of the app; the public painted website remains a fictional demo.
+
+Verification completed:
+
+- `make check` passed, including 68 new Local API behavior checks, 40 memory cases,
+  runtime identity, 2 Cursor cases, 12 local-source cases, presence, catalog shape,
+  and all 29 website tests/build.
+- `make preview` passed 39 view-state checks and wrote nine generated native views.
+- The complete SwiftPM app built, passed deep/strict ad-hoc signature verification,
+  and launched. The installed app was updated with a recoverable previous bundle.
+  Live Settings inspection confirmed the new Local API pane, no saved password,
+  sharing off, a disabled Start button, and every source scope unchecked.
+- A checksum-verified official Cloudflare client exposed only a synthetic test
+  server. The actual HTTPS browser flow passed password login, explicit scope
+  selection, quoted-phrase search through `PersonalMemoryIndex`, a cited passage,
+  secret-file exclusion, no-scope refusal, sign-out and refusal of an old passage
+  after sign-out. Desktop and 390 px layouts were inspected; mobile had no
+  horizontal overflow. No browser console errors appeared.
+- Real browser testing reproduced and fixed two issues: `no-referrer` suppressed
+  the POST Origin needed by CSRF checks, and GET form encoding preserved `+` where
+  quoted phrases needed spaces. The final response uses origin-only referrers;
+  form decoding preserves encoded literal plus signs and decodes form spaces.
+- The catalog adds 28 English/Chinese Local API keys while preserving all 1,603
+  previous entries unchanged. Its 1,631-key baseline passes shape checks. All 24
+  portable localization-validator tests passed. The attempted full 27-test run
+  had three compiler-dependent errors solely because `xcstringstool` is absent.
+
+Limits: full Xcode build/XCTest, Apple catalog compilation/extraction, physical
+notch hover, and every live conversation-provider API path are not qualified by
+these checks. The renderer emitted existing AppKit/XPC warnings; the native build
+retained inherited warnings and missing CLT search-path warnings, with no final
+build errors. No real archive was sent through the test tunnel. The owner's
+password, source selection, vault handoff and Instinct's own live search remain
+separate acceptance steps. Deterministic exclusion rules cannot guarantee that
+unlabelled secrets or private prose are recognized; reviewed scopes remain required.
+
+See [setup and boundaries](instinct.md) for routes, expiry, limits and revocation.
 
 ## Repository presentation and documentation — 2026-11-05
 

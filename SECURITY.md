@@ -15,6 +15,21 @@ The native privacy document is retained as upstream reference; see
 [Raphael's current source boundary](docs/native-ux.md). Raphael has no signed
 release or configured automatic update feed yet.
 
+## Optional Local API and HTTPS tunnels
+
+The native app now has an explicit browser-sharing option under Settings → Local
+API. It is off at launch, binds only to `127.0.0.1`, and requires a Keychain-backed
+access password and explicit source scopes. Configuring an HTTPS tunnel makes those
+selected sources remotely reachable after browser sign-in. This is a distinct
+boundary from the default local search and from the public marketing website.
+
+Known secret patterns, system-prompt markers and marked internal records are
+rejected by fixed export checks. No deterministic filter can recognize every
+unlabelled secret; review shared sources. Sessions expire, passage IDs are scoped
+to a session, and changing access settings or stopping sharing revokes access.
+Use Instinct's secure vault for its password handoff, never chat or the repository.
+See [the connection guide](docs/instinct.md) for the contract and limitations.
+
 ## Public website
 
 The [website](https://raphael-henna.vercel.app/) is a static introduction with a

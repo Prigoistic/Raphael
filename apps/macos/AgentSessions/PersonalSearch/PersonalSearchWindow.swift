@@ -83,7 +83,7 @@ struct PersonalSearchWindow: View {
         sessions.filter { !$0.isHousekeeping && (library.includeSubagents || !$0.isSubagent) }
     }
 
-    fileprivate static func isMetadataOnly(_ session: Session) -> Bool {
+    static func isMetadataOnly(_ session: Session) -> Bool {
         session.source == .cursor && session.filePath.hasSuffix("/store.db")
             && !CursorACPStoreReader.isACPStore(URL(fileURLWithPath: session.filePath))
     }
@@ -106,7 +106,7 @@ struct PersonalSearchWindow: View {
             allowed: unified.allowedSearchSources(), enableDeepScan: false, all: unified.allSessions)
     }
 
-    fileprivate static func record(_ session: Session) -> PersonalSearchRecord {
+    static func record(_ session: Session) -> PersonalSearchRecord {
         var record = PersonalSearchRecord(id: "session:\(session.source.rawValue):\(session.id)", kind: .conversation,
             title: String(session.listTitle.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ").prefix(160)),
             source: session.source == .cursor ? "Cursor / Cursor CLI" : session.source.descriptor.shortLabel, path: session.filePath,

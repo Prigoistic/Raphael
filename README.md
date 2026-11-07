@@ -111,6 +111,19 @@ are [planned work](docs/roadmap.md), with evaluation before adoption.
 
 [Architecture](docs/architecture.md) · [Privacy and data handling](SECURITY.md)
 
+## Connect to Instinct
+
+**Settings → Local API** adds an optional password-protected browser search page.
+The native server binds only to `127.0.0.1`; an HTTPS tunnel makes it reachable when
+you choose. Sharing is off at launch, every source starts excluded, and each query
+must select from the scopes you explicitly shared. Passwords stay in Keychain;
+changing access settings or stopping the server revokes sessions.
+
+[Connection guide](docs/instinct.md) covers setup, tunnel origins, browser routes,
+fixed exclusions, and the separate live test with Instinct. Known secret patterns
+and marked internals are blocked, but unlabelled sensitive text still needs review.
+The painted website and its fictional preview remain separate from this connection.
+
 ## The website
 
 [raphael-henna.vercel.app](https://raphael-henna.vercel.app/) is a painted
@@ -152,6 +165,7 @@ deployment](docs/website.md), [identity](docs/design/identity.md), and
 | :--- | :--- |
 | `make check` | Repository boundaries, focused memory/runtime/Cursor/local-source checks, presence, catalogs, and website tests/build. |
 | `make preview` | Run native view-state checks and render generated fixtures. |
+| `make check-local-api` | Check authentication, HTTP parsing, export rules, scope isolation, and passage access with synthetic data. |
 | `make build-local` | Build an ad-hoc signed development app with SwiftPM and a compatible Apple SDK. |
 | `make build` | Build the unsigned native Debug app. Requires Xcode. |
 | `make test` | Run both native XCTest targets. Requires Xcode. |

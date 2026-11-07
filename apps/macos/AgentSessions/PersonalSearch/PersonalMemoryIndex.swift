@@ -197,7 +197,7 @@ actor PersonalMemoryIndex {
         return result
     }
 
-    func refresh(roots: [PersonalSearchRoot]) throws -> PersonalIndexReport {
+    func refresh(roots: [PersonalSearchRoot], exportFilter: (@Sendable (URL, String) -> Bool)? = nil) throws -> PersonalIndexReport {
         var report = PersonalIndexReport()
         // Removing a source purges only this derived index, never the original.
         let keep = Set(roots.map(\.id))
@@ -236,12 +236,16 @@ actor PersonalMemoryIndex {
                         let cached = try prepare("SELECT revision FROM personal_files WHERE root=? AND path=?", [root.id, url.path])
                         let unchanged = sqlite3_step(cached) == SQLITE_ROW && sqlite3_column_text(cached, 0).map { String(cString: $0) } == revision
                         sqlite3_finalize(cached)
-                        if unchanged { report.skipped += 1; continue }
+                        if unchanged && exportFilter == nil { report.skipped += 1; continue }
                         let content = try readBounded(url)
                         guard try fileRevision(url) == revision else {
                             throw PersonalIndexError.unsafeFile("Source changed during indexing: \(url.lastPathComponent)")
                         }
                         try execute("DELETE FROM personal_passages WHERE root=? AND path=?", [root.id, url.path])
+                        if let exportFilter, !exportFilter(url, content) {
+                            try execute("DELETE FROM personal_files WHERE root=? AND path=?", [root.id, url.path])
+                            continue
+                        }
                         let kind = Self.kind(at: url)
                         let modified = (try url.resourceValues(forKeys: [.contentModificationDateKey])).contentModificationDate ?? Date.distantPast
                         for passage in Self.passages(content, filename: url.lastPathComponent) {

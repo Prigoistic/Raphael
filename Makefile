@@ -1,7 +1,7 @@
-.PHONY: check check-repo check-memory check-runtime check-cursor check-local-sources check-presence check-catalogs preview build build-local test web-check web-build web-preview
+.PHONY: check check-repo check-memory check-runtime check-cursor check-local-sources check-local-api check-presence check-catalogs preview build build-local test web-check web-build web-preview
 APP_DIR := apps/macos
 
-check: check-repo check-memory check-runtime check-cursor check-local-sources check-presence check-catalogs web-check
+check: check-repo check-memory check-runtime check-cursor check-local-sources check-local-api check-presence check-catalogs web-check
 
 check-repo:
 	python3 scripts/check_repository.py
@@ -17,6 +17,9 @@ check-cursor:
 
 check-local-sources:
 	cd $(APP_DIR) && bash scripts/local_sources_checks.sh
+
+check-local-api:
+	cd $(APP_DIR) && bash scripts/local_api_checks.sh
 
 build-local:
 	cd $(APP_DIR) && python3 scripts/build_local_native.py

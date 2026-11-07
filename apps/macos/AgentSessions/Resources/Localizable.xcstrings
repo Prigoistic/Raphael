@@ -26843,6 +26843,510 @@
           }
         }
       }
+    },
+    "Local API": {
+      "extractionState": "manual",
+      "comment": "Raphael Local API settings. Sharing is opt-in; preserve source scope and security meaning.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local API"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本地 API"
+          }
+        }
+      }
+    },
+    "Let Instinct search selected sources through an ordinary browser. Sharing starts off and requires your password.": {
+      "extractionState": "manual",
+      "comment": "Raphael Local API settings. Sharing is opt-in; preserve source scope and security meaning.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let Instinct search selected sources through an ordinary browser. Sharing starts off and requires your password."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允许 Instinct 通过普通浏览器搜索选定来源。共享默认关闭，并需要访问密码。"
+          }
+        }
+      }
+    },
+    "Sharing is running": {
+      "extractionState": "manual",
+      "comment": "Raphael Local API settings. Sharing is opt-in; preserve source scope and security meaning.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sharing is running"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共享正在运行"
+          }
+        }
+      }
+    },
+    "Sharing is off": {
+      "extractionState": "manual",
+      "comment": "Raphael Local API settings. Sharing is opt-in; preserve source scope and security meaning.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sharing is off"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共享已关闭"
+          }
+        }
+      }
+    },
+    "Starting…": {
+      "extractionState": "manual",
+      "comment": "Raphael Local API settings. Sharing is opt-in; preserve source scope and security meaning.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starting…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在启动…"
+          }
+        }
+      }
+    },
+    "Start sharing": {
+      "extractionState": "manual",
+      "comment": "Raphael Local API settings. Sharing is opt-in; preserve source scope and security meaning.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start sharing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始共享"
+          }
+        }
+      }
+    },
+    "Stop and revoke sessions": {
+      "extractionState": "manual",
+      "comment": "Raphael Local API settings. Sharing is opt-in; preserve source scope and security meaning.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop and revoke sessions"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止并撤销会话"
+          }
+        }
+      }
+    },
+    "Access password": {
+      "extractionState": "manual",
+      "comment": "Raphael Local API settings. Sharing is opt-in; preserve source scope and security meaning.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Access password"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "访问密码"
+          }
+        }
+      }
+    },
+    "Replace saved password": {
+      "extractionState": "manual",
+      "comment": "Raphael Local API settings. Sharing is opt-in; preserve source scope and security meaning.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace saved password"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "替换已保存的密码"
+          }
+        }
+      }
+    },
+    "Choose at least 16 characters": {
+      "extractionState": "manual",
+      "comment": "Raphael Local API settings. Sharing is opt-in; preserve source scope and security meaning.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose at least 16 characters"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请使用至少 16 个字符"
+          }
+        }
+      }
+    },
+    "Save password to Keychain": {
+      "extractionState": "manual",
+      "comment": "Raphael Local API settings. Sharing is opt-in; preserve source scope and security meaning.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save password to Keychain"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将密码保存到钥匙串"
+          }
+        }
+      }
+    },
+    "The password stays out of chat. Save it in Instinct’s secure vault when you connect.": {
+      "extractionState": "manual",
+      "comment": "Raphael Local API settings. Sharing is opt-in; preserve source scope and security meaning.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The password stays out of chat. Save it in Instinct’s secure vault when you connect."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不要在聊天中发送密码。连接时，请将密码保存到 Instinct 的安全保管库。"
+          }
+        }
+      }
+    },
+    "Connection": {
+      "extractionState": "manual",
+      "comment": "Raphael Local API settings. Sharing is opt-in; preserve source scope and security meaning.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接"
+          }
+        }
+      }
+    },
+    "Loopback port": {
+      "extractionState": "manual",
+      "comment": "Raphael Local API settings. Sharing is opt-in; preserve source scope and security meaning.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loopback port"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回环端口"
+          }
+        }
+      }
+    },
+    "Public HTTPS origin (optional)": {
+      "extractionState": "manual",
+      "comment": "Raphael Local API settings. Sharing is opt-in; preserve source scope and security meaning.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Public HTTPS origin (optional)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "公开 HTTPS 源地址（可选）"
+          }
+        }
+      }
+    },
+    "Exact HTTPS hostname printed by your tunnel, without a trailing slash. Other hosts are rejected.": {
+      "extractionState": "manual",
+      "comment": "Raphael Local API settings. Sharing is opt-in; preserve source scope and security meaning.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exact HTTPS hostname printed by your tunnel, without a trailing slash. Other hosts are rejected."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入隧道显示的确切 HTTPS 主机名，不要添加末尾斜杠。其他主机将被拒绝。"
+          }
+        }
+      }
+    },
+    "Apply connection settings": {
+      "extractionState": "manual",
+      "comment": "Raphael Local API settings. Sharing is opt-in; preserve source scope and security meaning.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply connection settings"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用连接设置"
+          }
+        }
+      }
+    },
+    "The server binds only to 127.0.0.1. Applying changes stops sharing and revokes sessions.": {
+      "extractionState": "manual",
+      "comment": "Raphael Local API settings. Sharing is opt-in; preserve source scope and security meaning.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server binds only to 127.0.0.1. Applying changes stops sharing and revokes sessions."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "服务器仅绑定到 127.0.0.1。应用更改会停止共享并撤销会话。"
+          }
+        }
+      }
+    },
+    "Shared file scopes": {
+      "extractionState": "manual",
+      "comment": "Raphael Local API settings. Sharing is opt-in; preserve source scope and security meaning.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shared file scopes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共享文件范围"
+          }
+        }
+      }
+    },
+    "Every kind starts excluded. Choose small, reviewed roots; the fixed export policy rejects known secret patterns, system prompts and marked internal records. Unlabelled sensitive text still needs your review.": {
+      "extractionState": "manual",
+      "comment": "Raphael Local API settings. Sharing is opt-in; preserve source scope and security meaning.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every kind starts excluded. Choose small, reviewed roots; the fixed export policy rejects known secret patterns, system prompts and marked internal records. Unlabelled sensitive text still needs your review."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有类别默认排除。请选择范围小且已检查的根目录。固定导出策略会拒绝已知密钥模式、系统提示词和标记为内部的记录。未标记的敏感文本仍需您检查。"
+          }
+        }
+      }
+    },
+    "Add a reviewed notes folder…": {
+      "extractionState": "manual",
+      "comment": "Raphael Local API settings. Sharing is opt-in; preserve source scope and security meaning.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a reviewed notes folder…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加已检查的笔记文件夹…"
+          }
+        }
+      }
+    },
+    "Excluded until explicitly selected per provider and exact project. Only user and assistant dialogue is eligible; title-only chats, subagents, system and tool events are excluded.": {
+      "extractionState": "manual",
+      "comment": "Raphael Local API settings. Sharing is opt-in; preserve source scope and security meaning.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Excluded until explicitly selected per provider and exact project. Only user and assistant dialogue is eligible; title-only chats, subagents, system and tool events are excluded."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有明确选择提供方和确切项目后才会包含会话。仅允许用户和助手对话；仅有标题的聊天、子代理、系统事件和工具事件均被排除。"
+          }
+        }
+      }
+    },
+    "Connect through HTTPS": {
+      "extractionState": "manual",
+      "comment": "Raphael Local API settings. Sharing is opt-in; preserve source scope and security meaning.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect through HTTPS"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通过 HTTPS 连接"
+          }
+        }
+      }
+    },
+    "Start sharing, run a tunnel to the loopback port, then paste its exact HTTPS origin above and start sharing again. A quick tunnel changes address each run.": {
+      "extractionState": "manual",
+      "comment": "Raphael Local API settings. Sharing is opt-in; preserve source scope and security meaning.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start sharing, run a tunnel to the loopback port, then paste its exact HTTPS origin above and start sharing again. A quick tunnel changes address each run."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始共享并运行连接回环端口的隧道，然后在上方粘贴确切的 HTTPS 源地址，再次开始共享。临时隧道每次运行都会更改地址。"
+          }
+        }
+      }
+    },
+    "Copy tunnel command": {
+      "extractionState": "manual",
+      "comment": "Raphael Local API settings. Sharing is opt-in; preserve source scope and security meaning.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy tunnel command"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制隧道命令"
+          }
+        }
+      }
+    },
+    "Open shared search": {
+      "extractionState": "manual",
+      "comment": "Raphael Local API settings. Sharing is opt-in; preserve source scope and security meaning.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open shared search"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开共享搜索"
+          }
+        }
+      }
+    },
+    "A public tunnel is separate from the Raphael website. Stop sharing to disconnect immediately. No archive or tunnel is opened automatically.": {
+      "extractionState": "manual",
+      "comment": "Raphael Local API settings. Sharing is opt-in; preserve source scope and security meaning.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A public tunnel is separate from the Raphael website. Stop sharing to disconnect immediately. No archive or tunnel is opened automatically."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "公开隧道与 Raphael 网站相互独立。停止共享即可立即断开连接。不会自动开放档案或启动隧道。"
+          }
+        }
+      }
+    },
+    "Local API sharing will stop and shared scopes will be cleared. The saved Keychain password is retained.": {
+      "extractionState": "manual",
+      "comment": "Raphael Local API settings. Sharing is opt-in; preserve source scope and security meaning.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local API sharing will stop and shared scopes will be cleared. The saved Keychain password is retained."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本地 API 共享将停止，共享范围将被清除。钥匙串中保存的密码会保留。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

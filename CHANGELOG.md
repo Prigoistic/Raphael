@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add the opt-in Instinct browser connection: loopback-only native HTTP server, Keychain-backed password verification, signed expiring sessions, scoped HTML search and cited passages, fixed export exclusions, explicit Local API settings, and synthetic security/behavior checks. No source or tunnel is shared automatically.
+
 - Refresh the repository presentation with the returning-arch banner, current native fixture images, a first-run guide and documentation index; clarify Cursor CLI coverage, local keyword retrieval, source-map meaning, and development versus release qualification.
 
 - Replace the website monogram with a symbolic returning arch, and rebuild navigation as an open masthead with a compact Explore / Menu control and a paper chapter index.

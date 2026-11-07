@@ -70,6 +70,22 @@ times. No embedding service, LLM synthesis, metacognitive memory engine, or sema
 graph is used by this personal-search implementation. See the
 [roadmap](roadmap.md) for proposed retrieval evaluation and reviewed memory work.
 
+## Optional browser connection
+
+`LocalAPIController` owns an opt-in `NWListener` bound to `127.0.0.1`. Settings
+persists explicit root/kind or provider/project grants; no listener starts at launch.
+`LocalAPIService` authenticates browser requests and issues signed, expiring
+sessions and opaque passage capabilities. A caller must choose allowed scopes on
+each nonempty query. A tunnel's exact HTTPS origin must be configured separately.
+
+`LocalAPIRetrieval` reuses `PersonalMemoryIndex` and the provider search composition
+without mutating the main workspace or notch query. A fresh filtered file index
+excludes rejected content before search; conversation candidates are project-scoped
+before using the coordinator, then checked against eligible dialogue. System/tool
+payloads and reasoning channels are not exported. Settings changes stop access and
+invalidate sessions. This optional network boundary is documented in
+[Instinct setup](instinct.md), including the limits of deterministic secret checks.
+
 ## Local activity and account boundary
 
 Local process/presence detection supplies the activity panel. File search and

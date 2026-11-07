@@ -107,6 +107,13 @@ custom data-root setting remains available in Cursor settings.
 The executable resolver accepts `agent`, `cursor-agent`, and the `cursor` shim,
 preferring a candidate whose help advertises resume or continue support.
 
+## Optional sharing with Instinct
+
+Settings → Local API controls a separate read-only browser endpoint. It is off at
+launch and every file kind or project/provider conversation scope starts excluded.
+Native search remains available independently. See [Instinct setup](instinct.md)
+for the password, exact HTTPS origin, query-scoping rules and fixed export exclusions.
+
 ## Validation boundary
 
 The isolated checks cover original-source indexing, Cursor project rules, default

@@ -343,6 +343,7 @@ struct AgentSessionsApp: App {
         .background(WindowOpenRegistrationView(windowIdentifier: AppWindowRouter.mainWindowIdentifier))
         .onAppear {
             runSharedLaunchBootstrap(windowLabel: "Unified main window")
+            LocalAPIController.shared.configure(unified: unified, catalog: catalog)
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             handleAppDidBecomeActive()

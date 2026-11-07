@@ -113,7 +113,7 @@ final class ViewRegistryDerivationTests: XCTestCase {
     /// The app-wide panes must claim no source, or the sidebar's
     /// `configuredSource == nil` filter would drop them.
     func testAppWidePanesClaimNoSource() {
-        for tab in [PreferencesTab.general, .agentCockpit, .unified, .usageTracking,
+        for tab in [PreferencesTab.general, .localAPI, .agentCockpit, .unified, .usageTracking,
                     .limitAlerts, .usageProbes, .menuBar, .advanced, .about] {
             XCTAssertNil(tab.configuredSource, "\(tab)")
         }

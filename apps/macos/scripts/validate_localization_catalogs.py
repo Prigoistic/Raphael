@@ -39,10 +39,10 @@ EXPECTED_INFO_PLIST_KEYS = {
 }
 PLANNED_TRANSLATION_LOCALES = {"zh-Hans"}
 REQUIRED_INFO_COMMENT_KEYS = {"CFBundleDisplayName", "CFBundleName"}
-# Raphael identity: 34 localized product-name keys added; all 1,569 prior keys retained.
-EXPECTED_LOCALIZABLE_KEY_COUNT = 1603
+# Raphael identity and Local API additions. All prior keys and translations retained.
+EXPECTED_LOCALIZABLE_KEY_COUNT = 1631
 EXPECTED_LOCALIZABLE_KEY_SHA256 = (
-    "1366f801d90ecac331b19c961136282b0c54f33e8c7cd0d54e88424807fd1412"
+    "b13647313302081332572260cdf80278d76e1634b8804d9fa205d6a7eb91f16b"
 )
 PRESERVED_TERMS = (
     "Raphael",

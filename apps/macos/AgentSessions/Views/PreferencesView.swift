@@ -426,6 +426,8 @@ struct PreferencesView: View {
             switch selectedTab ?? .general {
             case .general:
                 generalTab
+            case .localAPI:
+                LocalAPISettingsView()
             case .usageTracking:
                 agentCockpitTab
             case .limitAlerts:
@@ -504,6 +506,7 @@ struct PreferencesView: View {
                 .help("Abort resetting preferences")
         } message: {
             Text("This will reset General, Sessions, Resume (Codex & Claude), Usage, and Menu Bar settings.")
+            Text("Local API sharing will stop and shared scopes will be cleared. The saved Keychain password is retained.")
         }
     }
 
@@ -762,6 +765,7 @@ struct PreferencesView: View {
     }
 
     func resetToDefaults() {
+        LocalAPIController.shared.resetConfiguration()
         codexPath = ""
         indexer.sessionsRootOverride = ""
         validateCodexPath()
@@ -1155,6 +1159,7 @@ struct PreferencesView: View {
 
 enum PreferencesTab: String, CaseIterable, Identifiable {
     case general
+    case localAPI
     case usageTracking
     case limitAlerts
     case usageProbes
@@ -1186,6 +1191,7 @@ enum PreferencesTab: String, CaseIterable, Identifiable {
     var title: LocalizedStringResource {
         switch self {
         case .general: return "General"
+        case .localAPI: return "Local API"
         case .usageTracking: return "Usage Tracking"
         case .limitAlerts: return "Limit Alerts"
         case .usageProbes: return "Usage Probes"
@@ -1217,6 +1223,7 @@ enum PreferencesTab: String, CaseIterable, Identifiable {
     var iconName: String {
         switch self {
         case .general: return "gearshape"
+        case .localAPI: return "network.badge.shield.half.filled"
         case .usageTracking: return "chart.bar"
         case .limitAlerts: return "bell.badge"
         case .usageProbes: return "wrench.and.screwdriver"
@@ -1284,7 +1291,7 @@ extension PreferencesTab {
     /// first `ForEach` filters on this instead of listing every agent tab by hand.
     var configuredSource: SessionSource? {
         switch self {
-        case .general, .usageTracking, .limitAlerts, .usageProbes,
+        case .general, .localAPI, .usageTracking, .limitAlerts, .usageProbes,
              .menuBar, .unified, .advanced, .agentCockpit, .about:
             return nil
         case .codexCLI:        return .codex
@@ -1328,7 +1335,7 @@ extension PreferencesTab {
 
     /// The app-wide panes, in sidebar order.
     static let generalSidebarTabs: [PreferencesTab] = [
-        .general, .agentCockpit, .unified, .advanced, .about
+        .general, .localAPI, .agentCockpit, .unified, .advanced, .about
     ]
 }
 
@@ -1813,7 +1820,7 @@ extension PreferencesView {
             if clineVersionString == nil && clineProbeState != .probing { probeCline() }
         case .deepseekHarness:
             break
-        case .menuBar, .limitAlerts, .usageProbes, .general, .unified, .advanced, .agentCockpit, .about:
+        case .menuBar, .limitAlerts, .usageProbes, .general, .localAPI, .unified, .advanced, .agentCockpit, .about:
             break
         }
     }
