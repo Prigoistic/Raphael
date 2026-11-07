@@ -208,6 +208,10 @@ struct LocalAPICredential: Codable, Sendable {
         guard password.utf8.count <= 1024, let derived = try? Self.derive(password, salt: salt) else { return false }
         return Self.equal(derived, verifier)
     }
+    /// Internal credential-version check; never returned by the HTTP interface.
+    func matches(_ other: Self) -> Bool {
+        Self.equal(salt, other.salt) && Self.equal(verifier, other.verifier)
+    }
     private static func derive(_ password: String, salt: Data) throws -> Data {
         let bytes = Array(password.utf8)
         var output = [UInt8](repeating: 0, count: 32)

@@ -10,6 +10,8 @@ final class LocalAPIController: ObservableObject {
     @Published private(set) var isStarting = false
     @Published private(set) var passwordSaved = false
     @Published private(set) var isSavingPassword = false
+    @Published private(set) var isCheckingPassword = false
+    @Published private(set) var passwordCheckMessage: String?
     @Published private(set) var message = "Sharing is off. No server starts automatically."
     @Published private(set) var fileRoots: [PersonalSearchRoot] = []
     @Published private(set) var conversationChoices: [LocalAPIGrant] = []
@@ -105,8 +107,48 @@ final class LocalAPIController: ObservableObject {
             message = "Connection settings saved. Sharing is stopped."
         } catch { message = error.localizedDescription }
     }
+    func checkPassword(_ password: String) async {
+        guard !isSavingPassword, !isCheckingPassword else { return }
+        let version = generation
+        isCheckingPassword = true
+        passwordCheckMessage = nil
+        defer { isCheckingPassword = false }
+        do {
+            guard let saved = try LocalAPIKeychain.load() else {
+                passwordCheckMessage = String(localized: "No access password is saved. Save one to Keychain first.")
+                return
+            }
+            let verified = await Task.detached(priority: .userInitiated) { saved.verify(password) }.value
+            guard generation == version else { return }
+            guard verified else {
+                passwordCheckMessage = String(
+                    localized: "Does not match the password saved in Keychain. Nothing was changed.")
+                return
+            }
+            if let service {
+                let current = await service.usesCredential(saved)
+                guard generation == version else { return }
+                passwordCheckMessage =
+                    current
+                    ? String(
+                        localized:
+                            "Matches the saved password and the running server. Use this exact password in the web login."
+                    )
+                    : String(
+                        localized:
+                            "Matches Keychain, but the server has not loaded those credentials. Stop and start sharing."
+                    )
+            } else {
+                passwordCheckMessage = String(
+                    localized: "Matches the saved password. Start sharing before signing in on the web.")
+            }
+        } catch {
+            guard generation == version else { return }
+            passwordCheckMessage = String(localized: "Could not check Keychain access. Nothing was changed.")
+        }
+    }
     func savePassword(_ password: String) async {
-        guard !isSavingPassword else { return }
+        guard !isSavingPassword, !isCheckingPassword else { return }
         stop()
         isSavingPassword = true
         defer { isSavingPassword = false }
@@ -115,6 +157,10 @@ final class LocalAPIController: ObservableObject {
                 try LocalAPICredential.create(password)
             }.value
             try LocalAPIKeychain.save(credential)
+            guard let stored = try LocalAPIKeychain.load(), credential.matches(stored) else {
+                throw LocalAPIError.message(
+                    "The password save could not be verified. Check the saved password before sharing.")
+            }
             passwordSaved = true
             message = "Access password saved in Keychain. Existing sessions are revoked."
         } catch { message = error.localizedDescription }
@@ -157,6 +203,7 @@ final class LocalAPIController: ObservableObject {
     }
     func stop() {
         generation = UUID()
+        passwordCheckMessage = nil
         server?.stop()
         server = nil
         if let service { Task { await service.invalidate() } }
@@ -205,15 +252,30 @@ struct LocalAPISettingsView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Access password").font(.headline)
                 SecureField(
-                    controller.passwordSaved ? "Replace saved password" : "Choose at least 16 characters",
+                    controller.passwordSaved ? "Enter password to check or replace" : "Choose at least 16 characters",
                     text: $password
                 )
                 .textContentType(.newPassword)
+                Text("For a new password, use at least 16 characters and click Save password to Keychain.").font(
+                    .caption
+                ).foregroundStyle(.secondary)
                 Button(controller.isSavingPassword ? "Saving…" : "Save password to Keychain") {
                     let value = password
                     password = ""
                     Task { await controller.savePassword(value) }
-                }.disabled(password.utf8.count < 16 || controller.isSavingPassword)
+                }.disabled(password.utf8.count < 16 || controller.isSavingPassword || controller.isCheckingPassword)
+                if controller.passwordSaved {
+                    Button(controller.isCheckingPassword ? "Checking…" : "Check saved password") {
+                        let value = password
+                        password = ""
+                        Task { await controller.checkPassword(value) }
+                    }.disabled(password.isEmpty || controller.isSavingPassword || controller.isCheckingPassword)
+                    Text("Checks locally without changing the password or sending it to the website.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                if let message = controller.passwordCheckMessage {
+                    Text(message).font(.callout).textSelection(.enabled)
+                }
                 Text("The password stays out of chat. Save it in Instinct’s secure vault when you connect.").font(
                     .caption
                 ).foregroundStyle(.secondary)

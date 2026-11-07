@@ -37,6 +37,17 @@ private actor SearchSpy {
         }
         return try LocalAPIRequest.parse(Data((text + "\r\n" + (form ?? "")).utf8))!
     }
+    /// Independent HTML form encoding: UTF-8 bytes, plus for space, percent escapes.
+    static func formEncode(_ text: String) -> String {
+        text.utf8.map { byte -> String in
+            if (65...90).contains(byte) || (97...122).contains(byte) || (48...57).contains(byte)
+                || [42, 45, 46, 95].contains(byte)
+            {
+                return String(UnicodeScalar(byte))
+            }
+            return byte == 32 ? "+" : String(format: "%%%02X", byte)
+        }.joined()
+    }
     static func csrf(_ html: String) throws -> String {
         let regex = try NSRegularExpression(pattern: #"name="csrf" value="([^"]+)""#)
         guard let m = regex.firstMatch(in: html, range: NSRange(html.startIndex..., in: html)),
@@ -49,7 +60,7 @@ private actor SearchSpy {
         host: String = "127.0.0.1:4778"
     ) async throws -> String {
         let page = await service.handle(try request(host: host))
-        let form = "csrf=\(try csrf(page.body))&password=\(password)"
+        let form = "csrf=\(formEncode(try csrf(page.body)))&password=\(formEncode(password))"
         let response = await service.handle(try request("POST", "/login", form: form, origin: origin, host: host))
         try require(response.status == 303, "password login works")
         let header = response.headers["Set-Cookie"] ?? ""
@@ -170,6 +181,25 @@ private actor SearchSpy {
                 await spy.set(grants)
                 return [passage]
             }, validate: { p, g in LocalAPIExportPolicy.readFile(p.record.path, root: g.path)?.1 == p.revision })
+        let examples = [
+            "Spaces are allowed 2026", "literal+plus&equals=2026!", "quotes'\"#?%/\\<> 2026",
+            "Grüße-記憶-👁️-2026 ", "éééééééééééé", "pass-w/actual+%0D%0A-literal",
+            "semi;colon:@[]?!2026", "combining-e\u{301}-2026-test",
+        ]
+        for example in examples {
+            let request = try request("POST", "/login", form: "password=" + formEncode(example))
+            try require(
+                Array(request.form["password"]!.first!.utf8) == Array(example.utf8), "password UTF-8 form roundtrip")
+            let candidate = try LocalAPICredential.create(example)
+            let roundtrip = try JSONDecoder().decode(LocalAPICredential.self, from: JSONEncoder().encode(candidate))
+            try require(candidate.matches(roundtrip), "stored credential version roundtrip")
+            let engine = try LocalAPIService(configuration: configuration, credential: candidate, source: source)
+            try require(await engine.usesCredential(roundtrip), "native check recognizes active credential")
+            try require(!(await engine.usesCredential(credential)), "native check rejects another credential version")
+            _ = try await login(engine, password: example)
+            await engine.invalidate()
+            try require(!(await engine.usesCredential(candidate)), "stopped engine is not reported as current")
+        }
         let clock = TestClock()
         let service = try LocalAPIService(
             configuration: configuration, credential: credential, source: source, clock: { clock.now() })

@@ -61,6 +61,26 @@ sessions and passage links. **Stop and revoke sessions** disconnects access
 immediately. Quit the tunnel process as well when finished. App restarts require
 starting sharing again; credentials and explicit grants persist locally.
 
+## If the password is rejected
+
+Open **Settings → Local API**, enter the same password into the secure field, and
+choose **Check saved password**. The check stays inside the native app. It does
+not replace the password, send it to the website, stop sharing, or reveal its value.
+
+- **Matches the saved password and running server:** use that exact value in a
+  fresh web login. Clear any older browser autofill or password-manager entry.
+- **Does not match Keychain:** the entered value differs from the saved one. If
+  you intend to replace it, choose **Save password to Keychain** yourself and then
+  **Start sharing**. Update Instinct's secure vault to the same value.
+- **Matches Keychain, but the server has not loaded it:** stop and start sharing
+  to reload the saved credentials.
+- **Matches the saved password; sharing is stopped:** start sharing before the
+  web sign-in.
+
+Saves are read back and checked internally before success is reported. Changing
+a password still revokes existing sessions and stops sharing. Do not send the
+password through chat for troubleshooting.
+
 ## Browser contract
 
 | Route | Behavior |

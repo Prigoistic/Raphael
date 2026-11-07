@@ -11,7 +11,7 @@ hosted and its preview uses fictional data.
 | :--- | :--- |
 | Native focused checks | 40 memory cases, runtime identity, 2 Cursor executable-name cases, 12 local-source cases, presence, and catalog shape checks passed. |
 | Native fixture UI | 39 view-state checks and nine generated renders passed. |
-| Local API | 68 isolated behavior checks and a synthetic HTTPS browser flow passed; actual Instinct/archive handoff is separate. |
+| Local API | 124 isolated behavior checks and a synthetic HTTPS browser flow passed; actual Instinct/archive handoff is separate. |
 | Website | 29 tests, module/build checks, desktop and 320/390 px navigation checks passed; see [website evidence](website.md). |
 | Full native qualification | Xcode build pipeline, Apple catalog compilation, and both XCTest bundles remain unverified on the development Mac. |
 | Hosted CI | Workflows are configured; recorded startup failures produced no hosted build/test pass. |
@@ -22,6 +22,37 @@ blockers, including the removed Geist license path, were resolved by later
 repository-wide checks documented in [website evidence](website.md). Older
 Search / Conversations split-state checks describe an earlier UI that was replaced
 by the single-workspace change; they are not the current navigation contract.
+
+## Native password diagnosis — 2026-11-08
+
+The reported web login rejection is not treated as a proven encoding or Keychain
+bug. Inspection found one running Raphael instance, the expected listener, and a
+saved credential. Eight isolated password cases (spaces, reserved symbols,
+Unicode, combining marks and trailing spaces) round-tripped and verified correctly.
+No user password or stored verifier was inspected by the agent.
+
+The native Local API pane now offers **Check saved password**. Inside Raphael it
+compares the entered password with the saved verifier, then checks whether the
+running service holds that exact credential version. It reports only status;
+no HTTP endpoint or request logging was added. Checks do not change credentials,
+stop the server, grant scopes, or create a web session. Password saves are also
+read back and compared before reporting success.
+
+The production core passes 124 isolated behavior checks, including encoded-form
+login for all eight password cases, serialized credential comparisons and service
+invalidation. The original 68 checks remain. Ten English/Chinese catalog entries
+were added while all 1,631 previous entries remained unchanged. The complete
+`make check` run passed; the final help-text addition was followed by catalog
+validation (1,641 app keys) and repository checks. A new local native build passed
+and was installed. Full Xcode/XCTest qualification remains unavailable here.
+
+The owner exercised the native check and it reported a mismatch with the saved
+credential; the save button was disabled for the attempted replacement. They
+subsequently confirmed saving a replacement privately. The running app now serves
+port 4777, its existing HTTPS tunnel returns 200 for the login page, and an
+unauthenticated search request redirects with 303. A fresh browser login page was
+opened. These reachability checks do not prove the owner's password login succeeds;
+that final sign-in still requires their confirmation.
 
 ## Instinct browser connection — 2026-11-07
 

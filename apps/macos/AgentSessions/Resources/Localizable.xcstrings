@@ -27347,6 +27347,186 @@
           }
         }
       }
+    },
+    "Enter password to check or replace": {
+      "extractionState": "manual",
+      "comment": "Native Local API password check. Reports only match status; no password is shown or sent over the network.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter password to check or replace"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入密码以检查或替换"
+          }
+        }
+      }
+    },
+    "Check saved password": {
+      "extractionState": "manual",
+      "comment": "Native Local API password check. Reports only match status; no password is shown or sent over the network.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check saved password"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查已保存的密码"
+          }
+        }
+      }
+    },
+    "Checks locally without changing the password or sending it to the website.": {
+      "extractionState": "manual",
+      "comment": "Native Local API password check. Reports only match status; no password is shown or sent over the network.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checks locally without changing the password or sending it to the website."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅在本机检查，不会更改密码或将其发送到网站。"
+          }
+        }
+      }
+    },
+    "No access password is saved. Save one to Keychain first.": {
+      "extractionState": "manual",
+      "comment": "Native Local API password check. Reports only match status; no password is shown or sent over the network.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No access password is saved. Save one to Keychain first."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未保存访问密码。请先将密码保存到钥匙串。"
+          }
+        }
+      }
+    },
+    "Does not match the password saved in Keychain. Nothing was changed.": {
+      "extractionState": "manual",
+      "comment": "Native Local API password check. Reports only match status; no password is shown or sent over the network.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Does not match the password saved in Keychain. Nothing was changed."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "与钥匙串中保存的密码不匹配。未进行任何更改。"
+          }
+        }
+      }
+    },
+    "Matches the saved password and the running server. Use this exact password in the web login.": {
+      "extractionState": "manual",
+      "comment": "Native Local API password check. Reports only match status; no password is shown or sent over the network.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Matches the saved password and the running server. Use this exact password in the web login."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "与已保存的密码和正在运行的服务器匹配。请在网页登录时使用完全相同的密码。"
+          }
+        }
+      }
+    },
+    "Matches Keychain, but the server has not loaded those credentials. Stop and start sharing.": {
+      "extractionState": "manual",
+      "comment": "Native Local API password check. Reports only match status; no password is shown or sent over the network.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Matches Keychain, but the server has not loaded those credentials. Stop and start sharing."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "与钥匙串匹配，但服务器尚未加载该凭据。请停止共享后重新启动。"
+          }
+        }
+      }
+    },
+    "Matches the saved password. Start sharing before signing in on the web.": {
+      "extractionState": "manual",
+      "comment": "Native Local API password check. Reports only match status; no password is shown or sent over the network.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Matches the saved password. Start sharing before signing in on the web."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "与已保存的密码匹配。请先启动共享，再登录网页。"
+          }
+        }
+      }
+    },
+    "Could not check Keychain access. Nothing was changed.": {
+      "extractionState": "manual",
+      "comment": "Native Local API password check. Reports only match status; no password is shown or sent over the network.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not check Keychain access. Nothing was changed."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法检查钥匙串访问权限。未进行任何更改。"
+          }
+        }
+      }
+    },
+    "For a new password, use at least 16 characters and click Save password to Keychain.": {
+      "extractionState": "manual",
+      "comment": "Password replacement instruction. Applying connection settings does not save a password.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For a new password, use at least 16 characters and click Save password to Keychain."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置新密码时，请使用至少 16 个字符，并点击“将密码保存到钥匙串”。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

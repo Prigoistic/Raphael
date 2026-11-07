@@ -34,6 +34,10 @@ actor LocalAPIService {
         self.clock = clock
         signingKey = SymmetricKey(data: try LocalAPICredential.random(32))
     }
+    /// Used only by the native settings check. This is not an HTTP route.
+    func usesCredential(_ candidate: LocalAPICredential) -> Bool {
+        active && credential.matches(candidate)
+    }
     func invalidate() {
         active = false
         sessions.removeAll()

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a local saved-password check that distinguishes Keychain mismatch from an out-of-date server credential, verifies password saves by readback, and covers password form encoding and credential lifecycle with synthetic cases. The check never sends or displays the password or changes the running server.
+
 - Add the opt-in Instinct browser connection: loopback-only native HTTP server, Keychain-backed password verification, signed expiring sessions, scoped HTML search and cited passages, fixed export exclusions, explicit Local API settings, and synthetic security/behavior checks. No source or tunnel is shared automatically.
 
 - Refresh the repository presentation with the returning-arch banner, current native fixture images, a first-run guide and documentation index; clarify Cursor CLI coverage, local keyword retrieval, source-map meaning, and development versus release qualification.
