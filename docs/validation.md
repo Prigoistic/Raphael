@@ -23,6 +23,23 @@ repository-wide checks documented in [website evidence](website.md). Older
 Search / Conversations split-state checks describe an earlier UI that was replaced
 by the single-workspace change; they are not the current navigation contract.
 
+## Cursor and Grok sources — 2026-12-06
+
+Cursor and Grok conversation providers are enabled by default on new setups;
+existing preferences remain intact. Grok memory roots, global instruction files,
+and Markdown session summaries were exercised with isolated fixtures, including
+case-insensitive filename deduplication and an alternate `GROK_HOME`. On this Mac,
+the installed app displayed as Grok Build identifies its data folder as `.cursor`.
+The installed Raphael source panel showed Cursor / Cursor CLI with 58 readable
+transcripts and Grok CLI with no saved history. These counts do not prove the
+provenance or completeness of each transcript. Project Markdown outside recognized
+memory and instruction paths still requires an explicit Notes source. Remote Local
+API grants are independent and unchanged.
+
+The native SwiftPM build, personal-search render checks, and final `make check`
+passed; the latter includes 46 memory and 124 local API behavior checks. Full
+Xcode/XCTest remain unverified here.
+
 ## Native password diagnosis — 2026-11-08
 
 The reported web login rejection is not treated as a proven encoding or Keychain

@@ -437,7 +437,7 @@ final class SessionSourceRegistryTests: XCTestCase {
     // MARK: - Enablement semantics (SPEC §10.5 / K7)
 
     func testDefaultEnablementSemanticsPreserved() {
-        let alwaysOn: Set<SessionSource> = [.codex, .claude, .antigravity, .opencode, .copilot]
+        let alwaysOn: Set<SessionSource> = [.codex, .claude, .antigravity, .opencode, .copilot, .cursor, .grok]
         for s in SessionSource.allCases {
             XCTAssertEqual(SessionSourceRegistry.descriptor(for: s).defaultEnabled,
                            alwaysOn.contains(s) ? .always : .whenAvailable, "\(s)")

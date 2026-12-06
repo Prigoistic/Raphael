@@ -50,7 +50,7 @@ extension SessionSourceDescriptor {
                 if ctx.directoryExists(disc.sessionsRoot()) { return true }
                 return isBinaryInstalled(ctx)
             },
-            defaultEnabled: .whenAvailable,
+            defaultEnabled: .always,
             parseFullByPath: { url in
                 CursorACPStoreReader.isACPStore(url)
                     ? CursorACPStoreReader.parse(at: url)

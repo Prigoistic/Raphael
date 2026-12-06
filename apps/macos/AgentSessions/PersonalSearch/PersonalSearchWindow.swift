@@ -58,7 +58,7 @@ struct PersonalSearchWindow: View {
             library.conversationSources = SessionSourceRegistry.ordered.compactMap { adapter in
                 let source = adapter.descriptor.source
                 let matches = sessions.filter { $0.source == source }
-                guard [.codex, .claude, .cursor].contains(source) || !matches.isEmpty else { return nil }
+                guard [.codex, .claude, .cursor, .grok].contains(source) || !matches.isEmpty else { return nil }
                 return PersonalConversationSource(id: source.rawValue,
                     name: source == .cursor ? "Cursor / Cursor CLI" : adapter.descriptor.shortLabel,
                     count: matches.count, metadataOnlyCount: matches.filter(Self.isMetadataOnly).count,

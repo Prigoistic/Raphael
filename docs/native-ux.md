@@ -128,3 +128,18 @@ visibility. Physical hover was not automated.
 Native views are rendered with generated fixtures; live private data is not saved
 in the repository. Full Xcode/XCTest qualification remains separate. See
 [validation](validation.md) and [development](development.md).
+
+## Grok Build
+
+Grok Build conversations use the existing local session adapter for
+`~/.grok/sessions` (or the configured sessions root), including
+`chat_history.jsonl`; no provider login is required. The source is enabled by
+default for new setups; existing disabled preferences are preserved. Personal search adds `~/.grok/memory` and
+recognized global instruction files when they appear (honoring `GROK_HOME` when available to Raphael); Grok memory session
+summary Markdown is indexed too. Existing root selections are preserved. Project
+`AGENTS.md`, `CLAUDE.md`, `AGENT.md`, `GROK.md`, and memory folders are indexed
+after adding the project; other project Markdown requires adding it as Notes.
+The separate Local API still requires explicit source grants. Cursor CLI remains
+covered as described above.
+
+Grok storage details: [xAI Grok Build documentation](https://github.com/xai-org/grok-build/blob/main/crates/codegen/xai-grok-shell/README.md#session-persistence).

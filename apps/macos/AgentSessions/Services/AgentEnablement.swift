@@ -199,7 +199,7 @@ enum AgentEnablement {
                 } else if source == .copilot {
                     enabled = true
                 } else {
-                    enabled = isAvailable(source, defaults: defaults)
+                    enabled = source == .grok || source == .cursor || isAvailable(source, defaults: defaults)
                 }
                 setEnabledInternal(source, enabled: enabled, defaults: defaults)
             }
@@ -211,7 +211,7 @@ enum AgentEnablement {
             // no availability answer may observe an enablement key this seed just wrote.
             let seeds: [(SessionSource, Bool)] = SessionSourceRegistry.ordered.map { adapter in
                 let source = adapter.descriptor.source
-                return (source, isAvailable(source, defaults: defaults))
+                return (source, source == .grok || source == .cursor || isAvailable(source, defaults: defaults))
             }
             for (source, enabled) in seeds {
                 setEnabledInternal(source, enabled: enabled, defaults: defaults)

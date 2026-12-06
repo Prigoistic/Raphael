@@ -48,12 +48,33 @@ struct PersonalSearchRoot: Identifiable, Codable, Equatable, Sendable {
     var mode: Mode
     var id: String { "\(mode.rawValue):\(path)" }
 
-    static func defaults(home: URL = FileManager.default.homeDirectoryForCurrentUser) -> [Self] {
-        [(".codex/memories", "Codex memories"), (".codex/AGENTS.md", "Codex instructions"),
+    static func defaults(home: URL = FileManager.default.homeDirectoryForCurrentUser,
+                         environment: [String: String] = ProcessInfo.processInfo.environment) -> [Self] {
+        let grokHome: URL
+        if let override = environment["GROK_HOME"], !override.isEmpty {
+            grokHome = URL(fileURLWithPath: (override as NSString).expandingTildeInPath, isDirectory: true)
+        } else {
+            grokHome = home.appendingPathComponent(".grok", isDirectory: true)
+        }
+        let standard = [(".codex/memories", "Codex memories"), (".codex/AGENTS.md", "Codex instructions"),
          (".claude/CLAUDE.md", "Claude instructions"), (".claude/projects", "Claude project memories"),
          (".claude/rules", "Claude rules"), (".cursor/rules", "Cursor rules")].map {
             Self(path: home.appendingPathComponent($0.0).path, name: $0.1, mode: .agentFiles)
         }
+        let grok = [("memory", "Grok memories"), ("AGENTS.md", "Grok instructions"),
+                    ("AGENT.md", "Grok agent instructions"), ("CLAUDE.md", "Grok Claude instructions"),
+                    ("Agents.md", "Grok Agents instructions"), ("Claude.md", "Grok Claude rules")].map {
+            Self(path: grokHome.appendingPathComponent($0.0).path, name: $0.1, mode: .agentFiles)
+        }
+        // Case-insensitive volumes can resolve differently cased rule names to
+        // the same file. Keep distinct files on case-sensitive volumes.
+        var seenFiles = Set<String>()
+        let uniqueGrok = grok.filter { root in
+            guard let attrs = try? FileManager.default.attributesOfItem(atPath: root.path),
+                  let device = attrs[.systemNumber], let inode = attrs[.systemFileNumber] else { return true }
+            return seenFiles.insert("\(device):\(inode)").inserted
+        }
+        return standard + uniqueGrok
     }
 }
 
@@ -318,7 +339,9 @@ actor PersonalMemoryIndex {
             guard let values = try? child.resourceValues(forKeys: Set(keys)) else { enumerationErrors = true; continue }
             if values.isSymbolicLink == true { enumerator.skipDescendants(); continue }
             if values.isDirectory == true {
-                if Self.skippedDirectories.contains(child.lastPathComponent) || enumerator.level > 12 { enumerator.skipDescendants() }
+                let grokMemorySessions = child.lastPathComponent == "sessions"
+                    && root.name == "Grok memories" && url.lastPathComponent == "memory"
+                if (Self.skippedDirectories.contains(child.lastPathComponent) && !grokMemorySessions) || enumerator.level > 12 { enumerator.skipDescendants() }
                 continue
             }
             if values.isRegularFile == true && Self.accepts(child, root: root) { files.append(child) }
@@ -333,7 +356,7 @@ actor PersonalMemoryIndex {
     static func kind(at url: URL) -> PersonalSourceKind {
         let name = url.lastPathComponent.lowercased()
         let ruleFolder = url.path.contains("/.cursor/rules/") || url.path.contains("/.claude/rules/")
-        return ["claude.md", "claude.local.md", "agents.md", "cursor.md", ".cursorrules"].contains(name) || ruleFolder || url.pathExtension.lowercased() == "mdc" ? .instruction : .memory
+        return ["claude.md", "claude.local.md", "agent.md", "agents.md", "grok.md", "cursor.md", ".cursorrules"].contains(name) || ruleFolder || url.pathExtension.lowercased() == "mdc" ? .instruction : .memory
     }
 
     static func accepts(_ url: URL, root: PersonalSearchRoot) -> Bool {

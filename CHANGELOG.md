@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Discover Grok Build conversations by default and add its local memory and global instruction files to personal search when present, including Markdown session summaries. Cursor CLI keeps its existing conversation and project-rule adapters. Remote sharing remains explicitly scoped.
+
 - Add a local saved-password check that distinguishes Keychain mismatch from an out-of-date server credential, verifies password saves by readback, and covers password form encoding and credential lifecycle with synthetic cases. The check never sends or displays the password or changes the running server.
 
 - Add the opt-in Instinct browser connection: loopback-only native HTTP server, Keychain-backed password verification, signed expiring sessions, scoped HTML search and cited passages, fixed export exclusions, explicit Local API settings, and synthetic security/behavior checks. No source or tunnel is shared automatically.

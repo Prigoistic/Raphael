@@ -56,6 +56,19 @@ final class PersonalSearchLibrary: ObservableObject {
         } else {
             roots = PersonalSearchRoot.defaults().filter { FileManager.default.fileExists(atPath: $0.path) }
         }
+        addNewGrokDefaults()
+    }
+
+    private func addNewGrokDefaults() {
+        let additions = PersonalSearchRoot.defaults().filter { $0.name.hasPrefix("Grok ") }
+        var changed = false
+        for root in additions where FileManager.default.fileExists(atPath: root.path) {
+            let key = "PersonalSearch.DefaultAdded.v1:" + root.path
+            guard !defaults.bool(forKey: key) else { continue }
+            if !roots.contains(where: { $0.path == root.path }) { roots.append(root); changed = true }
+            defaults.set(true, forKey: key)
+        }
+        if changed { saveRoots() }
     }
 
     var results: [PersonalSearchRecord] {
@@ -129,6 +142,7 @@ final class PersonalSearchLibrary: ObservableObject {
 
     func refresh() async {
         guard !isRefreshing else { return }
+        addNewGrokDefaults()
         isRefreshing = true
         error = nil
         defer { isRefreshing = false }

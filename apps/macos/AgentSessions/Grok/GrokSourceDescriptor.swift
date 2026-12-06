@@ -41,7 +41,7 @@ extension SessionSourceDescriptor {
                 if ctx.directoryExists(root) { return true }
                 return isBinaryInstalled(ctx)
             },
-            defaultEnabled: .whenAvailable,
+            defaultEnabled: .always,
             parseFullByPath: { url in GrokSessionParser.parseFileFull(at: url) },
             parseFullByIdentity: nil,
             searchUsesIdentityAtURL: nil,
