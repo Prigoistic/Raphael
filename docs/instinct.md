@@ -15,8 +15,9 @@ no server or tunnel starts automatically. Every source scope starts excluded.
 2. Choose a long access password (at least 16 UTF-8 bytes) and save it to Keychain.
    Do not put it in a chat, source file, shell command, or repository.
 3. Select a small, reviewed file scope. Memory and instructions are separate;
-   ordinary notes exclude recognized instruction files. Conversation access is
-   separately selected for an exact project and provider. All choices start off.
+   ordinary notes exclude recognized instruction files. Conversation access can be
+   selected per exact project and provider. Cursor and Grok also offer an explicit
+   all-local-conversations scope bounded to the provider's data root. All choices start off.
 4. Keep the default port `4777` or choose an unused port from 1024 to 65535, then
    apply connection settings and choose **Start sharing**.
 5. Install Cloudflare's official `cloudflared` client if needed. With Homebrew:
@@ -103,7 +104,7 @@ unchanged files, so rejected documents cannot produce hits. File passages retain
 original line ranges. Notes grants cannot implicitly include instruction files.
 
 Conversations use the existing `SearchCoordinator` and provider adapters with
-candidates restricted to the selected project/provider before searching. The
+candidates restricted to the selected project/provider or explicitly selected provider data root before searching. The
 shared global conversation FTS index is not used for this export. A result must
 also match eligible dialogue: system, developer, tool, reasoning, commentary,
 metadata, housekeeping, subagent, and title-only records are excluded. Excerpts

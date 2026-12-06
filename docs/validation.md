@@ -23,6 +23,16 @@ repository-wide checks documented in [website evidence](website.md). Older
 Search / Conversations split-state checks describe an earlier UI that was replaced
 by the single-workspace change; they are not the current navigation contract.
 
+## Provider-wide sharing — 2026-12-06
+
+An explicitly selected Cursor or Grok provider-wide grant now admits eligible
+local transcripts under that provider's configured data root, including sessions
+without a project identity. The original project-specific grants retain their
+behavior. Isolated checks verify provider and path boundaries and the existing
+Local API checks; `make check` passed with 129 Local API behavior checks. The
+native app built with the local SwiftPM development pipeline. Full Xcode/XCTest
+and a real Instinct search for the newly enabled grants remain unverified.
+
 ## Cursor and Grok sources — 2026-12-06
 
 Cursor and Grok conversation providers are enabled by default on new setups;

@@ -42,7 +42,7 @@ REQUIRED_INFO_COMMENT_KEYS = {"CFBundleDisplayName", "CFBundleName"}
 # Raphael identity and Local API additions. All prior keys and translations retained.
 EXPECTED_LOCALIZABLE_KEY_COUNT = 1641
 EXPECTED_LOCALIZABLE_KEY_SHA256 = (
-    "195e091b7c238bf0e0a630e5dc1c0947729fc66dfcff4c1465a3985a97ad44fa"
+    "2de66968cf435543cc0e343db556f0cd3241b6d1411e67559ee240a66e3a84f2"
 )
 PRESERVED_TERMS = (
     "Raphael",

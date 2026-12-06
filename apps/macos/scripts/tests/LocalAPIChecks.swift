@@ -90,6 +90,13 @@ private actor SearchSpy {
         let path = root.appendingPathComponent("notes.md")
         try "# Returning thread\nThe atlas needle belongs to the reference archive.\n".write(
             to: path, atomically: true, encoding: .utf8)
+        let providerGrant = LocalAPIGrant(kind: .conversations, path: root.resolvingSymlinksInPath().path, name: "Cursor fixture", provider: "cursor", providerWide: true)
+        try require(providerGrant.matchesConversation(provider: "cursor", project: nil, transcript: path.resolvingSymlinksInPath().path), "provider scope admits unattributed transcript under its root")
+        try require(providerGrant.matchesConversation(provider: "cursor", project: "/", transcript: path.resolvingSymlinksInPath().path), "provider scope admits home project transcripts")
+        try require(!providerGrant.matchesConversation(provider: "grok", project: nil, transcript: path.path), "provider scope rejects another provider")
+        try require(!providerGrant.matchesConversation(provider: "cursor", project: nil, transcript: "/outside/chat.jsonl"), "provider scope rejects transcripts outside its root")
+        let projectGrant = LocalAPIGrant(kind: .conversations, path: root.path, name: "Project fixture", provider: "cursor")
+        try require(!projectGrant.matchesConversation(provider: "cursor", project: nil, transcript: path.path), "project scope still rejects unattributed transcripts")
         let grant = LocalAPIGrant(kind: .notes, path: root.path, name: "Example notes")
         var configuration = LocalAPIConfiguration()
         configuration.port = 4778

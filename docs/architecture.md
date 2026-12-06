@@ -80,8 +80,8 @@ each nonempty query. A tunnel's exact HTTPS origin must be configured separately
 
 `LocalAPIRetrieval` reuses `PersonalMemoryIndex` and the provider search composition
 without mutating the main workspace or notch query. A fresh filtered file index
-excludes rejected content before search; conversation candidates are project-scoped
-before using the coordinator, then checked against eligible dialogue. System/tool
+excludes rejected content before search; conversation candidates are project-scoped, or bounded to an explicitly selected Cursor/Grok
+provider root, before using the coordinator, then checked against eligible dialogue. System/tool
 payloads and reasoning channels are not exported. Settings changes stop access and
 invalidate sessions. This optional network boundary is documented in
 [Instinct setup](instinct.md), including the limits of deterministic secret checks.

@@ -34,7 +34,16 @@ final class LocalAPIController: ObservableObject {
         retrieval = LocalAPIRetrieval(unified: unified, catalog: catalog)
         subscription = unified.$allSessions.receive(on: DispatchQueue.main).sink { [weak self] sessions in
             var seen = Set<String>()
-            self?.conversationChoices = sessions.compactMap { session in
+            guard let self else { return }
+            let paths: [(String, String, String)] = [
+                ("cursor", "Cursor / all local conversations", CursorBackendDetector.cursorRoot(customRoot: self.defaults.string(forKey: PreferencesKey.Paths.cursorSessionsRootOverride)).path),
+                ("grok", "Grok CLI / all local conversations", GrokSessionDiscovery(customRoot: self.defaults.string(forKey: PreferencesKey.Paths.grokSessionsRootOverride)).sessionsRoot().path)
+            ]
+            let providerChoices = paths.compactMap { provider, name, path -> LocalAPIGrant? in
+                guard LocalAPIExportPolicy.acceptableRoot(path) else { return nil }
+                return LocalAPIGrant(kind: .conversations, path: path, name: name, provider: provider, providerWide: true)
+            }
+            self.conversationChoices = (providerChoices + sessions.compactMap { session in
                 guard !session.isHousekeeping, !session.isSubagent,
                     let path = session.rowProjectIdentity?.canonicalRootPath,
                     LocalAPIExportPolicy.acceptableRoot(path),
@@ -44,7 +53,7 @@ final class LocalAPIController: ObservableObject {
                     kind: .conversations, path: path,
                     name: "\(session.source.descriptor.shortLabel) / \(URL(fileURLWithPath:path).lastPathComponent)",
                     provider: session.source.rawValue)
-            }.sorted { $0.label < $1.label }
+            }).sorted { $0.label < $1.label }
         }
     }
     func prepareSettings() {
@@ -62,7 +71,7 @@ final class LocalAPIController: ObservableObject {
     func allows(kind: LocalAPIKind, path: String, provider: String? = nil) -> Bool {
         configuration.grants.contains { $0.kind == kind && $0.path == path && $0.provider == provider }
     }
-    func setAllowed(_ allowed: Bool, kind: LocalAPIKind, path: String, name: String, provider: String? = nil) {
+    func setAllowed(_ allowed: Bool, kind: LocalAPIKind, path: String, name: String, provider: String? = nil, providerWide: Bool? = nil) {
         stop()
         configuration.grants.removeAll { $0.kind == kind && $0.path == path && $0.provider == provider }
         if allowed {
@@ -70,7 +79,7 @@ final class LocalAPIController: ObservableObject {
                 message = "This root is excluded or the 32-scope limit was reached."
                 return
             }
-            configuration.grants.append(.init(kind: kind, path: path, name: name, provider: provider))
+            configuration.grants.append(.init(kind: kind, path: path, name: name, provider: provider, providerWide: providerWide))
         }
         persist()
         message = "Source scope saved. Sharing is stopped; start it when ready."
@@ -313,7 +322,7 @@ struct LocalAPISettingsView: View {
             Divider()
             Text("Conversations").font(.headline)
             Text(
-                "Excluded until explicitly selected per provider and exact project. Only user and assistant dialogue is eligible; title-only chats, subagents, system and tool events are excluded."
+                "Choose an exact project or all local conversations for Cursor or Grok. Only user and assistant dialogue is eligible; title-only chats, subagents, system and tool events are excluded."
             ).font(.callout).foregroundStyle(.secondary)
             ForEach(controller.conversationChoices) { choice in
                 Toggle(
@@ -323,7 +332,7 @@ struct LocalAPISettingsView: View {
                         set: {
                             controller.setAllowed(
                                 $0, kind: .conversations, path: choice.path, name: choice.name,
-                                provider: choice.provider)
+                                provider: choice.provider, providerWide: choice.providerWide)
                         })
                 )
                 .help(choice.path)

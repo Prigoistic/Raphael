@@ -25,9 +25,10 @@ final class LocalAPIRetrieval {
             })
     }
     private func candidate(_ session: Session, grant: LocalAPIGrant) -> Bool {
-        grant.kind == .conversations && session.source.rawValue == grant.provider
+        grant.matchesConversation(provider: session.source.rawValue,
+            project: session.rowProjectIdentity?.canonicalRootPath, transcript: session.filePath)
             && unified.allowedSearchSources().contains(session.source)
-            && session.rowProjectIdentity?.canonicalRootPath == grant.path && !session.isSubagent
+            && !session.isSubagent
             && !session.isHousekeeping
             && !PersonalSearchWindow.isMetadataOnly(session) && LocalAPIExportPolicy.safePath(session.filePath)
     }

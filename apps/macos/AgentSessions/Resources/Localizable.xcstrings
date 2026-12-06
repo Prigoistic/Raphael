@@ -27222,20 +27222,20 @@
         }
       }
     },
-    "Excluded until explicitly selected per provider and exact project. Only user and assistant dialogue is eligible; title-only chats, subagents, system and tool events are excluded.": {
+    "Choose an exact project or all local conversations for Cursor or Grok. Only user and assistant dialogue is eligible; title-only chats, subagents, system and tool events are excluded.": {
       "extractionState": "manual",
       "comment": "Raphael Local API settings. Sharing is opt-in; preserve source scope and security meaning.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Excluded until explicitly selected per provider and exact project. Only user and assistant dialogue is eligible; title-only chats, subagents, system and tool events are excluded."
+            "value": "Choose an exact project or all local conversations for Cursor or Grok. Only user and assistant dialogue is eligible; title-only chats, subagents, system and tool events are excluded."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "只有明确选择提供方和确切项目后才会包含会话。仅允许用户和助手对话；仅有标题的聊天、子代理、系统事件和工具事件均被排除。"
+            "value": "请选择确切项目，或选择 Cursor 或 Grok 的所有本地会话。仅允许用户和助手对话；仅有标题的聊天、子代理、系统事件和工具事件均被排除。"
           }
         }
       }

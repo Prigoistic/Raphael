@@ -29,6 +29,18 @@ struct LocalAPIGrant: Codable, Hashable, Identifiable, Sendable {
     let path: String
     let name: String
     var provider: String? = nil
+    var providerWide: Bool? = nil
+    func matchesConversation(provider source: String, project: String?, transcript: String) -> Bool {
+        guard kind == .conversations, provider == source else { return false }
+        if providerWide == true {
+            guard ["cursor", "grok"].contains(source), LocalAPIExportPolicy.acceptableRoot(path),
+                  LocalAPIExportPolicy.contained(transcript, in: path),
+                  URL(fileURLWithPath: transcript).standardizedFileURL.path == URL(fileURLWithPath: transcript).resolvingSymlinksInPath().path
+            else { return false }
+            return true
+        }
+        return project == path
+    }
     var label: String { "\(name) · \(kind.label)" }
     var root: PersonalSearchRoot { .init(path: path, name: name, mode: kind == .notes ? .notes : .agentFiles) }
 }
