@@ -23,6 +23,23 @@ repository-wide checks documented in [website evidence](website.md). Older
 Search / Conversations split-state checks describe an earlier UI that was replaced
 by the single-workspace change; they are not the current navigation contract.
 
+## Graphite identity — 2026-12-10
+
+`make check` passed. `make preview` passed 69 view-model and render checks with nine
+renders; the main-window render asserts the deepest sidebar, the window graphite list,
+the accent leading edge on the selected result, accent match highlights, the gold wing,
+the inspector's graph card, its accent ring and agent-coloured nodes, and that no
+workshop vermilion or parchment pixels remain. `make preview-reader` passed 67 checks:
+user turns are cards spanning the 600 pt column, assistant prose starts at the column's
+leading edge, each assistant turn ends with its source line (the fixture's event IDs
+carry no line, so only the path shows), and the window is #141415.
+`make preview-settings` rendered nine panes dark only and checks each detail pane sits
+on the window graphite. `make build-local` produced a dev app whose packaged icon was
+inspected at 16, 32, 128 and 512 px. Not verified offscreen: toolbar items (the
+Conversation | Graph control, share, copy and inspector toggle) do not draw in the
+headless host. Source-line numbers are JSONL record indexes, which match file lines only
+when the file has no blank lines.
+
 ## Conversation reader redesign — 2026-12-10
 
 `make preview-reader` links `scripts/tests/TranscriptReaderRenderCheck.swift`
