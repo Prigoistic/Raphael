@@ -66,7 +66,7 @@ final class LocalAPIController: ObservableObject {
         }
         for g in configuration.grants
         where g.kind != .conversations && !fileRoots.contains(where: { $0.path == g.path }) { fileRoots.append(g.root) }
-        do { passwordSaved = try LocalAPIKeychain.load() != nil } catch { message = error.localizedDescription }
+        do { passwordSaved = try LocalAPICredentialFile.load() != nil } catch { message = error.localizedDescription }
     }
     func allows(kind: LocalAPIKind, path: String, provider: String? = nil) -> Bool {
         configuration.grants.contains { $0.kind == kind && $0.path == path && $0.provider == provider }
@@ -123,15 +123,15 @@ final class LocalAPIController: ObservableObject {
         passwordCheckMessage = nil
         defer { isCheckingPassword = false }
         do {
-            guard let saved = try LocalAPIKeychain.load() else {
-                passwordCheckMessage = String(localized: "No access password is saved. Save one to Keychain first.")
+            guard let saved = try LocalAPICredentialFile.load() else {
+                passwordCheckMessage = String(localized: "No access password is saved. Save one first.")
                 return
             }
             let verified = await Task.detached(priority: .userInitiated) { saved.verify(password) }.value
             guard generation == version else { return }
             guard verified else {
                 passwordCheckMessage = String(
-                    localized: "Does not match the password saved in Keychain. Nothing was changed.")
+                    localized: "Does not match the saved password. Nothing was changed.")
                 return
             }
             if let service {
@@ -145,7 +145,7 @@ final class LocalAPIController: ObservableObject {
                     )
                     : String(
                         localized:
-                            "Matches Keychain, but the server has not loaded those credentials. Stop and start sharing."
+                            "Matches the saved password, but the server has not loaded those credentials. Stop and start sharing."
                     )
             } else {
                 passwordCheckMessage = String(
@@ -153,7 +153,7 @@ final class LocalAPIController: ObservableObject {
             }
         } catch {
             guard generation == version else { return }
-            passwordCheckMessage = String(localized: "Could not check Keychain access. Nothing was changed.")
+            passwordCheckMessage = String(localized: "Could not read the saved password. Nothing was changed.")
         }
     }
     func savePassword(_ password: String) async {
@@ -165,13 +165,13 @@ final class LocalAPIController: ObservableObject {
             let credential = try await Task.detached(priority: .userInitiated) {
                 try LocalAPICredential.create(password)
             }.value
-            try LocalAPIKeychain.save(credential)
-            guard let stored = try LocalAPIKeychain.load(), credential.matches(stored) else {
+            try LocalAPICredentialFile.save(credential)
+            guard let stored = try LocalAPICredentialFile.load(), credential.matches(stored) else {
                 throw LocalAPIError.message(
                     "The password save could not be verified. Check the saved password before sharing.")
             }
             passwordSaved = true
-            message = "Access password saved in Keychain. Existing sessions are revoked."
+            message = "Access password saved. Existing sessions are revoked."
         } catch { message = error.localizedDescription }
     }
     func start() {
@@ -181,7 +181,7 @@ final class LocalAPIController: ObservableObject {
         }
         do {
             try configuration.validate()
-            guard let credential = try LocalAPIKeychain.load() else {
+            guard let credential = try LocalAPICredentialFile.load() else {
                 message = "Choose and save an access password first."
                 return
             }
@@ -208,7 +208,7 @@ final class LocalAPIController: ObservableObject {
                     }
                 }
             }
-        } catch { message = "Local API could not start. Check the port and Keychain access." }
+        } catch { message = "Local API could not start. Check the port and the saved password." }
     }
     func stop() {
         generation = UUID()
@@ -225,7 +225,7 @@ final class LocalAPIController: ObservableObject {
         stop()
         configuration = .init()
         persist()
-        message = "Sharing is off and all source grants are cleared. The Keychain password is retained."
+        message = "Sharing is off and all source grants are cleared. The saved password is retained."
     }
     private func persist() {
         if let data = try? JSONEncoder().encode(configuration) { defaults.set(data, forKey: Self.key) }
@@ -238,75 +238,80 @@ struct LocalAPISettingsView: View {
     @State private var port = ""
     @State private var origin = ""
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            Text("Local API").font(.title2).bold()
-            Text(
-                "Let Instinct search selected sources through an ordinary browser. Sharing starts off and requires your password."
-            ).foregroundStyle(.secondary)
-            GroupBox {
-                VStack(alignment: .leading, spacing: 12) {
-                    Label(
-                        controller.isRunning ? "Sharing is running" : "Sharing is off",
-                        systemImage: controller.isRunning ? "network" : "lock.shield")
-                    Text(controller.message).font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
-                    HStack {
-                        Button(controller.isStarting ? "Starting…" : "Start sharing") { controller.start() }.disabled(
-                            controller.isRunning || controller.isStarting || !controller.passwordSaved
+        Form {
+            Section {
+                LabeledContent {
+                    HStack(spacing: 8) {
+                        Button("Stop and revoke sessions") { controller.stop() }
+                            .disabled(!controller.isRunning && !controller.isStarting)
+                        Button(controller.isStarting ? "Starting…" : "Start sharing") { controller.start() }
+                            .disabled(controller.isRunning || controller.isStarting || !controller.passwordSaved
                                 || controller.isSavingPassword)
-                        Button("Stop and revoke sessions") { controller.stop() }.disabled(
-                            !controller.isRunning && !controller.isStarting)
                     }
-                }.frame(maxWidth: .infinity, alignment: .leading).padding(8)
+                } label: {
+                    Label {
+                        Text(controller.isRunning ? "Sharing is running" : "Sharing is off")
+                        Text(controller.message).textSelection(.enabled)
+                    } icon: {
+                        Image(systemName: controller.isRunning ? "network" : "lock.shield")
+                            .foregroundStyle(controller.isRunning ? Color.green : Color.secondary)
+                    }
+                }
+            } footer: {
+                Text("Let Instinct search selected sources through an ordinary browser. Sharing starts off and requires your password.")
             }
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Access password").font(.headline)
+
+            Section {
                 SecureField(
-                    controller.passwordSaved ? "Enter password to check or replace" : "Choose at least 16 characters",
-                    text: $password
+                    "Password",
+                    text: $password,
+                    prompt: Text(controller.passwordSaved ? "Enter to check or replace" : "At least 16 characters")
                 )
                 .textContentType(.newPassword)
-                Text("For a new password, use at least 16 characters and click Save password to Keychain.").font(
-                    .caption
-                ).foregroundStyle(.secondary)
-                Button(controller.isSavingPassword ? "Saving…" : "Save password to Keychain") {
-                    let value = password
-                    password = ""
-                    Task { await controller.savePassword(value) }
-                }.disabled(password.utf8.count < 16 || controller.isSavingPassword || controller.isCheckingPassword)
-                if controller.passwordSaved {
-                    Button(controller.isCheckingPassword ? "Checking…" : "Check saved password") {
+                HStack(spacing: 8) {
+                    if let message = controller.passwordCheckMessage {
+                        Text(message).foregroundStyle(.secondary).textSelection(.enabled)
+                    }
+                    Spacer()
+                    if controller.passwordSaved {
+                        Button(controller.isCheckingPassword ? "Checking…" : "Check saved password") {
+                            let value = password
+                            password = ""
+                            Task { await controller.checkPassword(value) }
+                        }.disabled(password.isEmpty || controller.isSavingPassword || controller.isCheckingPassword)
+                    }
+                    Button(controller.isSavingPassword ? "Saving…" : "Save password") {
                         let value = password
                         password = ""
-                        Task { await controller.checkPassword(value) }
-                    }.disabled(password.isEmpty || controller.isSavingPassword || controller.isCheckingPassword)
-                    Text("Checks locally without changing the password or sending it to the website.")
-                        .font(.caption).foregroundStyle(.secondary)
+                        Task { await controller.savePassword(value) }
+                    }.disabled(password.utf8.count < 16 || controller.isSavingPassword || controller.isCheckingPassword)
                 }
-                if let message = controller.passwordCheckMessage {
-                    Text(message).font(.callout).textSelection(.enabled)
-                }
-                Text("The password stays out of chat. Save it in Instinct’s secure vault when you connect.").font(
-                    .caption
-                ).foregroundStyle(.secondary)
+            } header: {
+                Text("Access password")
+            } footer: {
+                Text("Checking happens locally and never changes the password or sends it to the website. Keep it out of chat; save it in Instinct’s secure vault when you connect.")
             }
-            Divider()
-            Text("Connection").font(.headline)
-            TextField("Loopback port", text: $port)
-            TextField("Public HTTPS origin (optional)", text: $origin).help(
-                "Exact HTTPS hostname printed by your tunnel, without a trailing slash. Other hosts are rejected.")
-            Button("Apply connection settings") { controller.apply(port: port, origin: origin) }
-            Text("The server binds only to 127.0.0.1. Applying changes stops sharing and revokes sessions.").font(
-                .caption
-            ).foregroundStyle(.secondary)
-            Divider()
-            Text("Shared file scopes").font(.headline)
-            Text(
-                "Every kind starts excluded. Choose small, reviewed roots; the fixed export policy rejects known secret patterns, system prompts and marked internal records. Unlabelled sensitive text still needs your review."
-            ).font(.callout).foregroundStyle(.secondary)
-            ForEach(controller.fileRoots) { root in
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(root.name).fontWeight(.medium)
-                    Text(root.path).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+
+            Section {
+                TextField("Loopback port", text: $port)
+                TextField("Public HTTPS origin", text: $origin, prompt: Text("Optional"))
+                    .help("Exact HTTPS hostname printed by your tunnel, without a trailing slash. Other hosts are rejected.")
+                HStack {
+                    Spacer()
+                    Button("Apply connection settings") { controller.apply(port: port, origin: origin) }
+                }
+            } header: {
+                Text("Connection")
+            } footer: {
+                Text("The server binds only to 127.0.0.1. Applying changes stops sharing and revokes sessions.")
+            }
+
+            Section {
+                ForEach(controller.fileRoots) { root in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(root.name)
+                        Text(root.path).font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
+                    }
                     ForEach(root.mode == .notes ? [LocalAPIKind.notes] : [.memory, .instructions], id: \.self) { kind in
                         Toggle(
                             kind.label,
@@ -316,68 +321,78 @@ struct LocalAPISettingsView: View {
                         )
                         .disabled(!LocalAPIExportPolicy.acceptableRoot(root.path))
                     }
-                }.padding(.vertical, 8)
-            }
-            Button("Add a reviewed notes folder…") { controller.addNotesFolder() }
-            Divider()
-            Text("Conversations").font(.headline)
-            Text(
-                "Choose an exact project or all local conversations for Cursor or Grok. Only user and assistant dialogue is eligible; title-only chats, subagents, system and tool events are excluded."
-            ).font(.callout).foregroundStyle(.secondary)
-            ForEach(controller.conversationChoices) { choice in
-                Toggle(
-                    choice.name,
-                    isOn: Binding(
-                        get: { controller.allows(kind: .conversations, path: choice.path, provider: choice.provider) },
-                        set: {
-                            controller.setAllowed(
-                                $0, kind: .conversations, path: choice.path, name: choice.name,
-                                provider: choice.provider, providerWide: choice.providerWide)
-                        })
-                )
-                .help(choice.path)
-            }
-            ForEach(
-                controller.configuration.grants.filter { g in
-                    g.kind == .conversations
-                        && !controller.conversationChoices.contains(where: {
-                            $0.path == g.path && $0.provider == g.provider
-                        })
                 }
-            ) { grant in
                 HStack {
-                    Text(grant.label + " (currently unavailable)")
                     Spacer()
-                    Button("Remove") {
-                        controller.setAllowed(
-                            false, kind: grant.kind, path: grant.path, name: grant.name, provider: grant.provider)
+                    Button("Add a reviewed notes folder…") { controller.addNotesFolder() }
+                }
+            } header: {
+                Text("Shared file scopes")
+            } footer: {
+                Text("Every kind starts excluded. Choose small, reviewed roots; the fixed export policy rejects known secret patterns, system prompts and marked internal records. Unlabelled sensitive text still needs your review.")
+            }
+
+            Section {
+                ForEach(controller.conversationChoices) { choice in
+                    Toggle(
+                        choice.name,
+                        isOn: Binding(
+                            get: { controller.allows(kind: .conversations, path: choice.path, provider: choice.provider) },
+                            set: {
+                                controller.setAllowed(
+                                    $0, kind: .conversations, path: choice.path, name: choice.name,
+                                    provider: choice.provider, providerWide: choice.providerWide)
+                            })
+                    )
+                    .help(choice.path)
+                }
+                ForEach(
+                    controller.configuration.grants.filter { g in
+                        g.kind == .conversations
+                            && !controller.conversationChoices.contains(where: {
+                                $0.path == g.path && $0.provider == g.provider
+                            })
+                    }
+                ) { grant in
+                    LabeledContent(grant.label + " (currently unavailable)") {
+                        Button("Remove") {
+                            controller.setAllowed(
+                                false, kind: grant.kind, path: grant.path, name: grant.name, provider: grant.provider)
+                        }
                     }
                 }
+            } header: {
+                Text("Conversations")
+            } footer: {
+                Text("Choose an exact project or all local conversations for Cursor or Grok. Only user and assistant dialogue is eligible; title-only chats, subagents, system and tool events are excluded.")
             }
-            Divider()
-            Text("Connect through HTTPS").font(.headline)
-            Text(
-                "Start sharing, run a tunnel to the loopback port, then paste its exact HTTPS origin above and start sharing again. A quick tunnel changes address each run."
-            ).font(.callout).foregroundStyle(.secondary)
-            let command = "cloudflared tunnel --url http://127.0.0.1:\(controller.configuration.port)"
-            Text(command).font(.system(.caption, design: .monospaced)).textSelection(.enabled)
-            Button("Copy tunnel command") {
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(command, forType: .string)
+
+            Section {
+                let command = "cloudflared tunnel --url http://127.0.0.1:\(controller.configuration.port)"
+                LabeledContent {
+                    Button("Copy") {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(command, forType: .string)
+                    }
+                } label: {
+                    Text("Tunnel command")
+                    Text(command).font(.callout.monospaced()).textSelection(.enabled)
+                }
+                if let url = URL(string: controller.configuration.publicOrigin),
+                    !controller.configuration.publicOrigin.isEmpty
+                {
+                    Link("Open shared search", destination: url)
+                }
+            } header: {
+                Text("Connect through HTTPS")
+            } footer: {
+                Text("Start sharing, run a tunnel to the loopback port, paste its exact HTTPS origin above, then start sharing again. A quick tunnel changes address each run. The tunnel is separate from the Raphael website; stop sharing to disconnect immediately. Nothing is opened automatically.")
             }
-            if let url = URL(string: controller.configuration.publicOrigin),
-                !controller.configuration.publicOrigin.isEmpty
-            {
-                Link("Open shared search", destination: url)
-            }
-            Text(
-                "A public tunnel is separate from the Raphael website. Stop sharing to disconnect immediately. No archive or tunnel is opened automatically."
-            ).font(.caption).foregroundStyle(.secondary)
-        }.padding(20)
-            .onAppear {
-                controller.prepareSettings()
-                port = String(controller.configuration.port)
-                origin = controller.configuration.publicOrigin
-            }
+        }
+        .onAppear {
+            controller.prepareSettings()
+            port = String(controller.configuration.port)
+            origin = controller.configuration.publicOrigin
+        }
     }
 }

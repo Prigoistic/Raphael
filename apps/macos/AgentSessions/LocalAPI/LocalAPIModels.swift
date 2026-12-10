@@ -168,38 +168,27 @@ struct LocalAPICredential: Codable, Sendable {
     }
 }
 
-enum LocalAPIKeychain {
-    private static let query: [String: Any] = [
-        kSecClass as String: kSecClassGenericPassword,
-        kSecAttrService as String: "io.github.Prigoistic.Raphael.local-api",
-        kSecAttrAccount as String: "password-verifier",
-    ]
+enum LocalAPICredentialFile {
+    static var url: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Raphael", isDirectory: true)
+            .appendingPathComponent("local-api-credential.json")
+    }
     static func load() throws -> LocalAPICredential? {
-        var q = query
-        q[kSecReturnData as String] = true
-        q[kSecMatchLimit as String] = kSecMatchLimitOne
-        var value: CFTypeRef?
-        let status = SecItemCopyMatching(q as CFDictionary, &value)
-        if status == errSecItemNotFound { return nil }
-        guard status == errSecSuccess, let data = value as? Data,
-            let value = try? JSONDecoder().decode(LocalAPICredential.self, from: data)
-        else { throw LocalAPIError.message("Could not read the Local API password from Keychain.") }
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        guard let value = try? JSONDecoder().decode(LocalAPICredential.self, from: data) else {
+            throw LocalAPIError.message("The saved Local API password is unreadable. Save a new one.")
+        }
         return value
     }
     static func save(_ credential: LocalAPICredential) throws {
-        let data = try JSONEncoder().encode(credential)
-        let status = SecItemUpdate(query as CFDictionary, [kSecValueData as String: data] as CFDictionary)
-        if status == errSecItemNotFound {
-            var q = query
-            q[kSecValueData as String] = data
-            q[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-            guard SecItemAdd(q as CFDictionary, nil) == errSecSuccess else {
-                throw LocalAPIError.message("Could not save the Local API password to Keychain.")
-            }
-            return
-        }
-        guard status == errSecSuccess else {
-            throw LocalAPIError.message("Could not update the Local API password in Keychain.")
+        let fm = FileManager.default
+        do {
+            try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try JSONEncoder().encode(credential).write(to: url, options: [.atomic])
+            try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+        } catch {
+            throw LocalAPIError.message("Could not save the Local API password.")
         }
     }
 }
