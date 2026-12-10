@@ -9,7 +9,7 @@ enum TranscriptReaderStyle {
     typealias Kind = SessionTranscriptBuilder.LogicalBlock.Kind
 
     enum Treatment: Hashable {
-        /// Accent-tinted bubble aligned to the trailing edge.
+        /// Faint vermilion wash aligned to the trailing edge.
         case bubble
         /// Unboxed text on the paper.
         case prose
@@ -79,7 +79,7 @@ enum TranscriptReaderStyle {
 
     static func tint(_ kind: Kind) -> NSColor {
         switch kind {
-        case .user: return NSColor(RaphaelIdentity.accent)
+        case .user: return RaphaelIdentity.accentNS
         case .error: return .systemRed
         case .assistant, .toolCall, .toolOut, .meta: return .secondaryLabelColor
         }
@@ -88,9 +88,9 @@ enum TranscriptReaderStyle {
     /// Fill behind a message's text, or nil for unboxed prose and event rows.
     static func fill(_ treatment: Treatment, kind: Kind) -> NSColor? {
         switch treatment {
-        case .bubble: return wash(NSColor(RaphaelIdentity.accent), light: 0.12, dark: 0.24)
+        case .bubble: return wash(RaphaelIdentity.accentNS, light: 0.07, dark: 0.14)
         case .callout where kind == .error: return wash(.systemRed, light: 0.08, dark: 0.16)
-        case .callout: return wash(.labelColor, light: 0.05, dark: 0.08)
+        case .callout: return wash(Surface.inkNS, light: 0.05, dark: 0.08)
         case .prose, .event, .separator: return nil
         }
     }
@@ -102,8 +102,19 @@ enum TranscriptReaderStyle {
         }
     }
 
-    /// Markdown prose derives SF Pro from this size; inline and fenced code use the face.
+    /// Inline and fenced code use this face; prose is set in Alegreya.
     static func markdownBaseFont(size: CGFloat) -> NSFont { .monospacedSystemFont(ofSize: size, weight: .regular) }
+
+    /// Alegreya runs small for its size, so prose sits a step above the code face.
+    /// The user's turns are vermilion italic; everyone else writes in ink.
+    static func proseFont(_ kind: Kind, size: CGFloat) -> NSFont {
+        RaphaelType.nsFont((size * 1.15).rounded(), kind == .user ? .italic : .regular)
+    }
+
+    static func proseInk(_ kind: Kind) -> NSColor {
+        kind == .user ? RaphaelIdentity.accentNS : Surface.inkNS
+    }
+
     static func codeFont(size: CGFloat) -> NSFont { .monospacedSystemFont(ofSize: max(9, size - 1), weight: .regular) }
     static let captionFont = NSFont.systemFont(ofSize: 11)
 

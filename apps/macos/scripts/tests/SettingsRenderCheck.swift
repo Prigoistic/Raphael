@@ -24,6 +24,9 @@ struct SettingsRenderCheck {
     static func render() async throws {
         let output = URL(fileURLWithPath: CommandLine.arguments.dropFirst().first ?? "/tmp/settings-render")
         try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+        let fonts = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../AgentSessions/Resources/Fonts")
+        let missingFaces = RaphaelType.register(fontsIn: fonts)
+        guard missingFaces.isEmpty else { throw Failure(description: "Alegreya faces missing: \(missingFaces)") }
         let sidebar = PreferencesTab.generalSidebarTabs + PreferencesTab.sidebarAgentTabs
         guard Set(sidebar).count == sidebar.count, sidebar.contains(.about), !sidebar.contains(.droidCLI) else {
             throw Failure(description: "Sidebar must list each pane once, include About, and keep Droid hidden")

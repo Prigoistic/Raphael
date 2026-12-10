@@ -77,6 +77,9 @@ struct TranscriptReaderRenderCheck {
     static func checkAndRender() async throws {
         let output = URL(fileURLWithPath: CommandLine.arguments.dropFirst().first ?? "/tmp/transcript-reader-preview")
         try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+        let fonts = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../AgentSessions/Resources/Fonts")
+        let missingFaces = RaphaelType.register(fontsIn: fonts)
+        guard missingFaces.isEmpty else { throw Failure(description: "Alegreya faces missing: \(missingFaces)") }
         var checks = 0
         func require(_ ok: Bool, _ message: String) throws {
             checks += 1

@@ -34,7 +34,8 @@ import Markdown
 /// would fragment that state.
 enum MarkdownBodyRenderer {
 
-    static func render(_ text: String, baseFont: NSFont, isDark: Bool) -> RenderedBody {
+    /// `baseFont` sets code; `prose` and `ink` set everything else (system font and label colour by default).
+    static func render(_ text: String, baseFont: NSFont, prose: NSFont? = nil, ink: NSColor = .labelColor, isDark: Bool) -> RenderedBody {
         // `isDark` is part of the interface (and the controller's cache key) but
         // is NOT consumed here: markdown colors are DYNAMIC `NSColor`s (chip,
         // link) that resolve per-appearance at draw time, so one render is valid
@@ -43,7 +44,7 @@ enum MarkdownBodyRenderer {
         // bakes whichever appearance was current when its `.backgroundColor`
         // chip was resolved for measurement parity.
         _ = isDark
-        var builder = Builder(source: text, baseFont: baseFont)
+        var builder = Builder(source: text, baseFont: baseFont, proseFont: prose ?? .systemFont(ofSize: baseFont.pointSize), ink: ink)
         // `.disableSmartOpts` is LOAD-BEARING for the source map: swift-markdown
         // enables cmark smart punctuation by default, which rewrites ' " -- ...
         // into typographic forms (’ “ – …) inside `Text.string`. That rewritten
@@ -65,6 +66,7 @@ enum MarkdownBodyRenderer {
         let sourceNS: NSString
         let baseFont: NSFont
         let proseFont: NSFont
+        let ink: NSColor
 
         let out = NSMutableAttributedString()
         var segments: [SourceMapSegment] = []
@@ -80,10 +82,11 @@ enum MarkdownBodyRenderer {
         /// segment lookup). Populated only by the `Table` handler.
         var unmappable: [NSRange] = []
 
-        init(source: String, baseFont: NSFont) {
+        init(source: String, baseFont: NSFont, proseFont: NSFont, ink: NSColor) {
             self.sourceNS = source as NSString
             self.baseFont = baseFont
-            self.proseFont = NSFont.systemFont(ofSize: baseFont.pointSize)
+            self.proseFont = proseFont
+            self.ink = ink
         }
 
         // MARK: Block level
@@ -108,7 +111,8 @@ enum MarkdownBodyRenderer {
                 // to 1.0em by h4 — reads as clear hierarchy without the flat
                 // per-level bump this replaced, which pushed H1 to 25pt on a
                 // 13pt base and read as a billboard, not a heading.
-                let headingFont = NSFont.boldSystemFont(ofSize: proseFont.pointSize * MarkdownStyle.headingEmRatio(for: heading.level))
+                let headingFont = NSFontManager.shared.convert(proseFont, toHaveTrait: .boldFontMask)
+                    .withSize(proseFont.pointSize * MarkdownStyle.headingEmRatio(for: heading.level))
                 let start = out.length
                 appendInlineChildren(heading.inlineChildren.map { $0 as Markup },
                                      font: headingFont,
@@ -321,7 +325,7 @@ enum MarkdownBodyRenderer {
                 // rendered coverage = inserted glyphs").
                 out.append(NSAttributedString(string: markerFor(offset) + "\t", attributes: [
                     .font: proseFont,
-                    .foregroundColor: NSColor.labelColor
+                    .foregroundColor: ink
                 ]))
                 // `appendListItemChildren` returns where THIS item's own
                 // (marker + direct paragraph) content ends — which may be
@@ -673,7 +677,7 @@ enum MarkdownBodyRenderer {
             case let textNode as Text:
                 var attrs = extra
                 attrs[.font] = applying(traits, to: font)
-                attrs[.foregroundColor] = extra[.foregroundColor] ?? NSColor.labelColor
+                attrs[.foregroundColor] = extra[.foregroundColor] ?? ink
                 appendMappedRun(textNode.string, attributes: attrs)
 
             case let emphasis as Emphasis:
@@ -708,7 +712,7 @@ enum MarkdownBodyRenderer {
                 // clash with or restore.)
                 var attrs = extra
                 attrs[.font] = NSFont(descriptor: baseFont.fontDescriptor, size: baseFont.pointSize * MarkdownStyle.inlineCodeFontScale) ?? baseFont
-                attrs[.foregroundColor] = NSColor.labelColor
+                attrs[.foregroundColor] = ink
                 appendMappedRun(code.code, attributes: attrs)
 
             case let link as Link:
@@ -741,7 +745,7 @@ enum MarkdownBodyRenderer {
                 if let plain = (inline as? PlainTextConvertibleMarkup)?.plainText, !plain.isEmpty {
                     var attrs = extra
                     attrs[.font] = applying(traits, to: font)
-                    attrs[.foregroundColor] = extra[.foregroundColor] ?? NSColor.labelColor
+                    attrs[.foregroundColor] = extra[.foregroundColor] ?? ink
                     appendMappedRun(plain, attributes: attrs)
                 }
             }
@@ -897,25 +901,17 @@ private enum MarkdownStyle {
     /// prose; 0.9x stays comfortably legible while still reading smaller.
     static let inlineCodeFontScale: CGFloat = 0.9
 
-    /// Fenced-code-block card fill: a restrained, genuinely dark editor-style
-    /// card in BOTH appearances — the distinctive "this is code" signal the old
-    /// flat/adaptive-gray treatment lacked — built from our own neutral dark
-    /// tone (not a copied Catppuccin swatch) and tuned slightly lighter in dark
-    /// mode so the card still reads as recessed against a dark chat background.
+    /// Fenced-code-block card fill: parchment pressed a shade deeper, in either appearance.
     static var codeBlockBackground: NSColor {
         NSColor(name: nil) { appearance in
             let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-            // A SUBTLE inset — NOT a heavy near-black slab. Light-gray in light
-            // mode, a gently-recessed tone in dark mode: enough to read as a
-            // code block without a black box dominating the transcript.
-            return isDark ? NSColor(calibratedWhite: 0.22, alpha: 1.0) : NSColor(calibratedWhite: 0.94, alpha: 1.0)
+            return isDark ? NSColor(hex: 0x2d2016) : NSColor(hex: 0xddcca9)
         }
     }
-    /// Code-card text uses the standard label color — with a subtle (not dark)
-    /// card fill, normal text contrast reads correctly in both appearances.
-    static var codeBlockText: NSColor { .labelColor }
-    /// Link text color — the standard control accent.
-    static var linkColor: NSColor { .linkColor }
+    /// Code-card text is ink on the recessed parchment card.
+    static var codeBlockText: NSColor { Surface.inkNS }
+    /// Links are vermilion, like every other action.
+    static var linkColor: NSColor { RaphaelIdentity.accentNS }
     /// Line spacing between wrapped lines of prose/list text. A comfortable
     /// reading rhythm — NSAttributedString adds no inter-line spacing by
     /// default (unlike web line-height), which reads cramped without it.

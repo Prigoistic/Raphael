@@ -2036,7 +2036,8 @@ final class BlockTableController: NSObject, NSTableViewDataSource, NSTableViewDe
                             isDark: isDark)
         if let cached = renderedBodyCache.get(key) { return cached }
         let body = MarkdownBodyRenderer.render(block.text, baseFont: TranscriptReaderStyle.markdownBaseFont(size: fontSize),
-                                               isDark: isDark)
+                                               prose: TranscriptReaderStyle.proseFont(block.kind, size: fontSize),
+                                               ink: TranscriptReaderStyle.proseInk(block.kind), isDark: isDark)
         renderedBodyCache.set(key, body)
         return body
     }
@@ -3506,11 +3507,10 @@ final class BlockCardCellView: NSTableCellView {
                                   overrideBodyText: String?,
                                   turnChipText: String) {
         if let renderedBody {
-            bodyText.textColor = .labelColor
             bodyText.textStorage?.setAttributedString(renderedBody.attributed)
         } else {
             bodyText.font = TranscriptReaderStyle.codeFont(size: fontSize)
-            bodyText.textColor = .labelColor
+            bodyText.textColor = Surface.inkNS
             bodyText.string = overrideBodyText ?? row.bodyText
         }
         bodyText.isHidden = bodyText.string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -4092,9 +4092,10 @@ struct BlockCardHeader: View {
                 Image(systemName: TranscriptReaderStyle.symbol(kind))
                     .foregroundStyle(Color(nsColor: TranscriptReaderStyle.tint(kind)))
             }
-            Text(speaker)
-                .fontWeight(.semibold)
-                .foregroundStyle(kind == .error ? Color(nsColor: .systemRed) : .secondary)
+            Text(speaker.uppercased())
+                .font(RaphaelType.font(10.5, .medium))
+                .tracking(1)
+                .foregroundStyle(kind == .error ? Color(nsColor: .systemRed) : Surface.inkSoft)
             if let timestamp {
                 Text(timestamp, format: .dateTime.hour().minute())
                     .foregroundStyle(.tertiary)

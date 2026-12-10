@@ -348,22 +348,27 @@ struct PreferencesView: View {
                 Section {
                     ForEach(PreferencesTab.generalSidebarTabs, id: \.self, content: sidebarRow)
                 }
-                Section("Agents") {
+                Section {
                     ForEach(PreferencesTab.sidebarAgentTabs, id: \.self, content: sidebarRow)
+                } header: {
+                    Text("Agents").font(RaphaelType.font(13, .italic)).foregroundStyle(Surface.inkSoft)
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Surface.list)
             .navigationSplitViewColumnWidth(min: 210, ideal: 210, max: 210)
         } detail: {
             VStack(spacing: 0) {
                 Text((selectedTab ?? .general).title)
-                    .font(.title3.weight(.semibold))
+                    .font(RaphaelType.font(22, .medium))
+                    .foregroundStyle(Surface.ink)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 20)
                     .padding(.top, 14)
                     .padding(.bottom, 2)
                 tabBody
             }
-            .background(Color(nsColor: .windowBackgroundColor))
+            .background(Surface.paper)
         }
         .frame(width: 740, height: 520)
         .accentColor(RaphaelIdentity.accent)
@@ -415,6 +420,8 @@ struct PreferencesView: View {
     private func sidebarRow(_ tab: PreferencesTab) -> some View {
         Label {
             Text(tab.title)
+                .font(RaphaelType.font(14.5))
+                .foregroundStyle(selectedTab == tab ? AnyShapeStyle(.primary) : AnyShapeStyle(Surface.ink))
         } icon: {
             SettingsIconTile(systemName: tab.iconName, color: tab.tileColor)
         }
@@ -1176,11 +1183,11 @@ enum PreferencesTab: String, CaseIterable, Identifiable {
 
     var tileColor: Color {
         switch self {
-        case .general, .advanced: return .gray
-        case .localAPI: return .blue
-        case .agentCockpit, .usageTracking, .limitAlerts, .usageProbes, .menuBar: return .green
-        case .unified: return .indigo
-        case .about: return RaphaelIdentity.accent
+        case .general, .advanced: return Color(nsColor: RaphaelPalette.inkSoft)
+        case .localAPI: return Color(nsColor: RaphaelPalette.vermilion)
+        case .agentCockpit, .usageTracking, .limitAlerts, .usageProbes, .menuBar: return RaphaelIdentity.gold
+        case .unified: return Color(nsColor: RaphaelPalette.umber)
+        case .about: return Color(nsColor: RaphaelPalette.vermilion)
         default: return RaphaelIdentity.agentColor(configuredSource?.rawValue ?? "")
         }
     }
