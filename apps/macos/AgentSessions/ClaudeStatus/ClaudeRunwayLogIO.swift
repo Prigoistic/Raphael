@@ -81,11 +81,6 @@ enum ClaudeRunwayLog {
     /// form Claude writes in transcript lines.
     static func date(_ value: Any?) -> Date? {
         guard let string = value as? String else { return nil }
-        let isoFractional = ISO8601DateFormatter()
-        isoFractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = isoFractional.date(from: string) { return date }
-        let iso = ISO8601DateFormatter()
-        iso.formatOptions = [.withInternetDateTime]
-        return iso.date(from: string)
+        return LenientISO8601.parse(string)
     }
 }

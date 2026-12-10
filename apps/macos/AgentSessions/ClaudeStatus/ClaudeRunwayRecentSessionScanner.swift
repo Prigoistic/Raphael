@@ -145,15 +145,18 @@ enum ClaudeRunwayRecentSessionScanner {
             // Self-qualified: the unqualified name would bind to the local
             // `metadata` below and cycle the type checker.
             ClaudeScannerFileParse(
-                metadata: Self.metadata(from: url),
-                activeStateLines: activeStateLines(url: url)
+                metadata: Self.headMetadataCache.metadata(for: url),
+                activeStateTail: activeStateTail(url: url, now: now)
             )
         }
         let metadata = parse.metadata
         if ClaudeProbeConfig.isProbeWorkingDirectory(metadata.cwd) {
             return nil
         }
-        let state = activeState(from: parse.activeStateLines, now: now, options: options)
+        var state = activeState(from: parse.activeStateTail.lines, now: now, options: options)
+        if !state.found, parse.activeStateTail.stoppedEarly {
+            state = activeState(from: activeStateTail(url: url, now: nil).lines, now: now, options: options)
+        }
         guard state.active else { return nil }
         let fallbackID = url.deletingPathExtension().lastPathComponent
         let isSubagent = url.pathComponents.contains("subagents")
@@ -191,22 +194,53 @@ enum ClaudeRunwayRecentSessionScanner {
     /// file and parse the last lines into `(capturedAt, idle)`. Lines without a
     /// valid object/timestamp are dropped exactly as the reverse scan would skip
     /// them, so this is byte-identical to inlining the parse. Cached per file.
-    private static func activeStateLines(url: URL) -> [ClaudeScannerActiveStateLine] {
+    /// Parses the last 200 lines from the end. With `now`, stops at the first
+    /// line `activeState` would accept at that time: for any later time the
+    /// answer lies in the lines already kept, and `candidate` reparses fully
+    /// when none of them qualifies.
+    private static func activeStateTail(url: URL, now: Date?) -> ClaudeScannerActiveStateTail {
         guard let data = ClaudeRunwayLog.tailData(path: url.path, maxBytes: 256 * 1024),
-              let text = String(data: data, encoding: .utf8) else {
-            return []
+              var text = String(data: data, encoding: .utf8) else {
+            return ClaudeScannerActiveStateTail(lines: [], stoppedEarly: false)
         }
-        let lines = text.split(separator: "\n", omittingEmptySubsequences: true).suffix(200)
-        var result: [ClaudeScannerActiveStateLine] = []
-        result.reserveCapacity(lines.count)
-        for line in lines {
-            guard let obj = ClaudeRunwayLog.jsonObject(String(line)),
+        var newestFirst: [ClaudeScannerActiveStateLine] = []
+        var stoppedEarly = false
+        forEachLineNewestFirst(in: &text, limit: 200) { line in
+            guard let obj = ClaudeRunwayLog.jsonObject(line),
                   let capturedAt = ClaudeRunwayLog.date(obj["timestamp"]) else {
-                continue
+                return true
             }
-            result.append(ClaudeScannerActiveStateLine(capturedAt: capturedAt, idle: isIdleMarker(obj)))
+            newestFirst.append(ClaudeScannerActiveStateLine(capturedAt: capturedAt, idle: isIdleMarker(obj)))
+            if let now, capturedAt <= now.addingTimeInterval(futureTimestampTolerance) {
+                stoppedEarly = true
+                return false
+            }
+            return true
         }
-        return result
+        return ClaudeScannerActiveStateTail(lines: newestFirst.reversed(), stoppedEarly: stoppedEarly)
+    }
+
+    /// Visits the last `limit` lines of `split(separator: "\n")` newest first
+    /// without splitting the whole text into Characters. A LF byte is a
+    /// separator unless it follows CR, where "\r\n" is one Character.
+    static func forEachLineNewestFirst(in text: inout String, limit: Int, _ body: (String) -> Bool) {
+        text.withUTF8 { bytes in
+            var end = bytes.count
+            var visited = 0
+            var index = bytes.count
+            while index > 0, visited < limit {
+                index -= 1
+                let isSeparator = bytes[index] == 0x0A && (index == 0 || bytes[index - 1] != 0x0D)
+                let start = isSeparator ? index + 1 : (index == 0 ? 0 : nil)
+                guard let start else { continue }
+                if start < end {
+                    visited += 1
+                    let line = String(decoding: UnsafeBufferPointer(rebasing: bytes[start..<end]), as: UTF8.self)
+                    if !body(line) { return }
+                }
+                end = index
+            }
+        }
     }
 
     /// Whether the session is still on the runway, and whether its latest line
@@ -218,18 +252,20 @@ enum ClaudeRunwayRecentSessionScanner {
     /// state advances (active→idle→gone) as time passes with the disk unchanged.
     private static func activeState(from lines: [ClaudeScannerActiveStateLine],
                                     now: Date,
-                                    options: ScanOptions) -> (active: Bool, isIdle: Bool) {
+                                    options: ScanOptions) -> (active: Bool, isIdle: Bool, found: Bool) {
         for line in lines.reversed() {
             // Skip lines with implausible future timestamps (clock skew / bad
             // data) rather than treating them as live activity.
-            guard line.capturedAt <= now.addingTimeInterval(5) else { continue }
+            guard line.capturedAt <= now.addingTimeInterval(futureTimestampTolerance) else { continue }
             // An idle session (finished its turn) drops sooner than a working
             // one so it doesn't linger as a stale row.
             let threshold = line.idle ? options.idleSessionGrace : options.maximumActiveSampleAge
-            return (now.timeIntervalSince(line.capturedAt) <= threshold, line.idle)
+            return (now.timeIntervalSince(line.capturedAt) <= threshold, line.idle, true)
         }
-        return (false, false)
+        return (false, false, false)
     }
+
+    private static let futureTimestampTolerance: TimeInterval = 5
 
     /// True when the newest line shows the session handed back to the user: an
     /// assistant message whose turn ended with `end_turn`/`stop_sequence`.
@@ -246,9 +282,22 @@ enum ClaudeRunwayRecentSessionScanner {
         return stop == "end_turn" || stop == "stop_sequence"
     }
 
+    static func title(forLogAt url: URL) -> String {
+        displayName(metadata: metadata(from: url), fallbackID: url.deletingPathExtension().lastPathComponent)
+    }
+
+    fileprivate static let metadataHeadBytes = 96 * 1024
+    private static let headMetadataCache = ClaudeScannerHeadMetadataCache()
+
     private static func metadata(from url: URL) -> ClaudeScannerSessionMetadata {
-        guard let data = ClaudeRunwayLog.headData(path: url.path, maxBytes: 96 * 1024),
-              let text = String(data: data, encoding: .utf8) else {
+        guard let data = ClaudeRunwayLog.headData(path: url.path, maxBytes: metadataHeadBytes) else {
+            return ClaudeScannerSessionMetadata()
+        }
+        return metadata(fromHead: data)
+    }
+
+    fileprivate static func metadata(fromHead data: Data) -> ClaudeScannerSessionMetadata {
+        guard let text = String(data: data, encoding: .utf8) else {
             return ClaudeScannerSessionMetadata()
         }
         var metadata = ClaudeScannerSessionMetadata()
@@ -333,13 +382,45 @@ enum ClaudeRunwayRecentSessionScanner {
 // with a nested generic argument trips a circular-reference error in the
 // type checker.
 
-/// Bytes-derived, `now`-independent artifacts for one transcript file. Held
-/// in the scanner's `fileCache` keyed by `(path, mtime, size)`; the
-/// now-dependent active window is recomputed from `activeStateLines` on every
-/// cycle.
+/// Bytes-derived artifacts for one transcript file. Held in the scanner's
+/// `fileCache` keyed by `(path, mtime, size)`; the active window is recomputed
+/// from `activeStateTail` on every cycle, falling back to a full tail parse
+/// when an early-stopped tail has no line for that cycle's time.
 private struct ClaudeScannerFileParse {
     let metadata: ClaudeScannerSessionMetadata
-    let activeStateLines: [ClaudeScannerActiveStateLine]
+    let activeStateTail: ClaudeScannerActiveStateTail
+}
+
+private struct ClaudeScannerActiveStateTail {
+    let lines: [ClaudeScannerActiveStateLine]
+    let stoppedEarly: Bool
+}
+
+/// Appending to a transcript changes its size and mtime but not its head, so
+/// metadata is reused while the head bytes hash the same.
+private final class ClaudeScannerHeadMetadataCache: @unchecked Sendable {
+    private let lock = NSLock()
+    private var entries: [String: (headHash: Int, metadata: ClaudeScannerSessionMetadata)] = [:]
+
+    func metadata(for url: URL) -> ClaudeScannerSessionMetadata {
+        guard let head = ClaudeRunwayLog.headData(path: url.path, maxBytes: ClaudeRunwayRecentSessionScanner.metadataHeadBytes) else {
+            return ClaudeScannerSessionMetadata()
+        }
+        var hasher = Hasher()
+        head.withUnsafeBytes { hasher.combine(bytes: $0) }
+        let headHash = hasher.finalize()
+        lock.lock()
+        if let entry = entries[url.path], entry.headHash == headHash {
+            lock.unlock()
+            return entry.metadata
+        }
+        lock.unlock()
+        let metadata = ClaudeRunwayRecentSessionScanner.metadata(fromHead: head)
+        lock.lock()
+        entries[url.path] = (headHash, metadata)
+        lock.unlock()
+        return metadata
+    }
 }
 
 private struct ClaudeScannerActiveStateLine {

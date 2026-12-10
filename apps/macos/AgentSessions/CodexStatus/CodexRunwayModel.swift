@@ -1816,12 +1816,7 @@ enum CodexRunwayRateLimitParser {
         if let numeric = Double(string), string.allSatisfy({ $0.isNumber || $0 == "." }) {
             return Date(timeIntervalSince1970: normalizeEpochSeconds(numeric))
         }
-        let isoFractional = ISO8601DateFormatter()
-        isoFractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = isoFractional.date(from: string) { return date }
-        let iso = ISO8601DateFormatter()
-        iso.formatOptions = [.withInternetDateTime]
-        return iso.date(from: string)
+        return LenientISO8601.parse(string)
     }
 
     fileprivate static func normalizeEpochSeconds(_ value: Double) -> Double {

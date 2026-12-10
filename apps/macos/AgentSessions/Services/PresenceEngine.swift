@@ -228,6 +228,13 @@ actor PresenceEngine {
     private var refreshInFlight: Bool = false
     private var refreshQueued: Bool = false
 
+    // MARK: - Change-driven scans
+
+    static let minimumChangeScanSpacing: TimeInterval = 1
+    private var changeWatcher: PresenceChangeWatcher?
+    private var changeScanTask: Task<Void, Never>?
+    private var lastRefreshStartedAt: Date?
+
     // MARK: - Generation bookkeeping (ported from CodexActiveSessionsModel)
 
     private var refreshGeneration: UInt64 = 0
@@ -251,7 +258,6 @@ actor PresenceEngine {
     private var resumeProbeBudgetIndex: Int? = nil
     private var itermProbeRoundRobinCursor: Int = 0
     private var forceFullProbeNextRefresh: Bool = false
-    private var consecutiveStableCycles: Int = 0
     private var consecutiveEmptySuppressedCycles: Int = 0
 
     // MARK: - Debug metrics (parity with CodexActiveSessionsModel's #if DEBUG DebugMetrics)
@@ -291,7 +297,7 @@ actor PresenceEngine {
 
     /// Push updated environment inputs. Mirrors what the facade's visibility
     /// setters / `setAppActive` / `@AppStorage` `didSet`s used to do directly.
-    /// Returns quickly; scheduling decisions (ramp/backoff resets, refreshSoon)
+    /// Returns quickly; scheduling decisions (ramp, refreshSoon)
     /// happen the same way `setAppActive`/`setUnifiedConsumerVisible` etc. did.
     func updateEnvironment(_ next: PresenceEnvironment, refreshSoon triggerRefreshSoon: Bool) {
         let previous = environment
@@ -311,7 +317,7 @@ actor PresenceEngine {
         applyEnvironmentScheduling(previous: previous, next: next, refreshSoon: triggerRefreshSoon)
     }
 
-    /// Start/stop/backoff/ramp/refreshSoon side effects for an environment
+    /// Start/stop/ramp/refreshSoon side effects for an environment
     /// transition. Split out of `updateEnvironment` so its scheduling parity
     /// can be exercised under XCTest (via `debugApplyEnvironmentScheduling`)
     /// without the `AppRuntime.isRunningTests` early-return that keeps the
@@ -332,9 +338,6 @@ actor PresenceEngine {
         let hasVisibleCockpitWindowNow = next.hasVisibleCockpitWindow
         let cockpitWindowBecameVisible = !hadVisibleCockpitWindow && hasVisibleCockpitWindowNow
 
-        if hasVisibleConsumerNow != hadVisibleConsumer || previous.appIsActive != next.appIsActive {
-            resetStablePollBackoff()
-        }
         // Arming parity with v4.0's per-setter `armForegroundProbeRamp()` calls
         // (`armForegroundProbeRamp` itself still gates on `hasVisibleConsumer`,
         // so each edge below is the same guard v4.0 applied at the call site):
@@ -374,7 +377,6 @@ actor PresenceEngine {
         environment.deferExpensiveProbesUntil = nil
         forceFullProbeNextRefresh = true
         consecutiveEmptySuppressedCycles = 0
-        resetStablePollBackoff()
         armForegroundProbeRamp()
         refreshTask?.cancel()
         await probeRunner.cancelAll()
@@ -453,7 +455,7 @@ actor PresenceEngine {
     }
 
     /// Test-only: runs the environment scheduling side effects (start/stop,
-    /// backoff reset, foreground-probe-ramp arming, refreshSoon) for a
+    /// foreground-probe-ramp arming, refreshSoon) for a
     /// `previous -> next` transition, bypassing the `AppRuntime.isRunningTests`
     /// early-return in `updateEnvironment`. Sets `environment = next` first so
     /// downstream reads (e.g. `armForegroundProbeRamp`'s `hasVisibleConsumer`
@@ -501,6 +503,9 @@ actor PresenceEngine {
         guard environment.enabled else { return }
         guard pollTask == nil else { return }
 
+        changeWatcher = PresenceChangeWatcher { [weak self] change in
+            Task { await self?.sourcesChanged(change) }
+        }
         pollTask = Task { [weak self] in
             guard let self else { return }
             while !Task.isCancelled {
@@ -511,15 +516,40 @@ actor PresenceEngine {
         }
     }
 
+    /// A new transcript or an exited agent process can change which processes
+    /// own sessions, so either one lifts the process-probe throttle.
+    private func sourcesChanged(_ change: PresenceChangeWatcher.Change) {
+        guard pollTask != nil else { return }
+        if change != .files {
+            lastProcessProbeAt = nil
+        }
+        guard changeScanTask == nil else { return }
+        let sinceLast = lastRefreshStartedAt.map { Date().timeIntervalSince($0) } ?? .greatestFiniteMagnitude
+        let delay = max(0, Self.minimumChangeScanSpacing - sinceLast)
+        changeScanTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+            guard !Task.isCancelled else { return }
+            await self?.runChangeScan()
+        }
+    }
+
+    private func runChangeScan() async {
+        changeScanTask = nil
+        await refreshOnce()
+    }
+
     private func stopPolling(clear: Bool) {
         pollTask?.cancel()
         pollTask = nil
+        changeWatcher?.stop()
+        changeWatcher = nil
+        changeScanTask?.cancel()
+        changeScanTask = nil
         refreshTask?.cancel()
         refreshTask = nil
         Task { await probeRunner.cancelAll() }
         refreshInFlight = false
         refreshQueued = false
-        resetStablePollBackoff()
         if clear {
             cachedProcessPresences = []
             cachedITermPresences = []
@@ -564,29 +594,15 @@ actor PresenceEngine {
     }
 
     private func pollIntervalSeconds() -> TimeInterval {
-        let baseInterval = CodexActiveSessionsModel.effectivePollIntervalSeconds(
+        CodexActiveSessionsModel.effectivePollIntervalSeconds(
             appIsActive: environment.appIsActive,
-            hasVisibleConsumer: environment.hasVisibleConsumer,
-            isCockpitVisible: environment.isCockpitVisible,
-            isPinnedCockpitVisible: environment.isPinnedCockpitVisible
-        )
-        return CodexActiveSessionsModel.effectiveStableBackoffPollInterval(
-            baseInterval: baseInterval,
-            consecutiveStableCycles: consecutiveStableCycles,
-            appIsActive: environment.appIsActive,
-            isCockpitVisible: environment.isCockpitVisible,
-            isPinnedCockpitVisible: environment.isPinnedCockpitVisible
+            hasVisibleConsumer: environment.hasVisibleConsumer
         )
     }
 
     private func armForegroundProbeRamp() {
         guard environment.hasVisibleConsumer else { return }
         resumeProbeBudgetIndex = 0
-        resetStablePollBackoff()
-    }
-
-    private func resetStablePollBackoff() {
-        consecutiveStableCycles = 0
     }
 
     private func nextITermProbeBudget() -> Int {
@@ -696,6 +712,7 @@ actor PresenceEngine {
         }
         let generation = beginRefreshGeneration()
         refreshInFlight = true
+        lastRefreshStartedAt = Date()
         defer {
             refreshInFlight = false
             if refreshQueued {
@@ -718,6 +735,9 @@ actor PresenceEngine {
         }).map(\.path)
         let antigravitySessionRoots = antigravitySessionsRoots().map(\.path)
         let opencodeSessionRoots = opencodeSessionsRoots().map(\.path)
+        changeWatcher?.watch(directories: rootPaths + codexSessionRoots
+            + Self.claudeRunwayRoots(from: claudeSessionScanRoots).map(\.path)
+            + antigravitySessionRoots + opencodeSessionRoots)
 
         let previousLogKeys = Set(latestSnapshot.byLogPath.keys)
         let previousSessionKeys = Set(latestSnapshot.bySessionID.keys)
@@ -810,7 +830,9 @@ actor PresenceEngine {
             cachedProcessPresences = latestProcessProbe
             lastProcessProbeAt = now
         } else {
-            cachedProcessPresences = cachedProcessPresences.filter { !$0.isStale(now: now, ttl: ttl) }
+            cachedProcessPresences = cachedProcessPresences.filter {
+                !$0.isStale(now: now, ttl: probeResult.processPresenceCacheTTL)
+            }
         }
 
         var sessionMap: [String: CodexActivePresence] = [:]
@@ -944,11 +966,6 @@ actor PresenceEngine {
 
         let nextSignatures = CodexActiveSessionsModel.stablePresenceSignatures(for: ui)
         let metadataChanged = nextSignatures != lastPublishedPresenceSignatures
-        let stateChanged = CodexActiveSessionsModel.shouldResetStablePollBackoff(
-            membershipChanged: membershipChanged,
-            liveStateChanged: liveStateChanged,
-            metadataChanged: metadataChanged
-        )
 
         // `didPublishPresences` mirrors the pre-extraction publish condition
         // exactly (membership OR metadata OR live-state change). `isRealMembershipChange`
@@ -982,13 +999,8 @@ actor PresenceEngine {
             }
         }
 
-        if stateChanged {
-            resetStablePollBackoff()
-        } else {
-            consecutiveStableCycles = min(consecutiveStableCycles + 1, 1_000_000)
-        }
-
         latestSnapshot = nextSnapshot
+        changeWatcher?.watch(pids: Set(ui.compactMap { $0.pid.flatMap(Int32.init(exactly:)) }))
 
         if didPublishPresences || didPublishBadge {
             // Membership (join/leave) and badge changes always emit immediately —
@@ -1030,6 +1042,7 @@ actor PresenceEngine {
     private struct RefreshDiscoveryResult {
         let loaded: [CodexActivePresence]
         let didProbeProcesses: Bool
+        let processPresenceCacheTTL: TimeInterval
         let didProbeITerm: Bool
         let registryHadPresences: Bool
         let itermPresences: [CodexActivePresence]
@@ -1094,11 +1107,8 @@ actor PresenceEngine {
             processProbeMinInterval: processProbeMinInterval,
             pollInterval: CodexActiveSessionsModel.effectivePollIntervalSeconds(
                 appIsActive: appIsActiveSnapshot,
-                hasVisibleConsumer: hasVisibleConsumerSnapshot,
-                isCockpitVisible: isCockpitVisibleSnapshot,
-                isPinnedCockpitVisible: isPinnedCockpitVisibleSnapshot
-            ),
-            hasVisibleConsumer: hasVisibleConsumerSnapshot
+                hasVisibleConsumer: hasVisibleConsumerSnapshot
+            )
         )
         let shouldProbeProcesses: Bool = {
             guard !deferExpensiveProbesSnapshot else { return false }
@@ -1106,8 +1116,8 @@ actor PresenceEngine {
             return now.timeIntervalSince(last) >= processProbeMinInterval
         }()
 
-        if shouldProbeProcesses {
-            let processPresences = await discoverProcessPresences(
+        var didProbeProcesses = false
+        if shouldProbeProcesses, let processPresences = await discoverProcessPresences(
                 generation: generation,
                 now: now,
                 codexSessionRoots: codexSessionRoots,
@@ -1115,13 +1125,18 @@ actor PresenceEngine {
                 antigravitySessionRoots: antigravitySessionRoots,
                 opencodeSessionRoots: opencodeSessionRoots,
                 timeout: Self.processProbeTimeout
-            )
+        ) {
             guard isCurrentRefreshGeneration(generation) else {
                 markStaleRefreshDrop()
                 return nil
             }
+            didProbeProcesses = true
             out.append(contentsOf: processPresences)
         } else {
+            guard isCurrentRefreshGeneration(generation) else {
+                markStaleRefreshDrop()
+                return nil
+            }
             out.append(contentsOf: CodexActiveSessionsModel.filterSupportedPresences(
                 cachedProcessPresences.filter { !$0.isStale(now: now, ttl: processPresenceCacheTTL) }
             ))
@@ -1176,7 +1191,8 @@ actor PresenceEngine {
 
         return RefreshDiscoveryResult(
             loaded: out,
-            didProbeProcesses: shouldProbeProcesses,
+            didProbeProcesses: didProbeProcesses,
+            processPresenceCacheTTL: processPresenceCacheTTL,
             didProbeITerm: shouldProbeITermSnapshot,
             registryHadPresences: registryHasPresences,
             itermPresences: itermPresences,
@@ -1229,7 +1245,7 @@ actor PresenceEngine {
                                           claudeSessionRoots: [String],
                                           antigravitySessionRoots: [String],
                                           opencodeSessionRoots: [String],
-                                          timeout: TimeInterval) async -> [CodexActivePresence] {
+                                          timeout: TimeInterval) async -> [CodexActivePresence]? {
         let user = NSUserName()
         let psData = await runManagedCommand(
             kind: .processDiscovery,
@@ -1242,8 +1258,11 @@ actor PresenceEngine {
             markStaleRefreshDrop()
             return []
         }
+        // A timed-out or failed `ps` says nothing about which agents exit;
+        // the caller keeps its cached rows and probes again next refresh.
+        guard let psData else { return nil }
 
-        let commandInfos = psData.map { CodexActiveSessionsModel.parsePSCommandListOutput(String(decoding: $0, as: UTF8.self)) } ?? []
+        let commandInfos = CodexActiveSessionsModel.parsePSCommandListOutput(String(decoding: psData, as: UTF8.self))
         let codexDesktopPIDs = CodexActiveSessionsModel.codexDesktopPIDs(from: commandInfos)
         let codexHeadlessPIDs = Set(
             CodexActiveSessionsModel.headlessAgentPIDs(from: commandInfos, needles: ["codex"])
@@ -1371,7 +1390,12 @@ actor PresenceEngine {
         var out = CodexActiveSessionsModel.codexDesktopPresences(
             from: codexInfos, eligiblePIDs: codexDesktopPIDs, now: now
         )
-        var assignedLogPaths: Set<String> = []
+        let claudeRoot = claudeSessionRoots.first ?? (NSHomeDirectory() + "/.claude")
+        var claudeOwned: [Int: (path: String, sessionID: String)] = [:]
+        for info in (pidInfoBySource[.claude] ?? [:]).values where info.sessionLogPath == nil {
+            claudeOwned[info.pid] = ClaudeSessionOwnership.transcript(forPID: info.pid, claudeRoot: claudeRoot)
+        }
+        var assignedLogPaths = Set(claudeOwned.values.map(\.path))
         for (source, infos) in pidInfoBySource {
             for var info in infos.values {
                 if source == .codex, codexDesktopPIDs.contains(info.pid) { continue }
@@ -1391,9 +1415,11 @@ actor PresenceEngine {
                 presence.sessionId = info.sessionID
                 presence.sessionLogPath = info.sessionLogPath
                 presence.workspaceRoot = info.cwd
-                if presence.sessionLogPath == nil, source == .claude, let cwd = info.cwd {
-                    let root = claudeSessionRoots.first ?? (NSHomeDirectory() + "/.claude")
-                    let candidates = CodexActiveSessionsModel.claudeSessionLogCandidates(cwd: cwd, claudeRoot: root, recencyCutoff: now.addingTimeInterval(-60))
+                if presence.sessionLogPath == nil, source == .claude, let owned = claudeOwned[info.pid] {
+                    presence.sessionLogPath = owned.path
+                    presence.sessionId = owned.sessionID
+                } else if presence.sessionLogPath == nil, source == .claude, let cwd = info.cwd {
+                    let candidates = CodexActiveSessionsModel.claudeSessionLogCandidates(cwd: cwd, claudeRoot: claudeRoot, recencyCutoff: now.addingTimeInterval(-60))
                     if let match = candidates.first(where: { !assignedLogPaths.contains($0.path) }) {
                         presence.sessionLogPath = match.path
                         presence.sessionId = match.sessionID

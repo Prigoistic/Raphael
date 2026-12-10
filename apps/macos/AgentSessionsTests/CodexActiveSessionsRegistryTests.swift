@@ -788,88 +788,22 @@ final class CodexActiveSessionsRegistryTests: XCTestCase {
         XCTAssertEqual(enriched[0].terminal?.tabTitle, "Guid Title")
     }
 
-    func testEffectivePollIntervalSeconds_usesCockpitVisibilityInBackground() {
+    func testEffectivePollIntervalSeconds_shortCadenceOnlyForFrontmostVisibleView() {
         XCTAssertEqual(
-            CodexActiveSessionsModel.effectivePollIntervalSeconds(
-                appIsActive: false,
-                hasVisibleConsumer: true,
-                isCockpitVisible: true,
-                isPinnedCockpitVisible: true
-            ),
-            CodexActiveSessionsModel.pinnedBackgroundPollInterval
+            CodexActiveSessionsModel.effectivePollIntervalSeconds(appIsActive: true, hasVisibleConsumer: true),
+            CodexActiveSessionsModel.defaultPollInterval
         )
-
         XCTAssertEqual(
-            CodexActiveSessionsModel.effectivePollIntervalSeconds(
-                appIsActive: false,
-                hasVisibleConsumer: true,
-                isCockpitVisible: true,
-                isPinnedCockpitVisible: false
-            ),
-            CodexActiveSessionsModel.pinnedBackgroundPollInterval
+            CodexActiveSessionsModel.effectivePollIntervalSeconds(appIsActive: false, hasVisibleConsumer: true),
+            CodexActiveSessionsModel.safetySweepInterval
         )
-
         XCTAssertEqual(
-            CodexActiveSessionsModel.effectivePollIntervalSeconds(
-                appIsActive: false,
-                hasVisibleConsumer: true,
-                isCockpitVisible: false,
-                isPinnedCockpitVisible: false
-            ),
-            CodexActiveSessionsModel.backgroundPollInterval
+            CodexActiveSessionsModel.effectivePollIntervalSeconds(appIsActive: true, hasVisibleConsumer: false),
+            CodexActiveSessionsModel.safetySweepInterval
         )
-    }
-
-    func testEffectiveStableBackoffPollInterval_appliesAfterStableThreshold() {
-        let interval = CodexActiveSessionsModel.effectiveStableBackoffPollInterval(
-            baseInterval: CodexActiveSessionsModel.pinnedBackgroundPollInterval,
-            consecutiveStableCycles: 3,
-            appIsActive: false,
-            isCockpitVisible: true,
-            isPinnedCockpitVisible: true
-        )
-        XCTAssertEqual(interval, CodexActiveSessionsModel.stablePinnedBackgroundPollInterval)
-    }
-
-    func testEffectiveStableBackoffPollInterval_doesNotApplyBeforeThreshold() {
-        let interval = CodexActiveSessionsModel.effectiveStableBackoffPollInterval(
-            baseInterval: CodexActiveSessionsModel.pinnedBackgroundPollInterval,
-            consecutiveStableCycles: 2,
-            appIsActive: false,
-            isCockpitVisible: true,
-            isPinnedCockpitVisible: true
-        )
-        XCTAssertEqual(interval, CodexActiveSessionsModel.pinnedBackgroundPollInterval)
-    }
-
-    func testEffectiveStableBackoffPollInterval_doesNotApplyWhenActive() {
-        let interval = CodexActiveSessionsModel.effectiveStableBackoffPollInterval(
-            baseInterval: CodexActiveSessionsModel.defaultPollInterval,
-            consecutiveStableCycles: 20,
-            appIsActive: true,
-            isCockpitVisible: true,
-            isPinnedCockpitVisible: true
-        )
-        XCTAssertEqual(interval, CodexActiveSessionsModel.defaultPollInterval)
-    }
-
-    func testShouldResetStablePollBackoff_falseWhenNoMembershipLiveOrMetadataChange() {
-        XCTAssertFalse(
-            CodexActiveSessionsModel.shouldResetStablePollBackoff(
-                membershipChanged: false,
-                liveStateChanged: false,
-                metadataChanged: false
-            )
-        )
-    }
-
-    func testShouldResetStablePollBackoff_trueWhenMetadataChanges() {
-        XCTAssertTrue(
-            CodexActiveSessionsModel.shouldResetStablePollBackoff(
-                membershipChanged: false,
-                liveStateChanged: false,
-                metadataChanged: true
-            )
+        XCTAssertEqual(
+            CodexActiveSessionsModel.effectivePollIntervalSeconds(appIsActive: false, hasVisibleConsumer: false),
+            CodexActiveSessionsModel.safetySweepInterval
         )
     }
 
@@ -965,23 +899,20 @@ final class CodexActiveSessionsRegistryTests: XCTestCase {
         )
         let pollInterval = CodexActiveSessionsModel.effectivePollIntervalSeconds(
             appIsActive: false,
-            hasVisibleConsumer: true,
-            isCockpitVisible: true,
-            isPinnedCockpitVisible: true
+            hasVisibleConsumer: true
         )
 
         let ttl = CodexActiveSessionsModel.effectiveCachedProcessPresenceTTL(
             baseTTL: CodexActiveSessionsModel.defaultStaleTTL,
             processProbeMinInterval: processProbeMinInterval,
-            pollInterval: pollInterval,
-            hasVisibleConsumer: true
+            pollInterval: pollInterval
         )
 
         XCTAssertEqual(ttl, processProbeMinInterval * 2 + pollInterval)
         XCTAssertGreaterThanOrEqual(ttl, processProbeMinInterval + pollInterval)
     }
 
-    func testEffectiveCachedProcessPresenceTTL_keepsForegroundTTLWhenBaseAlreadyCoversGap() {
+    func testEffectiveCachedProcessPresenceTTL_bridgesProbeGapInForeground() {
         let processProbeMinInterval = CodexActiveSessionsModel.processProbeMinIntervalSeconds(
             registryHasPresences: false,
             hasVisibleConsumer: true,
@@ -991,31 +922,40 @@ final class CodexActiveSessionsRegistryTests: XCTestCase {
         )
         let pollInterval = CodexActiveSessionsModel.effectivePollIntervalSeconds(
             appIsActive: true,
-            hasVisibleConsumer: true,
-            isCockpitVisible: true,
-            isPinnedCockpitVisible: true
+            hasVisibleConsumer: true
         )
 
         let ttl = CodexActiveSessionsModel.effectiveCachedProcessPresenceTTL(
             baseTTL: CodexActiveSessionsModel.defaultStaleTTL,
             processProbeMinInterval: processProbeMinInterval,
-            pollInterval: pollInterval,
-            hasVisibleConsumer: true
+            pollInterval: pollInterval
         )
 
-        // Foreground probe interval (6s) < base TTL (10s), so 2x multiplier is not applied.
-        XCTAssertEqual(ttl, CodexActiveSessionsModel.defaultStaleTTL)
+        XCTAssertEqual(ttl, max(CodexActiveSessionsModel.defaultStaleTTL, processProbeMinInterval + pollInterval))
     }
 
-    func testEffectiveCachedProcessPresenceTTL_usesBaseWhenNoVisibleConsumer() {
-        let ttl = CodexActiveSessionsModel.effectiveCachedProcessPresenceTTL(
-            baseTTL: CodexActiveSessionsModel.defaultStaleTTL,
-            processProbeMinInterval: CodexActiveSessionsModel.pinnedBackgroundProcessProbeMinInterval,
-            pollInterval: CodexActiveSessionsModel.pinnedBackgroundPollInterval,
+    /// The live-sessions feed is published with no visible consumer, so
+    /// process-backed rows must survive until the next background probe.
+    func testEffectiveCachedProcessPresenceTTL_bridgesWithoutVisibleConsumer() {
+        let processProbeMinInterval = CodexActiveSessionsModel.processProbeMinIntervalSeconds(
+            registryHasPresences: false,
+            hasVisibleConsumer: false,
+            appIsActive: false,
+            isCockpitVisible: false,
+            isPinnedCockpitVisible: false
+        )
+        let pollInterval = CodexActiveSessionsModel.effectivePollIntervalSeconds(
+            appIsActive: false,
             hasVisibleConsumer: false
         )
 
-        XCTAssertEqual(ttl, CodexActiveSessionsModel.defaultStaleTTL)
+        let ttl = CodexActiveSessionsModel.effectiveCachedProcessPresenceTTL(
+            baseTTL: CodexActiveSessionsModel.defaultStaleTTL,
+            processProbeMinInterval: processProbeMinInterval,
+            pollInterval: pollInterval
+        )
+
+        XCTAssertGreaterThanOrEqual(ttl, processProbeMinInterval + pollInterval)
     }
 
     func testResolveLiveState_preservesPreviousStateWhenITermProbeWasDeferred() {

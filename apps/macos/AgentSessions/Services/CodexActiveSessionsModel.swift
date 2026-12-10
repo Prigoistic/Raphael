@@ -138,11 +138,9 @@ final class CodexActiveSessionsModel {
     nonisolated static let defaultPollInterval: TimeInterval = 2
     nonisolated static let defaultStaleTTL: TimeInterval = 10
     nonisolated static let backgroundPollInterval: TimeInterval = 15
-    nonisolated static let pinnedBackgroundPollInterval: TimeInterval = 3
-    nonisolated static let stablePinnedBackgroundPollInterval: TimeInterval = 5
+    nonisolated static let safetySweepInterval: TimeInterval = 30
     nonisolated static let pinnedBackgroundITermProbeMinInterval: TimeInterval = 9
     nonisolated static let pinnedBackgroundProcessProbeMinInterval: TimeInterval = 12
-    nonisolated private static let stableBackoffActivationCycles: Int = 3
     nonisolated private static let codexInconclusiveTailActiveGraceWindow: TimeInterval = 6
     nonisolated private static let processProbeTimeout: TimeInterval = 0.75
     nonisolated static let subagentRecentWriteWindow: TimeInterval = 45
@@ -219,6 +217,8 @@ final class CodexActiveSessionsModel {
     private let engine = PresenceEngine()
     @ObservationIgnored
     private var latestSnapshot: PresenceSnapshot = .empty
+    @ObservationIgnored
+    private let liveSessionsPublisher = LiveSessionsPublisher()
     // `nonisolated(unsafe)`: under `@Observable`, the compiler infers `deinit`
     // as `nonisolated` (the Observation macro's generated registrar teardown
     // runs there), so `deinit` can no longer touch `@MainActor`-isolated
@@ -435,6 +435,7 @@ final class CodexActiveSessionsModel {
         lastRefreshAt = Date()
         if emission.snapshot.membershipVersion != previous.membershipVersion {
             presences = emission.snapshot.presences
+            liveSessionsPublisher.publish(emission.snapshot)
             activeMembershipVersion = emission.snapshot.membershipVersion
             presenceUpdates.send(presences)
             membershipTicks.send(activeMembershipVersion)
@@ -555,9 +556,9 @@ final class CodexActiveSessionsModel {
     /// visibility set) state and pushes it to the engine. This is the single
     /// seam through which every `@AppStorage` `didSet` and visibility/active
     /// setter now flows — replacing what used to be direct instance-state
-    /// mutation + `resetStablePollBackoff()`/`armForegroundProbeRamp()`/
+    /// mutation + `armForegroundProbeRamp()`/
     /// `refreshSoon()` calls made straight from those setters. The engine
-    /// performs the equivalent backoff-reset/ramp/refreshSoon side effects
+    /// performs the equivalent ramp/refreshSoon side effects
     /// internally in `updateEnvironment(_:refreshSoon:)`.
     private func pushEnvironment(refreshSoon: Bool) {
         guard !AppRuntime.isRunningTests else { return }
@@ -1481,17 +1482,11 @@ final class CodexActiveSessionsModel {
         return nil
     }
 
+    /// Spacing of scheduled scans. Between them, file and process-exit events
+    /// trigger scans; only a frontmost live view keeps a short cadence.
     nonisolated static func effectivePollIntervalSeconds(appIsActive: Bool,
-                                                         hasVisibleConsumer: Bool,
-                                                         isCockpitVisible: Bool,
-                                                         isPinnedCockpitVisible: Bool) -> TimeInterval {
-        guard appIsActive else {
-            if isPinnedCockpitVisible || isCockpitVisible {
-                return Self.pinnedBackgroundPollInterval
-            }
-            return Self.backgroundPollInterval
-        }
-        return hasVisibleConsumer ? Self.defaultPollInterval : Self.backgroundPollInterval
+                                                         hasVisibleConsumer: Bool) -> TimeInterval {
+        appIsActive && hasVisibleConsumer ? Self.defaultPollInterval : Self.safetySweepInterval
     }
 
     nonisolated static func shouldProbeITermSessions(appIsActive: Bool,
@@ -1500,25 +1495,6 @@ final class CodexActiveSessionsModel {
                                                      isPinnedCockpitVisible: Bool) -> Bool {
         guard hasVisibleConsumer else { return false }
         return appIsActive || isPinnedCockpitVisible || isCockpitVisible
-    }
-
-    nonisolated static func effectiveStableBackoffPollInterval(baseInterval: TimeInterval,
-                                                               consecutiveStableCycles: Int,
-                                                               appIsActive: Bool,
-                                                               isCockpitVisible: Bool,
-                                                               isPinnedCockpitVisible: Bool) -> TimeInterval {
-        guard !appIsActive, (isPinnedCockpitVisible || isCockpitVisible) else { return baseInterval }
-        guard consecutiveStableCycles >= Self.stableBackoffActivationCycles else { return baseInterval }
-        return max(
-            Self.stablePinnedBackgroundPollInterval,
-            baseInterval
-        )
-    }
-
-    nonisolated static func shouldResetStablePollBackoff(membershipChanged: Bool,
-                                                         liveStateChanged: Bool,
-                                                         metadataChanged: Bool) -> Bool {
-        membershipChanged || liveStateChanged || metadataChanged
     }
 
     nonisolated static func nextITermProbeBudget(resumeIndex: Int?) -> (budget: Int, nextResumeIndex: Int?) {
@@ -1602,7 +1578,7 @@ final class CodexActiveSessionsModel {
     /// Supplementary suppression: when presences transition from non-empty to empty
     /// while the cockpit is visible, suppress for a few cycles to ride out transient
     /// probe failures (lsof timing, AppleScript timeout, registry I/O race).
-    /// Unlike `resetStablePollBackoff()`, the cycle counter is intentionally NOT
+    /// Unlike the probe ramp, the cycle counter is intentionally NOT
     /// reset during visibility or activation transitions — those are exactly the
     /// moments where transient empty results are most likely.
     nonisolated static func shouldSuppressEmptyTransition(
@@ -1637,13 +1613,11 @@ final class CodexActiveSessionsModel {
 
     nonisolated static func effectiveCachedProcessPresenceTTL(baseTTL: TimeInterval,
                                                               processProbeMinInterval: TimeInterval,
-                                                              pollInterval: TimeInterval,
-                                                              hasVisibleConsumer: Bool) -> TimeInterval {
+                                                              pollInterval: TimeInterval) -> TimeInterval {
         let normalizedBaseTTL = max(0, baseTTL)
-        guard hasVisibleConsumer else { return normalizedBaseTTL }
-
         // Keep cached process presences alive through deferred-probe windows so
-        // pinned/background UI does not oscillate between partial and full rows.
+        // views and the live-sessions feed do not oscillate between partial and
+        // full rows. A known process that exits forces a new probe instead.
         // When the probe interval exceeds the base TTL (deferred-probe modes like
         // pinned/background), use 2x the probe interval to survive a missed or
         // delayed cycle. In foreground mode (short probe intervals), the base TTL
@@ -3368,92 +3342,11 @@ final class CodexActiveSessionsModel {
     }
 
     nonisolated static func commandContainsNeedle(_ command: String, needles: [String]) -> Bool {
-        let normalizedNeedles = Set(
-            needles
-                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
-                .filter { !$0.isEmpty }
-        )
-        guard !normalizedNeedles.isEmpty else { return false }
-
-        let tokens = splitCommandTokens(command)
-        guard !tokens.isEmpty else { return false }
-
-        for candidate in executableNeedleCandidates(from: tokens, depth: 0) {
-            if normalizedNeedles.contains(candidate) { return true }
-        }
-        return false
+        AgentCommandLine.containsNeedle(command, needles: needles)
     }
 
-    nonisolated private static func executableNeedleCandidates(from tokens: [String], depth: Int) -> [String] {
-        executableTokenPaths(from: tokens, depth: depth).map(commandBasename)
-    }
-
-    /// The unshortened executable tokens a command resolves to, in the same order
-    /// `executableNeedleCandidates` yields their basenames. Callers that need to
-    /// judge *where* the executable lives (rather than what it is called) use this.
-    nonisolated private static func executableTokenPaths(from tokens: [String], depth: Int) -> [String] {
-        guard !tokens.isEmpty, depth < 2 else { return [] }
-        var index = 0
-
-        while index < tokens.count, isEnvironmentAssignmentToken(tokens[index]) {
-            index += 1
-        }
-
-        if index < tokens.count, commandBasename(tokens[index]) == "env" {
-            index += 1
-            while index < tokens.count {
-                let token = tokens[index]
-                if token.hasPrefix("-") {
-                    index += 1
-                    continue
-                }
-                if isEnvironmentAssignmentToken(token) {
-                    index += 1
-                    continue
-                }
-                break
-            }
-        }
-
-        guard index < tokens.count else { return [] }
-        let executableToken = tokens[index]
-        let executable = commandBasename(executableToken)
-        guard !executable.isEmpty else { return [] }
-
-        var out: [String] = [executableToken]
-        out.reserveCapacity(3)
-
-        if shellExecutables.contains(executable),
-           let commandString = shellCommandString(from: tokens, startAt: index + 1) {
-            let nested = splitCommandTokens(commandString)
-            out.append(contentsOf: executableTokenPaths(from: nested, depth: depth + 1))
-            return out
-        }
-
-        if wrapperExecutables.contains(executable),
-           let wrapped = firstWrappedExecutableToken(from: tokens, startAt: index + 1, wrapperExecutable: executable) {
-            out.append(wrapped)
-        }
-        return out
-    }
-
-    /// True when the command's resolved executable lives inside a macOS `.app` bundle.
-    ///
-    /// Agent CLIs are matched by scanning `ps` command lines for a needle, but a GUI
-    /// app can basename to the same needle: `/Applications/Claude.app/Contents/MacOS/Claude`
-    /// and each `Claude Helper` renderer both reduce to "claude". A controlling terminal
-    /// used to be the thing separating them, which also (wrongly) excluded headless CLI
-    /// runs. Bundle location separates them without depending on a tty.
     nonisolated static func isAppBundleExecutable(_ command: String) -> Bool {
-        let paths = executableTokenPaths(from: splitCommandTokens(command), depth: 0)
-        guard !paths.isEmpty else { return false }
-        return paths.contains(where: isPathInsideAppBundle)
-    }
-
-    nonisolated private static func isPathInsideAppBundle(_ token: String) -> Bool {
-        let stripped = token.trimmingCharacters(in: CharacterSet(charactersIn: "\"'"))
-        guard !stripped.isEmpty else { return false }
-        return stripped.lowercased().contains(".app/contents/")
+        AgentCommandLine.isAppBundleExecutable(command)
     }
 
     /// PIDs matching an agent needle that have *no* controlling terminal.
@@ -3466,6 +3359,7 @@ final class CodexActiveSessionsModel {
             .filter { $0.tty == nil }
             .filter { commandContainsNeedle($0.command, needles: needles) }
             .filter { !isAppBundleExecutable($0.command) }
+            .filter { !AgentCommandLine.isClaudeInfrastructure($0.command) }
             .map(\.pid)
         return Array(Set(pids)).sorted()
     }
@@ -3482,7 +3376,7 @@ final class CodexActiveSessionsModel {
             guard !executable.contains(" /"), !executable.contains(" -") else { return nil }
             let remainder = command[end.upperBound...].trimmingCharacters(in: CharacterSet(charactersIn: "\"'"))
             guard remainder.first?.isWhitespace == true else { return nil }
-            let arguments = splitCommandTokens(remainder)
+            let arguments = AgentCommandLine.splitTokens(remainder)
             guard arguments.contains("app-server") else { return nil }
             return info.pid
         })
@@ -3513,150 +3407,5 @@ final class CodexActiveSessionsModel {
             }
         }
         return result
-    }
-
-    nonisolated private static func splitCommandTokens(_ command: String) -> [String] {
-        var out: [String] = []
-        out.reserveCapacity(8)
-        var current = ""
-        current.reserveCapacity(command.count)
-        var quote: Character?
-        var escaping = false
-
-        for ch in command {
-            if escaping {
-                current.append(ch)
-                escaping = false
-                continue
-            }
-
-            if ch == "\\" && quote != "'" {
-                escaping = true
-                continue
-            }
-
-            if let currentQuote = quote {
-                if ch == currentQuote {
-                    quote = nil
-                } else {
-                    current.append(ch)
-                }
-                continue
-            }
-
-            if ch == "\"" || ch == "'" {
-                quote = ch
-                continue
-            }
-
-            if ch == " " || ch == "\t" {
-                self.appendToken(current, into: &out)
-                current.removeAll(keepingCapacity: true)
-                continue
-            }
-            current.append(ch)
-        }
-
-        if escaping { current.append("\\") }
-        self.appendToken(current, into: &out)
-        return out
-    }
-
-    nonisolated private static func appendToken(_ token: String, into out: inout [String]) {
-        let trimmed = token.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        out.append(trimmed)
-    }
-
-    nonisolated private static func commandBasename(_ token: String) -> String {
-        let stripped = token.trimmingCharacters(in: CharacterSet(charactersIn: "\"'"))
-        guard !stripped.isEmpty else { return "" }
-        return URL(fileURLWithPath: stripped).lastPathComponent.lowercased()
-    }
-
-    nonisolated private static func isEnvironmentAssignmentToken(_ token: String) -> Bool {
-        guard let eq = token.firstIndex(of: "="), eq != token.startIndex else { return false }
-        let key = token[..<eq]
-        guard !key.isEmpty else { return false }
-        guard key.first == "_" || (key.first?.isLetter ?? false) else { return false }
-        return key.dropFirst().allSatisfy { $0 == "_" || $0.isLetter || $0.isNumber }
-    }
-
-    nonisolated private static func firstWrappedExecutableToken(from tokens: [String],
-                                                                startAt start: Int,
-                                                                wrapperExecutable: String) -> String? {
-        guard start < tokens.count else { return nil }
-        var idx = start
-        var canSkipWrapperSubcommand = true
-        let skipSubcommands = wrapperSubcommandSkips[wrapperExecutable] ?? []
-        while idx < tokens.count {
-            let token = tokens[idx]
-            if token.hasPrefix("-") {
-                idx += 1
-                continue
-            }
-            if isEnvironmentAssignmentToken(token) {
-                idx += 1
-                continue
-            }
-            if canSkipWrapperSubcommand, skipSubcommands.contains(commandBasename(token)) {
-                canSkipWrapperSubcommand = false
-                idx += 1
-                continue
-            }
-            canSkipWrapperSubcommand = false
-            return token
-        }
-        return nil
-    }
-
-    nonisolated private static func shellCommandString(from tokens: [String], startAt start: Int) -> String? {
-        guard start < tokens.count else { return nil }
-        var idx = start
-        while idx < tokens.count {
-            let token = tokens[idx]
-            if token == "-c" || token == "-lc" || token == "-ic" || token == "-lxc" || token == "-xc" {
-                let next = idx + 1
-                return next < tokens.count ? tokens[next] : nil
-            }
-            idx += 1
-        }
-        return nil
-    }
-
-    nonisolated private static let shellExecutables: Set<String> = [
-        "bash", "sh", "zsh", "fish", "ksh", "dash", "tcsh"
-    ]
-
-    nonisolated private static let wrapperExecutables: Set<String> = [
-        "node", "bun", "deno", "python", "python3", "ruby", "perl", "npx", "pnpm", "npm", "yarn", "yarnpkg", "uv", "uvx", "tsx"
-    ]
-
-    nonisolated private static let wrapperSubcommandSkips: [String: Set<String>] = [
-        "pnpm": ["dlx", "exec"],
-        "npm": ["exec", "x"],
-        "yarn": ["dlx", "exec"],
-        "yarnpkg": ["dlx", "exec"]
-    ]
-}
-
-private enum LenientISO8601 {
-    private static let lock = NSLock()
-    private static let plain: ISO8601DateFormatter = {
-        let f = ISO8601DateFormatter()
-        f.formatOptions = [.withInternetDateTime]
-        return f
-    }()
-    private static let fractional: ISO8601DateFormatter = {
-        let f = ISO8601DateFormatter()
-        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return f
-    }()
-
-    static func parse(_ s: String) -> Date? {
-        lock.lock()
-        defer { lock.unlock() }
-        if let d = fractional.date(from: s) { return d }
-        return plain.date(from: s)
     }
 }

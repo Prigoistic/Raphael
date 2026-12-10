@@ -1,0 +1,551 @@
+# expected	command
+# expected: codex, claude|claude-code, opencode, agy|antigravity needle matches, then app-bundle executable (1/0).
+# Recorded with the URL-based matcher on sanitized `ps axww -o command=` shapes plus hand-written edge cases.
+01000	claude
+01000	CLAUDE_CODE_ENTRYPOINT=cli claude --resume
+10000	env -i FOO=1 /usr/local/bin/codex exec
+01000	/usr/bin/env node /opt/homebrew/bin/claude
+01000	/bin/zsh -lc "claude -p arg"
+00000	bash -c 'exec codex --full-auto'
+00000	sh -c "cd /tmp && claude"
+01000	npx -y @anthropic-ai/claude-code
+00100	pnpm dlx opencode
+01000	npm exec -- claude-code
+00010	yarn exec agy
+00010	uvx antigravity
+00000	node /Users/user/.npm-global/lib/node_modules/@openai/codex/bin/codex.js
+01001	/Applications/Claude.app/Contents/MacOS/Claude
+01001	/Applications/Claude.app/Contents/Frameworks/Claude Helper (Renderer).app/Contents/MacOS/Claude Helper (Renderer) --type=renderer
+10001	"/Applications/My Codex.app/Contents/Resources/codex" app-server
+01000	cl\aude --print
+01000	'claude' -p
+00100	"/opt/tools/opencode"
+10000	/usr/local/bin/codex/
+01000	./claude
+01000	../bin/claude
+01000	/opt/x/../claude
+00000	/opt/claude/..
+01000	claude/.
+00000	/..
+00000	//
+00000	/
+10000	python3 -m codex
+00000	deno run claude
+01000	perl claude
+00000	tsx ./src/opencode.ts
+00000	/bin/bash -c "bash -c 'bash -c claude'"
+10000	zsh -c "env FOO=1 codex"
+00010	AGY_HOME=/tmp agy
+01000	"cla"ude
+01000	CLAUDE
+01000	/opt/Claude-Code
+01000	claude-code --version
+00000	yarnpkg dlx exec claude
+00000	uv run opencode
+00000	bun x codex
+00100	node --inspect=9229 /usr/local/lib/node_modules/opencode/bin/opencode
+00010	env -- antigravity
+01000	/usr/bin/env -S claude
+00000	codex\ beta
+00000	'/usr/local/bin/my claude'
+00000	notclaude
+00000	claudex
+00000	/opt/codexer/bin/tool
+00000	/sbin/launchd
+00000	/usr/libexec/logd
+00000	/usr/libexec/UserEventAgent arg
+00000	/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+00000	/System/Library/PrivateFrameworks/MediaRemote.framework/Support/mediaremoted
+00000	/usr/sbin/systemstats --daemon
+00000	/usr/libexec/configd
+00000	/System/Library/CoreServices/powerd.bundle/powerd
+00000	/usr/libexec/IOMFB_bics_daemon
+00000	/usr/libexec/remoted
+00000	/System/Library/PrivateFrameworks/CoreSpeech.framework/corespeechd_system
+00000	/usr/libexec/watchdogd
+00000	/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mds
+00000	/usr/libexec/kernelmanagerd
+00000	/usr/libexec/diskarbitrationd
+00000	/usr/sbin/syslogd
+00000	/usr/libexec/thermalmonitord
+00000	/System/Library/PrivateFrameworks/CoreDuetContext.framework/Resources/contextstored
+00000	/usr/libexec/xprotectd
+00000	/usr/libexec/opendirectoryd
+00000	/System/Library/PrivateFrameworks/ApplePushService.framework/apsd
+00000	/System/Library/CoreServices/launchservicesd
+00000	/usr/libexec/timed
+00000	/System/Library/PrivateFrameworks/MobileDevice.framework/Versions/A/Resources/usbmuxd -launchd
+00000	/usr/sbin/securityd -i
+00000	/usr/libexec/locationd
+00000	autofsd
+00000	/usr/libexec/dasd
+00000	/usr/sbin/distnoted arg
+00000	/System/Library/CoreServices/logind
+00000	/System/Library/PrivateFrameworks/GenerationalStorage.framework/Versions/A/Support/revisiond
+00000	/usr/sbin/KernelEventAgent
+00000	/usr/sbin/notifyd
+00000	/usr/libexec/corebrightnessd --launchd
+00000	/System/Library/Frameworks/CoreMediaIO.framework/Versions/A/Resources/com.apple.cmio.registerassistantservice
+00000	/System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer -daemon
+00000	/usr/sbin/cfprefsd arg
+00000	/usr/libexec/runningboardd
+00000	/System/Library/PrivateFrameworks/CoreAnalytics.framework/Support/analyticsd
+00001	/System/Library/CoreServices/loginwindow.app/Contents/MacOS/loginwindow arg
+00000	/System/Library/CoreServices/coreservicesd
+00000	/usr/libexec/lsd arg
+00000	/usr/libexec/clocksyncd
+00000	/usr/libexec/airportd
+00000	/usr/libexec/symptomsd
+00000	/System/Library/Frameworks/Security.framework/Versions/A/XPCServices/authd.xpc/Contents/MacOS/authd
+00000	/usr/libexec/syspolicyd
+00000	/usr/libexec/eligibilityd
+00000	/usr/sbin/mDNSResponder
+00000	/usr/libexec/ApplicationFirewall/socketfilterfw
+00000	/System/Library/PrivateFrameworks/BackgroundTaskManagement.framework/Resources/backgroundtaskmanagementd -daemon
+00000	/System/Library/CoreServices/Software Update.app/Contents/Resources/suhelperd
+00000	/usr/sbin/mDNSResponderHelper
+00000	/System/Library/DriverExtensions/com.apple.DriverKit-AppleBCMWLAN.dext/com.apple.DriverKit-AppleBCMWLAN arg arg arg
+00000	/System/Library/DriverExtensions/com.apple.DriverKit-IOUserDockChannelSerial.dext/com.apple.DriverKit-IOUserDockChannelSerial arg arg arg
+00000	/System/Library/DriverExtensions/com.apple.AppleUserHIDDrivers.dext/com.apple.AppleUserHIDDrivers arg arg arg
+00000	/usr/libexec/com.apple.cmio.videodriverkithostextension.systemextension/Contents/MacOS/com.apple.cmio.videodriverkithostextension
+00000	/usr/libexec/cameracaptured
+00000	/System/Library/Frameworks/CoreMediaIO.framework/Versions/A/Resources/UVCAssistant.systemextension/Contents/MacOS/UVCAssistant
+00000	/usr/sbin/coreaudiod
+00000	Core arg arg arg
+00000	/usr/libexec/audiomxd
+00000	/usr/libexec/searchpartyd
+00000	/usr/sbin/systemstats --logger-helper /private/var/db/systemstats
+00000	/Library/PrivilegedHelperTools/com.docker.vmnetd
+00000	/System/Library/CoreServices/appleeventsd --server
+00000	/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mds_stores
+00000	/System/Library/CoreServices/SubmitDiagInfo arg
+00000	/System/Library/Frameworks/LocalAuthentication.framework/Support/coreauthd
+00000	/usr/sbin/universalaccessd arg -s
+00000	/usr/libexec/pboard
+00000	/usr/libexec/lsd
+00000	/usr/libexec/nsurlsessiond
+00000	/usr/libexec/rapportd
+00000	/usr/sbin/usernoted
+00000	/System/Library/PrivateFrameworks/UserNotificationsCore.framework/Support/usernotificationsd
+00001	/System/Library/PrivateFrameworks/IDS.framework/identityservicesd.app/Contents/MacOS/identityservicesd
+00000	/System/Library/PrivateFrameworks/SystemMigrationNetwork.framework/Resources/migrationhelper
+00000	/System/Library/PrivateFrameworks/SiriInference.framework/Versions/A/siriinferenced
+00000	/System/Library/PrivateFrameworks/AuthKit.framework/Versions/A/Support/akd
+00001	/System/Library/PrivateFrameworks/IMCore.framework/imagent.app/Contents/MacOS/imagent
+00000	/usr/libexec/ContinuityCaptureAgent arg
+00000	/usr/libexec/sharingd
+00000	/usr/libexec/nearbyd
+00000	/System/Library/PrivateFrameworks/CommunicationsFilter.framework/CMFSyncAgent
+00000	/usr/sbin/filecoordinationd
+00000	/System/Library/CoreServices/sharedfilelistd
+00000	/System/Library/Frameworks/CryptoTokenKit.framework/ctkd -st
+00001	/System/Library/CoreServices/WiFiAgent.app/Contents/MacOS/WiFiAgent
+00000	/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/corespotlightd
+00001	/System/Library/CoreServices/WindowManager.app/Contents/MacOS/WindowManager
+00000	/System/Library/PrivateFrameworks/PassKitCore.framework/passd
+00000	/System/Library/PrivateFrameworks/ChronoCore.framework/Support/chronod
+00001	/System/Library/CoreServices/NotificationCenter.app/Contents/MacOS/NotificationCenter
+00001	/System/Library/CoreServices/WallpaperAgent.app/Contents/MacOS/WallpaperAgent
+00000	/System/Library/Frameworks/ApplicationServices.framework/Frameworks/ATS.framework/Support/fontd
+00001	/System/Library/CoreServices/AccessibilityUIServer.app/Contents/MacOS/AccessibilityUIServer
+00001	/System/Library/PrivateFrameworks/UniversalAccess.framework/Versions/A/Resources/AXVisualSupportAgent.app/Contents/MacOS/AXVisualSupportAgent arg -s
+00001	/System/Library/CoreServices/MenuBarAgent.app/Contents/MacOS/MenuBarAgent
+00000	/System/Library/PrivateFrameworks/CoreSpeech.framework/corespeechd
+00000	/System/Library/PrivateFrameworks/ViewBridge.framework/Versions/A/XPCServices/ViewBridgeAuxiliary.xpc/Contents/MacOS/ViewBridgeAuxiliary
+00000	/System/Library/Frameworks/ApplicationServices.framework/Versions/A/Frameworks/ATS.framework/Versions/A/Support/fontworker
+00000	/System/Library/PrivateFrameworks/MediaRemote.framework/Support/mediaremoteagent
+00000	/usr/libexec/avconferenced
+00000	/System/Library/PrivateFrameworks/UserActivity.framework/Agents/useractivityd
+00000	/usr/libexec/modelmanagerd
+00000	/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mdbulkimport -s arg -c arg -m arg
+00000	/System/Library/ExtensionKit/Extensions/WallpaperAerialsExtension.appex/Contents/MacOS/WallpaperAerialsExtension -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/WallpaperImageExtension.appex/Contents/MacOS/WallpaperImageExtension -BSServiceDomains arg -LaunchArguments arg
+00001	/System/Applications/Tips.app/Contents/PlugIns/TipsWidgetExtension.appex/Contents/MacOS/TipsWidgetExtension -BSServiceDomains arg -LaunchArguments arg
+00001	/System/Applications/Reminders.app/Contents/PlugIns/RemindersWidgetExtension.appex/Contents/MacOS/RemindersWidgetExtension -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/CoreServices/diagnostics_agent
+00000	/System/Library/ExtensionKit/Extensions/DesktopSettingsIntents.appex/Contents/MacOS/DesktopSettingsIntents -BSServiceDomains arg -LaunchArguments arg
+00001	/System/Applications/Shortcuts.app/Contents/PlugIns/ShortcutLiveActivityWidgetExtension.appex/Contents/MacOS/ShortcutLiveActivityWidgetExtension -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/SoundIntentsExtension.appex/Contents/MacOS/SoundIntentsExtension -BSServiceDomains arg -LaunchArguments arg
+00001	/System/Applications/Calendar.app/Contents/PlugIns/CalendarWidgetExtension.appex/Contents/MacOS/CalendarWidgetExtension -BSServiceDomains arg -LaunchArguments arg
+00001	/System/Library/CoreServices/AirPlayUIAgent.app/Contents/MacOS/AirPlayUIAgent --launchd
+00001	/System/Applications/Shortcuts.app/Contents/PlugIns/ShortcutsWidgetExtension.appex/Contents/MacOS/ShortcutsWidgetExtension -BSServiceDomains arg -LaunchArguments arg
+00001	/System/Applications/Utilities/Screenshot.app/Contents/PlugIns/ScreenshotControls.appex/Contents/MacOS/ScreenshotControls -BSServiceDomains arg -LaunchArguments arg
+00001	/System/Library/CoreServices/Dock.app/Contents/PlugIns/DockControls.appex/Contents/MacOS/DockControls -BSServiceDomains arg -LaunchArguments arg
+00001	/System/Applications/Reminders.app/Contents/PlugIns/RemindersIntentsExtension.appex/Contents/MacOS/RemindersIntentsExtension -AppleLanguages arg
+00000	/System/Library/PrivateFrameworks/CoreFP.framework/Versions/A/fairplayd
+00000	/System/Library/PrivateFrameworks/CalendarWidget.framework/PlugIns/IntentsExtension.appex/Contents/MacOS/IntentsExtension -AppleLanguages arg
+00001	/System/Library/CoreServices/Batteries.app/Contents/PlugIns/BatteriesAvocadoWidgetExtension.appex/Contents/MacOS/BatteriesAvocadoWidgetExtension -BSServiceDomains arg -LaunchArguments arg
+00001	/System/Applications/Clock.app/Contents/PlugIns/WorldClockWidget.appex/Contents/MacOS/WorldClockWidget -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/CoreServices/Screen Time.app/Contents/PlugIns/ScreenTimeWidgetExtension.appex/Contents/MacOS/ScreenTimeWidgetExtension -BSServiceDomains arg -LaunchArguments arg
+00001	/Applications/Usage.app/Contents/PlugIns/Usage Widgets.appex/Contents/MacOS/Usage arg -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/CoreServices/Screen Time.app/Contents/PlugIns/ScreenTimeWidgetIntentsExtension.appex/Contents/MacOS/ScreenTimeWidgetIntentsExtension -AppleLanguages arg
+00000	/System/Library/PrivateFrameworks/MobileTimer.framework/PlugIns/MobileTimerIntents.appex/Contents/MacOS/MobileTimerIntents -AppleLanguages arg
+00001	/System/Applications/Weather.app/Contents/PlugIns/WeatherIntents.appex/Contents/MacOS/WeatherIntents -AppleLanguages arg
+00000	/System/Library/PrivateFrameworks/FamilyControls.framework/Resources/parentalcontrolsd
+00001	/System/Library/CoreServices/Dock.app/Contents/MacOS/Dock
+00001	/System/Library/CoreServices/ControlCenter.app/Contents/MacOS/ControlCenter
+00001	/System/Library/CoreServices/SystemUIServer.app/Contents/MacOS/SystemUIServer
+00000	/System/Applications/Siri AI.app/Contents/MacOS/Siri arg
+00000	automountd
+00000	/System/Library/PrivateFrameworks/AMPDevices.framework/Versions/A/Support/AMPDeviceDiscoveryAgent --launchd
+00000	/System/Library/Frameworks/CryptoTokenKit.framework/ctkahp.bundle/Contents/MacOS/ctkahp
+00000	/System/Library/Frameworks/InputMethodKit.framework/Resources/imklaunchagent
+00000	/System/Library/PrivateFrameworks/TextInputUIMacHelper.framework/Versions/A/XPCServices/CursorUIViewService.xpc/Contents/MacOS/CursorUIViewService
+00000	/System/Library/Input Methods/PressAndHold.app/Contents/PlugIns/PAH_Extension.appex/Contents/MacOS/PAH_Extension -AppleLanguages arg
+00000	/System/Library/ExtensionKit/Extensions/WallpaperSettingsIntents.appex/Contents/MacOS/WallpaperSettingsIntents -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/AccessibilitySettingsWidgetExtension.appex/Contents/MacOS/AccessibilitySettingsWidgetExtension -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/NotificationsSettingsIntents.appex/Contents/MacOS/NotificationsSettingsIntents -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/DisplaysSettingsIntentsExtension.appex/Contents/MacOS/DisplaysSettingsIntentsExtension -BSServiceDomains arg -LaunchArguments arg
+00001	/System/Applications/Photos.app/Contents/PlugIns/PhotosReliveWidget.appex/Contents/MacOS/PhotosReliveWidget -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/DateTimeIntentsExtension.appex/Contents/MacOS/DateTimeIntentsExtension -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/AppearanceIntentsExtension.appex/Contents/MacOS/AppearanceIntentsExtension -BSServiceDomains arg -LaunchArguments arg
+00001	/System/Library/CoreServices/Dock.app/Contents/XPCServices/com.apple.dock.extra.xpc/Contents/MacOS/com.apple.dock.extra
+00000	/System/Library/ExtensionKit/Extensions/BluetoothSettingsAppIntentsWidgetExtension.appex/Contents/MacOS/BluetoothSettingsAppIntentsWidgetExtension -BSServiceDomains arg -LaunchArguments arg
+00001	/System/Library/CoreServices/WindowManager.app/Contents/PlugIns/WindowManagerControlsExtension.appex/Contents/MacOS/WindowManagerControlsExtension -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/ControlCenterSettingsIntents.appex/Contents/MacOS/ControlCenterSettingsIntents -BSServiceDomains arg -LaunchArguments arg
+00001	/System/Applications/VoiceMemos.app/Contents/PlugIns/VoiceMemosSettingsWidgetExtension.appex/Contents/MacOS/VoiceMemosSettingsWidgetExtension -BSServiceDomains arg -LaunchArguments arg
+00001	/System/Applications/Home.app/Contents/PlugIns/HomeWidget.appex/Contents/MacOS/HomeWidget -BSServiceDomains arg -LaunchArguments arg
+00001	/System/Applications/FindMy.app/Contents/PlugIns/FindMyWidgetItems.appex/Contents/MacOS/FindMyWidgetItems -BSServiceDomains arg -LaunchArguments arg
+00001	/System/Applications/VoiceMemos.app/Contents/PlugIns/RecordWidgetExtension.appex/Contents/MacOS/RecordWidgetExtension -BSServiceDomains arg -LaunchArguments arg
+00001	/System/Applications/Journal.app/Contents/PlugIns/JournalWidgetsSecure.appex/Contents/MacOS/JournalWidgetsSecure -BSServiceDomains arg -LaunchArguments arg
+00001	/System/Applications/Journal.app/Contents/PlugIns/JournalWidgets.appex/Contents/MacOS/JournalWidgets -BSServiceDomains arg -LaunchArguments arg
+00001	/System/Applications/Home.app/Contents/PlugIns/HomeEnergyWidgetsExtension.appex/Contents/MacOS/HomeEnergyWidgetsExtension -BSServiceDomains arg -LaunchArguments arg
+00001	/System/Applications/Podcasts.app/Contents/PlugIns/PodcastsWidget.appex/Contents/MacOS/PodcastsWidget -BSServiceDomains arg -LaunchArguments arg
+00001	/System/Applications/FindMy.app/Contents/PlugIns/FindMyWidgetPeople.appex/Contents/MacOS/FindMyWidgetPeople -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/CVMServer
+00001	/System/Library/CoreServices/UserNotificationCenter.app/Contents/MacOS/UserNotificationCenter
+00001	/System/Library/CoreServices/PeopleViewService.app/Contents/PlugIns/PeopleWidget_macOSExtension.appex/Contents/MacOS/PeopleWidget_macOSExtension -BSServiceDomains arg -LaunchArguments arg
+00000	/opt/homebrew/opt/redis/bin/redis-server arg
+00000	/System/Library/Image Capture/Support/icdd
+00001	/Users/user/Applications/QuickNotepad.app/Contents/MacOS/QuickNotepad
+00001	/System/Library/CoreServices/TextInputMenuAgent.app/Contents/MacOS/TextInputMenuAgent
+00001	/System/Library/PrivateFrameworks/UniversalAccess.framework/Versions/A/Resources/universalAccessAuthWarn.app/Contents/MacOS/universalAccessAuthWarn arg -s
+00000	/System/Applications/System Settings.app/Contents/PlugIns/SettingsImportExtension.appex/Contents/MacOS/SettingsImportExtension -AppleLanguages arg
+00000	/System/Library/ExtensionKit/Extensions/BatterySettingsIntentsExtension.appex/Contents/MacOS/BatterySettingsIntentsExtension -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/PrivateFrameworks/People.framework/peopled
+00000	/System/Library/CoreServices/CrashReporterSupportHelper arg
+00000	/System/Library/ExtensionKit/Extensions/MouseIntentsExtension.appex/Contents/MacOS/MouseIntentsExtension -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/AirDropHandoffIntentsExtension.appex/Contents/MacOS/AirDropHandoffIntentsExtension -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/TimeMachineSettingsIntents.appex/Contents/MacOS/TimeMachineSettingsIntents -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/TrackpadIntentsExtension.appex/Contents/MacOS/TrackpadIntentsExtension -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/WallpaperDynamicExtension.appex/Contents/MacOS/WallpaperDynamicExtension -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/WallpaperGradientExtension.appex/Contents/MacOS/WallpaperGradientExtension -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/WallpaperSonomaExtension.appex/Contents/MacOS/WallpaperSonomaExtension -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/WallpaperLegacyExtension.appex/Contents/MacOS/WallpaperLegacyExtension -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/WallpaperSequoiaExtension.appex/Contents/MacOS/WallpaperSequoiaExtension -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/WallpaperMacintoshExtension.appex/Contents/MacOS/WallpaperMacintoshExtension -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/NeptuneOneWallpaper.appex/Contents/MacOS/NeptuneOneWallpaper -BSServiceDomains arg -LaunchArguments arg
+00001	/System/Library/CoreServices/PowerChime.app/Contents/MacOS/PowerChime
+00000	/usr/libexec/spotlightknowledged.importer
+00000	/System/Library/ExtensionKit/Extensions/PCCAgentClientExtension.appex/Contents/MacOS/PCCAgentClientExtension -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/Frameworks/CryptoTokenKit.framework/ctkd -tw
+00000	/System/Library/Frameworks/Contacts.framework/Support/contactsd
+00000	/bin/zsh -c arg /Users/user/.claude/shell-snapshots/snapshot-zsh-0-x.sh 2>/dev/null arg arg arg arg arg arg arg
+00001	/opt/homebrew/Cellar/python-freethreading/3.14.7/Frameworks/PythonT.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/PythonT -m arg arg --bind arg
+00001	/Applications/Docker.app/Contents/MacOS/com.docker.backend
+00001	/Applications/Docker.app/Contents/MacOS/com.docker.backend arg
+00001	/Applications/Docker.app/Contents/MacOS/com.docker.build --log-no-timestamp
+00001	/Applications/Docker.app/Contents/MacOS/com.docker.virtualization --kernel /Applications/Docker.app/Contents/Resources/linuxkit/kernel --cmdline init=/init arg root=/dev/vdb arg arg arg arg arg
+00000	/System/Library/Frameworks/Virtualization.framework/Versions/A/XPCServices/com.apple.Virtualization.VirtualMachine.xpc/Contents/MacOS/com.apple.Virtualization.VirtualMachine
+00000	node /Users/user/Documents/project/vite --host arg
+00000	/Users/user/Documents/project/esbuild --service --ping
+10001	/Applications/ChatGPT.app/Contents/Frameworks/Codex Framework.framework/Versions/158.0.8127.108/Helpers/Codex arg Renderer).app/Contents/MacOS/Codex arg arg --type --user-data-dir=/Users/user/Library/Application Support/Codex --standard-schemes --service-worker-schemes --secure-schemes
+00000	/System/Library/PrivateFrameworks/ScreenTimeCore.framework/Versions/A/ScreenTimeAgent
+00000	/System/Library/Frameworks/ManagedSettings.framework/Versions/A/ManagedSettingsAgent
+00000	/usr/libexec/findmydevice-user-agent
+00000	/System/Library/PrivateFrameworks/AppStoreDaemon.framework/Support/appstoreagent
+00000	/System/Library/PrivateFrameworks/IMDPersistence.framework/XPCServices/IMDPersistenceAgent.xpc/Contents/MacOS/IMDPersistenceAgent
+00000	/System/Library/PrivateFrameworks/SystemStatusServer.framework/Support/systemstatusd
+00000	/usr/libexec/containermanagerd --runmode --user-container-mode --bundle-container-mode --system-container-mode
+00000	/usr/libexec/containermanagerd_system --runmode --user-container-mode --bundle-container-mode --system-container-mode
+00000	/System/Library/PrivateFrameworks/GeoServices.framework/Versions/A/XPCServices/com.apple.geod.xpc/Contents/MacOS/com.apple.geod
+00001	/System/Library/CoreServices/UIKitSystem.app/Contents/MacOS/UIKitSystem arg
+00000	/usr/libexec/secd
+00000	/System/Library/CoreServices/audioaccessoryd
+00000	/usr/libexec/linkd
+00000	/System/Library/Frameworks/Accounts.framework/Versions/A/Support/accountsd
+00000	/System/Library/Frameworks/AppKit.framework/Versions/C/XPCServices/ThemeWidgetControlViewService.xpc/Contents/MacOS/ThemeWidgetControlViewService
+00000	/usr/libexec/secinitd
+00000	/System/Library/PrivateFrameworks/TCC.framework/Support/tccd
+00000	/usr/local/bin/node /Users/user/Documents/project/relay.mjs
+00000	/usr/local/bin/node /private/tmp/twin-local-run/realtime-service.mjs arg
+00000	/usr/libexec/trustd --agent
+00000	node ../../node_modules/.bin/ts-node src/main.ts
+00000	node ../../node_modules/.bin/ts-node src/index.ts
+00000	/System/Library/PrivateFrameworks/AssistantServices.framework/Versions/A/Support/assistantd
+00000	/usr/sbin/WirelessRadioManagerd
+00000	/usr/libexec/trustd
+00000	/System/Library/PrivateFrameworks/TCC.framework/Support/tccd arg
+00000	/System/Library/PrivateFrameworks/SafariSafeBrowsing.framework/com.apple.Safari.SafeBrowsing.Service
+00000	/System/Library/Frameworks/ExtensionFoundation.framework/Versions/A/XPCServices/extensionkitservice.xpc/Contents/MacOS/extensionkitservice
+00000	/Applications/Brave Browser.app/Contents/Frameworks/Brave arg Framework.framework/Versions/158.1.100.62/Helpers/Brave arg arg arg Renderer).app/Contents/MacOS/Brave arg arg arg arg
+00000	/System/Library/CoreServices/TimeMachine/backupd
+00001	/System/Library/CoreServices/Finder.app/Contents/MacOS/Finder
+00000	/System/Library/Frameworks/QuickLookUI.framework/Versions/A/XPCServices/QuickLookUIService.xpc/Contents/MacOS/QuickLookUIService
+00001	/System/Library/CoreServices/ControlCenter.app/Contents/XPCServices/ControlCenterHelper.xpc/Contents/MacOS/ControlCenterHelper
+00000	/System/Library/PrivateFrameworks/SafariPlatformSupport.framework/Versions/A/XPCServices/com.apple.SafariPlatformSupport.Helper.xpc/Contents/MacOS/com.apple.SafariPlatformSupport.Helper
+00000	/usr/local/bin/node arg arg
+00000	node scripts/with-env.mjs worker/.venv/bin/python -m arg
+00000	worker/.venv/bin/python -m arg
+00000	/System/Cryptexes/App/usr/libexec/PasswordBreachAgent
+00000	/System/Library/PrivateFrameworks/BiomeStreams.framework/Support/BiomeAgent
+00000	/System/Library/PrivateFrameworks/StatusKit.framework/StatusKitAgent
+00000	/usr/bin/ssh-agent -l
+00000	/usr/libexec/AirPlayXPCHelper
+00000	/System/Library/PrivateFrameworks/KerberosHelper/Helpers/DiskUnmountWatcher
+00000	/usr/libexec/networkserviceproxy
+00000	/System/Library/ExtensionKit/Extensions/GenerativeExperiencesSafetyInferenceProvider.appex/Contents/MacOS/GenerativeExperiencesSafetyInferenceProvider -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/TGOnDeviceInferenceProviderService.appex/Contents/MacOS/TGOnDeviceInferenceProviderService -BSServiceDomains arg -LaunchArguments arg
+00000	/usr/libexec/routined arg
+00000	/System/Volumes/Update/MobileAsset/MobileAssetBrain/648660F3-AA40-4ED1-B069-165E5D26B8AE/.graft/System/Library/CoreServices/com.apple.MobileAsset.DownloadService.Backported.xpc/Contents/MacOS/com.apple.MobileAsset.DownloadService.Backported
+00000	/usr/libexec/nsurlsessiond --privileged
+00000	/usr/libexec/wifip2pd
+00000	/usr/libexec/replayd
+00000	/usr/libexec/triald_system
+00000	/usr/libexec/usermanagerd -t arg
+00000	/System/Library/PrivateFrameworks/CloudTelemetry.framework/Support/cloudtelemetryd
+00000	/System/Library/PrivateFrameworks/CacheDelete.framework/deleted
+00000	/usr/libexec/pkd
+00000	/System/Library/PrivateFrameworks/CloudKitDaemon.framework/Support/cloudd --system
+00000	/usr/libexec/nehelper
+00000	/System/Library/PrivateFrameworks/CacheDelete.framework/deleted_helper
+00000	/usr/libexec/neagent
+00000	/System/Library/PrivateFrameworks/CoreADI.framework/adid
+00000	/System/Library/CoreServices/TimeMachine/backupd-helper -launchd
+00000	/usr/libexec/AssetCache/AssetCache
+00000	/System/Library/PrivateFrameworks/GeoServices.framework/geodMachServiceBridge
+00000	/System/Library/PrivateFrameworks/PackageKit.framework/Resources/installd
+00000	/System/Library/PrivateFrameworks/FileProvider.framework/Support/fileproviderd
+00000	/System/Library/PrivateFrameworks/PackageKit.framework/Resources/system_installd
+00000	/System/Library/PrivateFrameworks/AssetCacheServices.framework/Versions/A/XPCServices/AssetCacheLocatorService.xpc/Contents/MacOS/AssetCacheLocatorService -a
+00000	/System/Library/Frameworks/QuickLookThumbnailing.framework/Support/com.apple.quicklook.ThumbnailsAgent
+00000	/System/Library/PrivateFrameworks/WebPrivacy.framework/webprivacyd
+00000	/System/Library/PrivateFrameworks/CoreAnalytics.framework/Support/analyticsagent
+00001	/System/Library/CoreServices/CoreLocationAgent.app/Contents/MacOS/CoreLocationAgent
+00000	/System/Library/CoreServices/Setup Assistant.app/Contents/Resources/mbuseragent
+00000	/System/Library/PrivateFrameworks/AMPLibrary.framework/Versions/A/Support/AMPArtworkAgent --launchd
+00000	/usr/libexec/biometrickitd --launchd
+00000	<defunct>
+00000	npm exec arg src/index.ts
+00000	node /Users/user/Documents/project/ts-node src/index.ts
+00000	/System/Library/PrivateFrameworks/GenerativeExperiencesRuntime.framework/Versions/A/generativeexperiencesd
+00000	/System/Library/CoreServices/Keychain arg Notification.app/Contents/MacOS/Keychain arg arg
+00000	/System/Library/PrivateFrameworks/IntelligenceFlowRuntime.framework/Versions/A/intelligenceflowd
+00000	/System/Library/PrivateFrameworks/IntelligenceFlowContextRuntime.framework/Versions/A/intelligencecontextd
+00000	/System/Library/PrivateFrameworks/SyncedDefaults.framework/Support/syncdefaultsd
+00000	/System/Library/PrivateFrameworks/CoreDuetContext.framework/Resources/ContextStoreAgent
+00000	/usr/libexec/ospredictiond
+00000	/System/Library/PrivateFrameworks/HearingCore.framework/heard
+00000	/usr/libexec/sysmond
+00000	/usr/libexec/sandboxd
+00000	/usr/libexec/coreduetd
+00000	/usr/sbin/BTLEServerAgent
+00000	/System/Library/PrivateFrameworks/CoreSuggestions.framework/Versions/A/Support/suggestd
+00000	/System/Library/PrivateFrameworks/EmailDaemon.framework/Versions/A/maild
+00000	/System/Library/PrivateFrameworks/CalendarDaemon.framework/Support/calaccessd
+00000	/System/Library/PrivateFrameworks/CascadeSets.framework/Versions/A/XPCServices/SetStoreUpdateService.xpc/Contents/MacOS/SetStoreUpdateService
+00000	/System/Library/CoreServices/talagentd
+00000	/System/Library/Frameworks/ApplicationServices.framework/Versions/A/Frameworks/HIServices.framework/Versions/A/XPCServices/com.apple.hiservices-xpcservice.xpc/Contents/MacOS/com.apple.hiservices-xpcservice
+01001	/Users/user/.local/share/claude/ClaudeCode.app/Contents/MacOS/claude --bg-pty-host /tmp/cc-daemon-501/0f0f0f0f/pty/0f0f0f0f.sock arg arg -- /Users/user/.local/share/claude/versions/2.1.340 --session-id arg --fork-session --resume /Users/user/.claude/projects/-Users-user/00000000-0000-0000-0000-0f0f0f0f.jsonl
+00000	/System/Library/PrivateFrameworks/DataAccess.framework/Support/dataaccessd
+00000	/usr/libexec/proactived
+00001	/System/Library/CoreServices/CoreServicesUIAgent.app/Contents/MacOS/CoreServicesUIAgent
+00001	/Applications/Spotify.app/Contents/MacOS/Spotify
+00001	/Applications/Spotify.app/Contents/Frameworks/Spotify Helper.app/Contents/MacOS/Spotify arg --monitor-self-annotation --type --max-uploads --max-db-size --max-db-age --database=/Users/user/Library/Caches/com.spotify.client --url --annotation --annotation
+00000	/System/Library/PrivateFrameworks/XprotectFramework.framework/Versions/A/XPCServices/XProtectBridgeService.xpc/Contents/MacOS/XProtectBridgeService
+00001	/Applications/Spotify.app/Contents/Frameworks/Spotify Helper.app/Contents/MacOS/Spotify arg --type --gpu-recent-crash-count --start-stack-profiler --user-data-dir=/Users/user/Library/Caches/com.spotify.client --log-severity --user-agent-product Spotify/1.3.13.2972 --gpu-preferences --shared-files
+00001	/Applications/Spotify.app/Contents/Frameworks/Spotify Helper.app/Contents/MacOS/Spotify arg --type --utility-sub-type --lang --service-sandbox-type --start-stack-profiler --user-data-dir=/Users/user/Library/Caches/com.spotify.client --log-severity --user-agent-product Spotify/1.3.13.2972
+00000	/usr/libexec/swcd
+00000	/usr/libexec/smd
+00000	/System/Library/CoreServices/pbs
+00001	/Applications/Spotify.app/Contents/Frameworks/Spotify Helper.app/Contents/MacOS/Spotify arg --type --utility-sub-type --lang --service-sandbox-type --user-data-dir=/Users/user/Library/Caches/com.spotify.client --log-severity --user-agent-product Spotify/1.3.13.2972 --shared-files
+00001	/Applications/Spotify.app/Contents/Frameworks/Spotify arg (Renderer).app/Contents/MacOS/Spotify arg arg --type --user-data-dir=/Users/user/Library/Caches/com.spotify.client --log-severity --user-agent-product Spotify/1.3.13.2972 --autoplay-policy --enable-blink-features
+00000	/System/Library/PrivateFrameworks/IntelligencePlatformCompute.framework/Versions/A/XPCServices/IntelligencePlatformComputeService.xpc/Contents/MacOS/IntelligencePlatformComputeService
+00000	/usr/libexec/audioanalyticsd
+00000	/System/Library/Frameworks/VideoToolbox.framework/Versions/A/XPCServices/VTDecoderXPCService.xpc/Contents/MacOS/VTDecoderXPCService
+00000	/System/Library/Frameworks/MediaAccessibility.framework/Versions/A/XPCServices/com.apple.accessibility.mediaaccessibilityd.xpc/Contents/MacOS/com.apple.accessibility.mediaaccessibilityd
+00000	/System/Library/PrivateFrameworks/AppPredictionFoundation.framework/Versions/A/XPCServices/AppPredictionIntentsHelperService.xpc/Contents/MacOS/AppPredictionIntentsHelperService
+00000	/System/Library/PrivateFrameworks/iCloudDriveCore.framework/Versions/A/Support/bird
+00000	/System/Library/PrivateFrameworks/VoiceShortcuts.framework/Versions/A/Support/siriactionsd
+00000	/System/Library/PrivateFrameworks/WorkflowKit.framework/XPCServices/ShortcutsViewService.xpc/Contents/MacOS/ShortcutsViewService
+00000	/System/Library/PrivateFrameworks/SessionCore.framework/Support/liveactivitiesd
+00000	/System/Library/PrivateFrameworks/AXAssetLoader.framework/Support/axassetsd
+00001	/System/Library/PrivateFrameworks/BackgroundTaskManagement.framework/Support/BackgroundTaskManagementAgent.app/Contents/MacOS/BackgroundTaskManagementAgent
+00000	/usr/libexec/siriknowledged
+00000	/usr/libexec/remindd
+00000	/System/Library/PrivateFrameworks/IntelligencePlatformCore.framework/Versions/A/intelligenceplatformd
+00000	/System/Library/PrivateFrameworks/AOSKit.framework/Versions/A/XPCServices/com.apple.iCloudHelper.xpc/Contents/MacOS/com.apple.iCloudHelper
+00000	/usr/libexec/assessmentagent
+00000	/usr/libexec/feedbackd
+00000	/usr/libexec/gamecontrollerd
+00000	/usr/libexec/gamecontrolleragentd
+00000	/usr/libexec/nfcd
+00000	/System/Library/PrivateFrameworks/NearFieldPrivateServices.framework/Versions/A/XPCServices/NFStorageServer.xpc/Contents/MacOS/NFStorageServer
+00000	/usr/libexec/inputanalyticsd
+00000	/usr/libexec/peakpowermanagerd
+00000	/System/Library/Frameworks/CoreTelephony.framework/Support/CommCenter -L
+00000	/System/Library/PrivateFrameworks/CommerceKit.framework/Versions/A/Resources/commerce
+00000	/usr/libexec/searchpartyuseragent
+00000	/usr/libexec/findmydeviced
+00000	/usr/libexec/findmybeaconingd
+00000	/usr/libexec/securityd_system
+00000	/System/Library/PrivateFrameworks/IntelligenceTasksEngine.framework/Support/intelligencetasksd
+00000	/System/Library/PrivateFrameworks/CoreRecents.framework/Versions/A/Support/recentsd
+00000	/System/Library/PrivateFrameworks/PhotoLibraryServices.framework/Versions/A/Support/photolibraryd
+00000	/System/Library/Frameworks/Metal.framework/Versions/A/XPCServices/MTLCompilerService.xpc/Contents/MacOS/MTLCompilerService
+00001	/System/Library/CoreServices/Dock.app/Contents/XPCServices/DockHelper.xpc/Contents/MacOS/DockHelper
+00000	/System/Library/CoreServices/ReportCrash arg
+00000	/System/Library/PrivateFrameworks/CoreSymbolication.framework/coresymbolicationd
+00000	/System/Library/PrivateFrameworks/AppleNeuralEngine.framework/XPCServices/ANECompilerService.xpc/Contents/MacOS/ANECompilerService
+00000	/System/Library/PrivateFrameworks/CoreParsec.framework/parsecd
+00000	/System/Library/PrivateFrameworks/ContinuousDialogManagerService.framework/assistant_cdmd
+00000	/System/Library/CoreServices/ScopedBookmarkAgent
+00000	/System/Library/PrivateFrameworks/iTunesCloud.framework/Support/itunescloudd
+00000	/System/Library/PrivateFrameworks/CoreParsec.framework/parsec-fbf
+00000	cloudphotod
+00000	/usr/libexec/hybridsearchd
+00000	/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/managedcorespotlightd
+00000	/usr/libexec/knowledge-agent
+00000	/System/Library/PrivateFrameworks/PhotoAnalysis.framework/Versions/A/Support/photoanalysisd
+00000	/System/Library/PrivateFrameworks/MediaAnalysis.framework/Versions/A/mediaanalysisd
+00000	/System/Library/CoreServices/iconservicesagent
+00000	/usr/libexec/dmd
+00000	/System/Library/CoreServices/iconservicesd
+00000	/usr/libexec/amfid
+00000	/usr/libexec/storagekitd
+00000	/usr/libexec/rtcreportingd
+00000	/System/Library/ExtensionKit/Extensions/TextThumbnailExtension.appex/Contents/MacOS/TextThumbnailExtension -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/ImageThumbnailExtension.appex/Contents/MacOS/ImageThumbnailExtension -BSServiceDomains arg -LaunchArguments arg
+00000	/usr/libexec/fskitd
+00000	/System/Library/PrivateFrameworks/ScreenTimeSettingsFoundation.framework/Versions/A/ScreenTimeSettingsAgent -com.apple.CoreData.ConcurrencyDebug arg
+00000	/System/Library/PrivateFrameworks/Categories.framework/Versions/A/XPCServices/CategoriesService.xpc/Contents/MacOS/CategoriesService
+00000	/System/Library/Frameworks/FamilyControls.framework/Versions/A/FamilyControlsAgent
+00000	/System/Library/PrivateFrameworks/DeviceConfiguration.framework/Versions/A/DeviceConfigurationAgent
+00000	/System/Library/PrivateFrameworks/DeviceConfiguration.framework/Versions/A/deviceconfigurationd
+00000	/System/Library/PrivateFrameworks/UsageTracking.framework/Versions/A/UsageTrackingAgent
+00000	/System/Library/PrivateFrameworks/ScreenTimeSettingsFoundation.framework/Versions/A/PlugIns/ScreenTimeSettingsDeviceActivityMonitorExtension.appex/Contents/MacOS/ScreenTimeSettingsDeviceActivityMonitorExtension -AppleLanguages arg
+00000	/usr/libexec/online-auth-agent
+00000	/usr/libexec/seputil --daemonize-reseed
+00000	/System/Library/PrivateFrameworks/ContextKit.framework/Versions/A/XPCServices/ContextService.xpc/Contents/MacOS/ContextService
+00000	/usr/libexec/powerdatad
+00000	/usr/libexec/logd_helper
+00000	/System/Library/CoreServices/APFSUserAgent
+00000	/usr/libexec/MTLAssetUpgraderD
+00000	/System/Library/Frameworks/MediaExtension.framework/Versions/A/Helpers/MENotificationAgent
+00000	/System/Library/PrivateFrameworks/SiriSuggestionsSupport.framework/Versions/A/XPCServices/SiriSuggestionsBookkeepingService.xpc/Contents/MacOS/SiriSuggestionsBookkeepingService
+00000	/usr/libexec/aneuserd
+00000	/System/Library/PrivateFrameworks/XprotectFramework.framework/Versions/A/XPCServices/XprotectService.xpc/Contents/MacOS/XprotectService
+00000	/usr/libexec/nesessionmanager
+00000	/usr/libexec/mobileactivationd
+00000	/System/Library/Frameworks/SystemExtensions.framework/Versions/A/Helpers/sysextd
+00000	/System/Library/PrivateFrameworks/SiriAppIntentsRuntime.framework/siriappintentsd
+00000	/System/Library/PrivateFrameworks/ModelCatalogRuntime.framework/Versions/A/modelcatalogd
+00000	/System/Library/CoreServices/osanalyticshelper arg
+00000	/Users/user/Documents/project/Starling -StarlingDebug arg
+00000	/Users/user/Documents/project/Raphael
+00000	/Applications/Brave Browser.app/Contents/MacOS/Brave arg
+00000	/Applications/Brave Browser.app/Contents/Frameworks/Brave arg Framework.framework/Versions/158.1.100.62/Helpers/chrome_crashpad_handler --monitor-self-annotation --database=/Users/user/Library/Application Support/BraveSoftware/Brave-Browser/Crashpad --metrics-dir=/Users/user/Library/Application Support/BraveSoftware/Brave-Browser --url --annotation arg
+00000	/Applications/Brave Browser.app/Contents/Frameworks/Brave arg Framework.framework/Versions/158.1.100.62/Helpers/Brave arg arg (Aperitif).app/Contents/MacOS/Brave arg arg arg --type --gpu-recent-crash-count
+00000	/Applications/Brave Browser.app/Contents/Frameworks/Brave arg Framework.framework/Versions/158.1.100.62/Helpers/Brave arg arg (Aperitif).app/Contents/MacOS/Brave arg arg arg --type --utility-sub-type
+00001	/System/Cryptexes/App/System/Library/CoreServices/PasswordManagerBrowserExtensionHelper.app/Contents/MacOS/PasswordManagerBrowserExtensionHelper chrome-extension://pejdijmoenmkgeppbflobdenhhabjlaj/
+00000	/System/Library/PrivateFrameworks/AMPLibrary.framework/Versions/A/Support/AMPLibraryAgent --launchd
+00000	sleep arg
+00000	/usr/bin/osascript -e arg run arg -e arg arg arg arg arg arg
+00000	ps arg -o arg
+00000	/System/Library/PrivateFrameworks/AppleMediaServices.framework/Resources/amsaccountsd
+00000	/System/Library/CoreServices/Software Update.app/Contents/Resources/softwareupdated
+00000	/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mdwrite
+00000	/usr/libexec/mobileassetd
+00000	/System/Library/PrivateFrameworks/CloudKitDaemon.framework/Support/cloudd
+00000	/System/Library/PrivateFrameworks/AmbientDisplay.framework/Versions/A/XPCServices/com.apple.AmbientDisplayAgent.xpc/Contents/MacOS/com.apple.AmbientDisplayAgent
+00001	/Applications/WhatsApp.app/Contents/PlugIns/ServiceExtension.appex/Contents/MacOS/ServiceExtension -AppleLanguages arg
+01000	/Users/user/.local/bin/claude arg run --first-version --json-path /Users/user/.claude/daemon.json --log-file /Users/user/.claude/daemon.log --origin arg --spawned-by arg
+01000	claude arg --bg-pty-host /tmp/cc-daemon-501/0f0f0f0f/spare/0f0f0f0f.pty.sock arg arg -- /Users/user/.local/share/claude/versions/2.1.341 --bg-spare /tmp/cc-daemon-501/0f0f0f0f/spare/0f0f0f0f.claim.sock
+01000	claude arg --bg-spare /tmp/cc-daemon-501/0f0f0f0f/spare/0f0f0f0f.claim.sock
+00000	/System/Library/Audio/Plug-Ins/usbaudio.bundle/Contents/MacOS/usbaudiod
+00000	/bin/zsh -c arg /Users/user/.claude/shell-snapshots/snapshot-zsh-0-x.sh 2>/dev/null arg arg arg arg VERCEL_PLUGIN_BOOTSTRAP_HINTS=x VERCEL_PLUGIN_SETUP_MODE=x arg
+00001	/Library/Frameworks/Python.framework/Versions/3.13/Resources/Python.app/Contents/MacOS/Python -m arg arg --bind arg --directory /Users/user/project/outputs
+00001	/System/Library/CoreServices/Dock.app/Contents/XPCServices/com.apple.dock.external.extra.arm64.xpc/Contents/MacOS/com.apple.dock.external.extra.arm64
+10001	/Applications/ChatGPT.app/Contents/Frameworks/Codex Framework.framework/Versions/158.0.8127.89/Helpers/browser_crashpad_handler --monitor-self --monitor-self-annotation --database=/Users/user/Library/Application Support/Codex/Crashpad --annotation arg --annotation --annotation --handshake-fd
+10001	/Applications/ChatGPT.app/Contents/Frameworks/Codex Framework.framework/Versions/158.0.8127.89/Helpers/browser_crashpad_handler --no-periodic-tasks --monitor-self-annotation --database=/Users/user/Library/Application Support/Codex/Crashpad --annotation arg --annotation --annotation --handshake-fd
+00001	/System/Applications/Notes.app/Contents/PlugIns/com.apple.Notes.WidgetExtension.appex/Contents/MacOS/com.apple.Notes.WidgetExtension -BSServiceDomains arg -LaunchArguments arg
+00000	/usr/sbin/appleh16camerad
+00000	/System/Library/Frameworks/AppKit.framework/Versions/C/XPCServices/com.apple.appkit.xpc.openAndSavePanelService.xpc/Contents/MacOS/com.apple.appkit.xpc.openAndSavePanelService
+00000	/usr/libexec/apfsd
+00000	/usr/sbin/netbiosd
+00000	/System/Library/PrivateFrameworks/HomeKitDaemon.framework/Support/homed
+00000	/usr/libexec/PerfPowerServices
+00000	/usr/libexec/spotlightknowledged.updater -u
+00000	/System/Library/PrivateFrameworks/TelephonyUtilities.framework/callservicesd
+00001	/System/Applications/Weather.app/Contents/PlugIns/WeatherWidget.appex/Contents/MacOS/WeatherWidget -BSServiceDomains arg -LaunchArguments arg
+00000	/usr/libexec/aned
+00000	/System/Library/ExtensionKit/Extensions/FamilyIntents.appex/Contents/MacOS/FamilyIntents -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/GameCenterSettingsSearchExtension.appex/Contents/MacOS/GameCenterSettingsSearchExtension -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/PasswordSettingsAppIntentsExtension.appex/Contents/MacOS/PasswordSettingsAppIntentsExtension -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/KeyboardSettingsIntents.appex/Contents/MacOS/KeyboardSettingsIntents -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/AccessibilitySettingsSearchExtension.appex/Contents/MacOS/AccessibilitySettingsSearchExtension -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/SpotlightSettingsIntentsExtension.appex/Contents/MacOS/SpotlightSettingsIntentsExtension -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/PlaceholderSettingsSearchTermsIntents.appex/Contents/MacOS/PlaceholderSettingsSearchTermsIntents -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/InternationalSettingsExtension.appex/Contents/MacOS/InternationalSettingsExtension -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/BiometricsAndPasswordSettingsAppIntentsExtension.appex/Contents/MacOS/BiometricsAndPasswordSettingsAppIntentsExtension -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/StartupDiskWidgetExtension.appex/Contents/MacOS/StartupDiskWidgetExtension -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/ScreenTimeAppIntentsExtension.appex/Contents/MacOS/ScreenTimeAppIntentsExtension -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/ProfilesSettingsIntents.appex/Contents/MacOS/ProfilesSettingsIntents -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/SiriSetupSettingsIntents.appex/Contents/MacOS/SiriSetupSettingsIntents -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/PrefPaneSearchIntent.appex/Contents/MacOS/PrefPaneSearchIntent -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/GameControllerSettingsIntents.appex/Contents/MacOS/GameControllerSettingsIntents -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/SoftwareUpdateSettingsExtensionIntents.appex/Contents/MacOS/SoftwareUpdateSettingsExtensionIntents -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/WiFiMacSettingsIntents.appex/Contents/MacOS/WiFiMacSettingsIntents -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/StorageSettingsIntentsExtension.appex/Contents/MacOS/StorageSettingsIntentsExtension -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/ClassroomDeviceExpert.appex/Contents/MacOS/ClassroomDeviceExpert -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/AccountsUISettingsAppIntents.appex/Contents/MacOS/AccountsUISettingsAppIntents -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/CDsAndDvDsSettingsIntents.appex/Contents/MacOS/CDsAndDvDsSettingsIntents -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/VpnSettingsIntents.appex/Contents/MacOS/VpnSettingsIntents -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/DoNotDisturbAppIntents.appex/Contents/MacOS/DoNotDisturbAppIntents -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/ClassKitAppIntents.appex/Contents/MacOS/ClassKitAppIntents -BSServiceDomains arg -LaunchArguments arg
+00000	/System/Library/ExtensionKit/Extensions/AppleAccountIntents_macOS.appex/Contents/MacOS/AppleAccountIntents_macOS -BSServiceDomains arg -LaunchArguments arg
+00000	/usr/libexec/keyboardservicesd
+00000	/usr/libexec/wifivelocityd
+00000	/System/Library/PrivateFrameworks/BiomeStreams.framework/Support/biomed
+00000	/System/Library/PrivateFrameworks/PowerLog.framework/Versions/A/XPCServices/PerfPowerTelemetryClientRegistrationService.xpc/Contents/MacOS/PerfPowerTelemetryClientRegistrationService
+00000	/usr/sbin/BTLEServer
+00000	/System/Library/Frameworks/Security.framework/Versions/A/XPCServices/com.apple.CodeSigningHelper.xpc/Contents/MacOS/com.apple.CodeSigningHelper
+00001	/Applications/Usage.app/Contents/MacOS/Usage arg Service.app/Contents/MacOS/Usage arg arg
+00000	/System/Library/CoreServices/Shortcuts Events.app/Contents/MacOS/Shortcuts arg
+00000	/usr/libexec/warmd
+00000	/usr/libexec/findmylocateagent
+00000	/System/Library/Frameworks/AuthenticationServices.framework/Versions/A/XPCServices/com.apple.AuthenticationServices.Helper.xpc/Contents/MacOS/com.apple.AuthenticationServices.Helper
+00000	/usr/sbin/bluetoothd
+00000	/System/Library/DriverExtensions/IOUserBluetoothSerialDriver.dext/IOUserBluetoothSerialDriver arg arg arg
+00000	/System/Library/PrivateFrameworks/FamilyCircle.framework/Versions/A/Resources/familycircled
+00000	/usr/libexec/duetexpertd
+00001	/Applications/ChatGPT.app/Contents/MacOS/ChatGPT
+10001	/Applications/ChatGPT.app/Contents/Frameworks/Codex Framework.framework/Versions/158.0.8127.108/Helpers/Codex (Aperitif).app/Contents/MacOS/Codex arg --type --gpu-recent-crash-count --user-data-dir=/Users/user/Library/Application Support/Codex --start-stack-profiler --gpu-preferences --shared-files --metrics-shmem-handle
+10001	/Applications/ChatGPT.app/Contents/Frameworks/Codex Framework.framework/Versions/158.0.8127.108/Helpers/Codex (Aperitif).app/Contents/MacOS/Codex arg --type --utility-sub-type --lang --service-sandbox-type --flag --owl-scoped-user-agent-prefix --user-data-dir=/Users/user/Library/Application Support/Codex
+10001	/Applications/ChatGPT.app/Contents/Frameworks/Codex Framework.framework/Versions/158.0.8127.108/Helpers/Codex (Aperitif).app/Contents/MacOS/Codex arg --type --utility-sub-type --lang --service-sandbox-type --user-data-dir=/Users/user/Library/Application Support/Codex --standard-schemes --service-worker-schemes
+00001	/Applications/ChatGPT.app/Contents/Resources/native/bare-modifier-monitor --key arg --immediate
+00000	/usr/libexec/gamepolicyd
+10001	/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex -c arg app-server --analytics-default-enabled -c arg --plugin-mcp-launch-cwd arg arg /Users/user/.codex --mcp-launch-cwd
+10000	/Users/user/.codex/computer-use/Codex arg Use.app/Contents/MacOS/SkyComputerUseService
+10001	/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex -c arg arg --concurrent-requests arg --remote https://example.invalid/api --environment-id arg
+00000	/usr/libexec/taskgated
+00000	/Users/user/Library/Application Support/Codex/artifact-sessions/runtime-generations/generation-x/runtime/bin/node /Users/user/Library/Application Support/Codex/artifact-sessions/runtime-generations/generation-x/runtime/node_modules/@oai/artifact-tool/dist/artifact-session/host-daemon.mjs
+00001	/Applications/ChatGPT.app/Contents/Resources/cua_node/bin/node_repl
+00001	/Applications/ChatGPT.app/Contents/Resources/cua_node/bin/node ./server.mjs
+00001	/Applications/ChatGPT.app/Contents/Resources/cua_node/bin/node_repl --require-browser-access
+00001	/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex-code-mode-host --listen grpc+stdio://
+00001	/System/Library/PrivateFrameworks/MobileDevice.framework/Resources/MobileDeviceUpdater.app/Contents/MacOS/MobileDeviceUpdater
+00000	/usr/libexec/triald
+00001	/Applications/kitty.app/Contents/MacOS/kitty
+00001	/Applications/kitty.app/Contents/MacOS/kitten arg
+00001	/Applications/kitty.app/Contents/MacOS/kitten arg arg arg /etc/xdg/kitty/kitty.conf /Users/user/.config/kitty/kitty.conf
+00000	/Library/Developer/CommandLineTools/usr/lib/sourcekitd.framework/Versions/A/XPCServices/SourceKitService.xpc/Contents/MacOS/SourceKitService
+00000	caffeinate -i -t arg
+00000	/usr/bin/login -f -l -p arg /Applications/kitty.app/Contents/MacOS/kitten arg --shell /bin/zsh --shell-integration arg --cwd=/Users/user
+00000	-zsh
+01000	claude
+00000	/Library/Developer/CommandLineTools/usr/bin/sourcekit-lsp
+00000	/bin/zsh
+01000	claude arg arg arg arg arg arg arg arg arg arg arg
+00000	/Users/user/.local/share/claude/versions/2.1.340 --session-id arg --fork-session --resume /Users/user/.claude/projects/-Users-user/00000000-0000-0000-0000-0f0f0f0f.jsonl --allowed-tools arg --allowed-tools arg --allowed-tools arg
+01000	/Users/user/.local/bin/claude --resume arg --model arg --permission-mode arg --allowed-tools arg --allowed-tools arg --allowed-tools
