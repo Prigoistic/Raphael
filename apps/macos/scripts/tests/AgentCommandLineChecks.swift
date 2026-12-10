@@ -15,8 +15,8 @@ import Foundation
         let project = root.appendingPathComponent("projects/-Users-u")
         try? fm.createDirectory(at: project, withIntermediateDirectories: true)
         try? fm.createDirectory(at: root.appendingPathComponent("sessions"), withIntermediateDirectories: true)
-        for (pid, session) in [(11, "aaa"), (22, "bbb"), (33, "missing")] {
-            try? #"{"pid":\#(pid),"sessionId":"\#(session)","cwd":"/Users/u","status":"idle"}"#
+        for (pid, session, name) in [(11, "aaa", #""name":"decode-post-copy","nameSource":"auto","#), (22, "bbb", #""name":"u-a2","nameSource":"derived","#), (33, "missing", "")] {
+            try? #"{"pid":\#(pid),"sessionId":"\#(session)",\#(name)"cwd":"/Users/u","status":"idle"}"#
                 .write(to: root.appendingPathComponent("sessions/\(pid).json"), atomically: true, encoding: .utf8)
         }
         for session in ["aaa", "bbb", "newest"] {
@@ -30,6 +30,10 @@ import Foundation
             if let found, found.path != project.appendingPathComponent("\(session!).jsonl").path {
                 failures.append("pid \(pid) resolved to \(found.path)")
             }
+        }
+        for (pid, name) in [(11, "Decode post copy"), (22, nil), (33, nil), (44, nil)] as [(Int, String?)] {
+            let found = ClaudeSessionOwnership.sessionName(forPID: pid, claudeRoot: root.path)
+            if found != name { failures.append("pid \(pid) named \(found ?? "nothing"), expected \(name ?? "nothing")") }
         }
         return failures
     }

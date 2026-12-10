@@ -84,6 +84,10 @@ final class LiveSessionsPublisher {
     }
 
     private nonisolated func cachedTitle(_ presence: CodexActivePresence) -> String {
+        if presence.source == .claude, let pid = presence.pid,
+           let name = ClaudeSessionOwnership.sessionName(forPID: pid, claudeRoot: NSHomeDirectory() + "/.claude") {
+            return name
+        }
         if let log = presence.sessionLogPath, presence.source == .claude {
             if let title = titleCache[log] { return title }
             let title = ClaudeRunwayRecentSessionScanner.title(forLogAt: URL(fileURLWithPath: log))

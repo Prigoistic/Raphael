@@ -336,7 +336,8 @@ enum ClaudeRunwayRecentSessionScanner {
         // first prompt > project folder. (Desktop-only titles that never land
         // in the transcript can't be recovered here.)
         for candidate in [metadata.customTitle, metadata.aiTitle, metadata.firstUserText] {
-            if let text = candidate?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty {
+            let untagged = candidate?.replacingOccurrences(of: "<[^>]*>", with: " ", options: .regularExpression)
+            if let text = untagged?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty {
                 return compact(text)
             }
         }
