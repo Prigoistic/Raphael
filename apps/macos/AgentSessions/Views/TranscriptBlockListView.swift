@@ -100,46 +100,10 @@ struct BlockRowModel: Identifiable, Equatable {
         isDelta: false, toolInput: nil, isErrorOutput: false, eventID: "", rawJSON: "")
 }
 
-// MARK: - Layout constants (single source of truth, shared by cell + measurement)
-
-private enum CardMetrics {
-    static let accentBarWidth: CGFloat = 3
-    static let cornerRadius: CGFloat = 6
-    /// Leading gap between the accent bar and text content.
-    /// Symmetric with the trailing inset so card text is optically centered.
-    static let contentLeadingInset: CGFloat = LayoutTokens.md
-    static let contentTrailingInset: CGFloat = LayoutTokens.md
-    static let headerHeight: CGFloat = 22
-    /// Vertical gap between header baseline block and the body text.
-    static let headerToBodyGap: CGFloat = 2
-    static let bodyBottomInset: CGFloat = 8
-    static let bodyTopInsetWhenNoHeader: CGFloat = 4
-    /// Minimum card height for empty-text blocks.
-    static let minCardHeight: CGFloat = headerHeight + 12
-    /// Background tint alpha for the role-tinted card fill (HIG-quiet).
-    static let cardTintAlpha: CGFloat = 0.06
-    /// Collapsed tool-card height: header row only (~28pt design target).
-    /// Exactly headerHeight + bodyBottomInset so the measured height equals
-    /// the Auto Layout solution for the collapsed shape (header 22 + zero-gap
-    /// zero-height body + zero-height showAll + 8pt bottom inset) — anything
-    /// smaller forces a negative body height out of the constraint chain.
-    static let toolCardCollapsedHeight: CGFloat = headerHeight + bodyBottomInset
-    /// Thin separator row height for `.meta` blocks (no card chrome).
-    static let metaSeparatorHeight: CGFloat = 14
-    /// Expanded tool body is truncated to this many lines before a
-    /// "Show all N lines" affordance takes over.
-    static let toolBodyTruncationLineLimit = 20
-    /// Height of the "Show all N lines" SwiftUI affordance row.
-    static let showAllRowHeight: CGFloat = 20
-
-    /// Horizontal space consumed by chrome; body text width = tableWidth - this.
-    static var horizontalChrome: CGFloat { accentBarWidth + contentLeadingInset + contentTrailingInset }
-}
-
 // MARK: - Representable
 
-/// Rich-mode block list. Renders the windowed `LogicalBlock` stream as cards in
-/// an `NSTableView` (accent bar + SwiftUI role header + selectable NSTextView).
+/// Rich-mode block list. Renders the windowed `LogicalBlock` stream as reader
+/// rows in an `NSTableView` (see `TranscriptReaderStyle` and `BlockCardCellView`).
 ///
 /// `@Observable` discipline: `updateNSView` reads `derivedState.snapshot`
 /// (blocks + totalBlockCount) so SwiftUI tracks those reads and re-invokes us on
@@ -260,7 +224,7 @@ struct TranscriptBlockListView: NSViewRepresentable {
         table.allowsColumnReordering = false
         table.allowsColumnSelection = false
         table.gridStyleMask = []
-        table.intercellSpacing = NSSize(width: 0, height: 10)
+        table.intercellSpacing = .zero
         table.usesAutomaticRowHeights = false
         table.rowSizeStyle = .custom
         table.columnAutoresizingStyle = .uniformColumnAutoresizingStyle
@@ -461,7 +425,10 @@ final class BlockTableController: NSObject, NSTableViewDataSource, NSTableViewDe
     private(set) var isSpeaking = false
 
     // Current display state.
-    private(set) var rows: [BlockRowModel] = []
+    private(set) var rows: [BlockRowModel] = [] {
+        didSet { captionRowIDs = TranscriptReaderStyle.captionRowIDs(rows) }
+    }
+    private var captionRowIDs = Set<Int>()
     private var fontSize: CGFloat = 13
     private var source: SessionSource = .codex
 
@@ -832,6 +799,7 @@ final class BlockTableController: NSObject, NSTableViewDataSource, NSTableViewDe
         /// height — belt-and-suspenders with the `heightCache` clear on image-map
         /// change in `apply`.
         var imageCount: Int = 0
+        var hasCaption = false
     }
 
     private enum ToolRowHeightState: Hashable {
@@ -1693,29 +1661,24 @@ final class BlockTableController: NSObject, NSTableViewDataSource, NSTableViewDe
     /// index into `rows` — the coordinate space the selection coordinator uses.
     private func configure(cell: BlockCardCellView, forRowModel rowModel: BlockRowModel, ordinal: Int) {
         // Review cards (Task C2): a detected review row substitutes the cleaned
-        // summary for the raw block text (plain, never markdown) and recolors
-        // the accent bar with `.reviewSummary` — same override Terminal mode
-        // applies via SemanticKind.reviewSummary. nil for every non-review row,
-        // so this is a no-op there.
+        // summary for the raw block text (plain, never markdown) in a neutral
+        // callout. nil for every non-review row, so this is a no-op there.
         let reviewText = reviewSummary(for: rowModel)
-        let accentOverride: NSColor? = reviewText != nil
-            ? TranscriptColorSystem.semanticAccent(.reviewSummary)
-            : nil
         cell.configure(row: rowModel,
                        fontSize: fontSize,
                        source: source,
+                       rowWidth: currentRowWidth(),
+                       hasCaption: captionRowIDs.contains(rowModel.id),
                        isExpanded: expandedToolRowIDs.contains(rowModel.id),
                        showAll: showAllRowIDs.contains(rowModel.id),
-                       lineLimit: CardMetrics.toolBodyTruncationLineLimit,
+                       lineLimit: TranscriptReaderStyle.toolBodyLineLimit,
                        findMatchCount: findMatchCount(forRowID: rowModel.id),
                        renderedBody: renderedBody(for: rowModel),
                        turnChipText: turnChipText(forRowID: rowModel.id),
                        toolDurationText: toolDurationText(for: rowModel),
                        inlineImages: inlineImages(for: rowModel),
                        sessionID: sessionID ?? "",
-                       imageContentWidth: currentBodyWidth(),
                        overrideBodyText: reviewText,
-                       accentOverride: accentOverride,
                        onToggleExpansion: { [weak self] in self?.toggleToolExpansion(rowID: rowModel.id) },
                        onToggleShowAll: { [weak self] in self?.toggleShowAll(rowID: rowModel.id) })
 
@@ -1733,7 +1696,7 @@ final class BlockTableController: NSObject, NSTableViewDataSource, NSTableViewDe
         // Flash reset/paint. A recycle mid-flash re-raises alpha on the flashing
         // row and forces every other row back to base — so the pulse can never
         // get stuck on a recycled cell.
-        cell.setFlashAlpha(isFlashing(rowID: rowModel.id) ? Self.flashRaisedAlpha : CardMetrics.cardTintAlpha)
+        cell.setFlashAlpha(isFlashing(rowID: rowModel.id) ? TranscriptReaderStyle.flashAlpha : 0)
 
         // Cross-block selection wiring: stamp the ordinal + controller ref, reset
         // any stale highlight, then (if a live cross-block selection covers this
@@ -1782,8 +1745,8 @@ final class BlockTableController: NSObject, NSTableViewDataSource, NSTableViewDe
     }
 
     func tableView(_ tableView: NSTableView, heightOfRow row: Int) -> CGFloat {
-        guard rows.indices.contains(row) else { return CardMetrics.minCardHeight }
-        return measuredHeight(for: rows[row], width: currentBodyWidth())
+        guard rows.indices.contains(row) else { return TranscriptReaderStyle.separatorHeight }
+        return measuredHeight(for: rows[row], rowWidth: currentRowWidth())
     }
 
     // Prevent selection chrome entirely (belt-and-suspenders with .none style).
@@ -1791,9 +1754,10 @@ final class BlockTableController: NSObject, NSTableViewDataSource, NSTableViewDe
 
     // MARK: Height measurement
 
-    private func currentBodyWidth() -> CGFloat {
-        let tableWidth = table?.bounds.width ?? scroll?.contentView.bounds.width ?? 0
-        return max(1, tableWidth - CardMetrics.horizontalChrome)
+    /// The clip view's width: the table's column fills it, and its frame change
+    /// is what invalidates cached heights, so the two can never disagree.
+    private func currentRowWidth() -> CGFloat {
+        max(1, scroll?.contentView.bounds.width ?? table?.bounds.width ?? 0)
     }
 
     private func widthBucket(_ width: CGFloat) -> Int {
@@ -1827,7 +1791,7 @@ final class BlockTableController: NSObject, NSTableViewDataSource, NSTableViewDe
         guard expandedToolRowIDs.contains(row.id) else { return .collapsed }
         let text = renderedBodyText(for: row)
         let lineCount = text.isEmpty ? 0 : text.components(separatedBy: "\n").count
-        if lineCount > CardMetrics.toolBodyTruncationLineLimit && !showAllRowIDs.contains(row.id) {
+        if lineCount > TranscriptReaderStyle.toolBodyLineLimit && !showAllRowIDs.contains(row.id) {
             return .expandedTruncated
         }
         return .expandedShowAll
@@ -1843,82 +1807,70 @@ final class BlockTableController: NSObject, NSTableViewDataSource, NSTableViewDe
         return imagesByBlockIndex[row.id] ?? []
     }
 
-    /// Reserved height of the image grid appended below a row's body (0 when the
-    /// row has no inline images). The image grid lays out at the SAME content
-    /// width the body uses (`width`), so the reserved height equals exactly what
-    /// `InlineImageThumbnailGridView` draws into — no clip.
-    private func inlineImageRowHeight(for row: BlockRowModel, width: CGFloat) -> CGFloat {
-        let count = inlineImages(for: row).count
-        guard count > 0 else { return 0 }
-        return InlineImageThumbnailGridView.height(imageCount: count, width: width)
-    }
-
     static func telemetryMarkerHeight(text: String, width: CGFloat) -> CGFloat {
         let rect = (text as NSString).boundingRect(
             with: NSSize(width: max(1, width), height: .greatestFiniteMagnitude),
             options: [.usesLineFragmentOrigin, .usesFontLeading],
-            attributes: [.font: NSFont.systemFont(ofSize: 11)])
+            attributes: [.font: TranscriptReaderStyle.captionFont])
         return ceil(rect.height) + 2 * LayoutTokens.sm
     }
 
-    private func measuredHeight(for row: BlockRowModel, width: CGFloat) -> CGFloat {
+    private func measuredHeight(for row: BlockRowModel, rowWidth: CGFloat) -> CGFloat {
         if row.isMeta {
             if row.primaryBlock.eventID.hasPrefix("telemetry-change-") {
-                return Self.telemetryMarkerHeight(text: row.bodyText, width: width)
+                return Self.telemetryMarkerHeight(text: row.bodyText,
+                                                  width: TranscriptReaderStyle.column(width: rowWidth).width)
             }
-            return CardMetrics.metaSeparatorHeight
+            return TranscriptReaderStyle.separatorHeight
         }
 
         let toolState = toolRowHeightState(for: row)
         let imageCount = inlineImages(for: row).count
+        let hasCaption = captionRowIDs.contains(row.id)
         let key = HeightKey(rowID: row.id,
-                            widthBucket: widthBucket(width),
+                            widthBucket: widthBucket(rowWidth),
                             fontBucket: fontBucket(fontSize),
                             toolState: toolState,
-                            imageCount: imageCount)
+                            imageCount: imageCount,
+                            hasCaption: hasCaption)
         if let cached = heightCache[key] { return cached }
 
-        // Reserved space for the inline-image grid below the body (0 for every
-        // non-image / non-user row — identical to the pre-image layout there).
-        let imageHeight = inlineImageRowHeight(for: row, width: width)
-
-        // Markdown message rows measure the RENDERED attributed string (same one
-        // the cell displays), not the raw block text — the syntax-stripped,
-        // proportional-font layout is a different height than the monospaced
-        // source. `renderedBody(for:)` returns nil for every non-markdown row, so
-        // this branch is user/assistant-only and tool/meta paths are unchanged.
-        if row.isMarkdownMessage, let body = renderedBody(for: row) {
-            let h = markdownCardHeight(body: body, width: width) + imageHeight
-            heightCache[key] = h
-            return h
+        let review = reviewSummary(for: row)
+        let treatment = TranscriptReaderStyle.treatment(kind: row.primaryBlock.kind, isToolRow: row.isToolCard,
+                                                        isHighlighted: review != nil)
+        let wrapWidth = TranscriptReaderStyle.bodyWidth(treatment, rowWidth: rowWidth)
+        var content = TranscriptReaderStyle.Content(treatment: treatment, hasCaption: hasCaption)
+        if imageCount > 0 {
+            content.imagesHeight = InlineImageThumbnailGridView.height(imageCount: imageCount, width: wrapWidth)
         }
-
-        let h: CGFloat
         switch toolState {
         case .notApplicable:
-            // Review cards (Task C2): a detected review row is a markdown
-            // message whose `renderedBody(for:)` is intentionally nil (its
-            // summary is derived, plain-text-only — see that function's doc),
-            // so it falls through to this plain-text measurement path. Measure
-            // the SAME summary string `configure` displays, not the raw
-            // block.text, or the reserved height would mismatch the rendered
-            // plain string (clip / extra whitespace).
-            let text = reviewSummary(for: row) ?? row.bodyText
-            h = Self.computeHeight(text: text, width: width, fontSize: fontSize)
+            if let body = renderedBody(for: row) {
+                content.bodySize = Self.measuredSize(of: body.attributed, width: wrapWidth)
+            } else {
+                content.bodySize = plainBodySize(review ?? row.bodyText, width: wrapWidth)
+            }
         case .collapsed:
-            h = CardMetrics.toolCardCollapsedHeight
+            break
         case .expandedTruncated:
-            let text = renderedBodyText(for: row)
-            let truncated = Self.truncatedBody(text, lineLimit: CardMetrics.toolBodyTruncationLineLimit)
-            h = Self.computeHeight(text: truncated, width: width, fontSize: fontSize)
-                + CardMetrics.showAllRowHeight
+            content.isExpanded = true
+            content.showAllHeight = TranscriptReaderStyle.showAllHeight
+            content.bodySize = plainBodySize(Self.truncatedBody(renderedBodyText(for: row),
+                                                                lineLimit: TranscriptReaderStyle.toolBodyLineLimit),
+                                             width: wrapWidth)
         case .expandedShowAll:
-            let text = renderedBodyText(for: row)
-            h = Self.computeHeight(text: text, width: width, fontSize: fontSize)
+            content.isExpanded = true
+            content.bodySize = plainBodySize(renderedBodyText(for: row), width: wrapWidth)
         }
-        let total = h + imageHeight
-        heightCache[key] = total
-        return total
+        let height = TranscriptReaderStyle.geometry(content, rowWidth: rowWidth).height
+        heightCache[key] = height
+        return height
+    }
+
+    private func plainBodySize(_ text: String, width: CGFloat) -> CGSize {
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return .zero }
+        let font = TranscriptReaderStyle.codeFont(size: fontSize)
+        return Self.measuredSize(of: NSAttributedString(string: text, attributes: [.font: font]), width: width)
     }
 
     /// Cheap order-independent signature of the inline-image map + gate, so
@@ -1946,28 +1898,6 @@ final class BlockTableController: NSObject, NSTableViewDataSource, NSTableViewDe
         let lines = text.components(separatedBy: "\n")
         guard lines.count > lineLimit else { return text }
         return lines.prefix(lineLimit).joined(separator: "\n")
-    }
-
-    /// Pure height computation: header band + measured monospaced body + insets.
-    static func computeHeight(text: String, width: CGFloat, fontSize: CGFloat) -> CGFloat {
-        let font = NSFont.monospacedSystemFont(ofSize: fontSize, weight: .regular)
-        let trimmedEmpty = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-
-        let bodyHeight: CGFloat
-        if trimmedEmpty {
-            bodyHeight = 0
-        } else {
-            let attr = NSAttributedString(string: text, attributes: [.font: font])
-            let bounding = attr.boundingRect(
-                with: NSSize(width: width, height: .greatestFiniteMagnitude),
-                options: [.usesLineFragmentOrigin, .usesFontLeading])
-            bodyHeight = ceil(bounding.height)
-        }
-
-        let content = CardMetrics.headerHeight
-            + (bodyHeight > 0 ? CardMetrics.headerToBodyGap + bodyHeight : 0)
-            + CardMetrics.bodyBottomInset
-        return max(CardMetrics.minCardHeight, content)
     }
 
     // MARK: Review cards (Task C2 parity)
@@ -2105,8 +2035,8 @@ final class BlockTableController: NSObject, NSTableViewDataSource, NSTableViewDe
                             fontBucket: fontBucket(fontSize),
                             isDark: isDark)
         if let cached = renderedBodyCache.get(key) { return cached }
-        let font = NSFont.monospacedSystemFont(ofSize: fontSize, weight: .regular)
-        let body = MarkdownBodyRenderer.render(block.text, baseFont: font, isDark: isDark)
+        let body = MarkdownBodyRenderer.render(block.text, baseFont: TranscriptReaderStyle.markdownBaseFont(size: fontSize),
+                                               isDark: isDark)
         renderedBodyCache.set(key, body)
         return body
     }
@@ -2118,8 +2048,8 @@ final class BlockTableController: NSObject, NSTableViewDataSource, NSTableViewDe
     /// controller measures `renderedBody.attributed` and the cell sets that exact
     /// object into `bodyText.textStorage` (attribute parity; the Phase-1 ShowAll
     /// bug class where a differently-attributed measure string clipped the body).
-    static func measuredHeight(of attributed: NSAttributedString, width: CGFloat) -> CGFloat {
-        guard attributed.length > 0 else { return 0 }
+    static func measuredSize(of attributed: NSAttributedString, width: CGFloat) -> CGSize {
+        guard attributed.length > 0 else { return .zero }
         let storage = NSTextStorage(attributedString: attributed)
         let container = NSTextContainer(size: NSSize(width: width, height: .greatestFiniteMagnitude))
         container.lineFragmentPadding = 0
@@ -2127,40 +2057,27 @@ final class BlockTableController: NSObject, NSTableViewDataSource, NSTableViewDe
         manager.addTextContainer(container)
         storage.addLayoutManager(manager)
         manager.ensureLayout(for: container)
-        return ceil(manager.usedRect(for: container).height)
-    }
-
-    /// Card height for a markdown row: header band + measured markdown body +
-    /// insets, mirroring `computeHeight`'s chrome math but measuring the rendered
-    /// attributed string instead of a monospaced plain string.
-    private func markdownCardHeight(body: RenderedBody, width: CGFloat) -> CGFloat {
-        let bodyHeight = Self.measuredHeight(of: body.attributed, width: width)
-        let content = CardMetrics.headerHeight
-            + (bodyHeight > 0 ? CardMetrics.headerToBodyGap + bodyHeight : 0)
-            + CardMetrics.bodyBottomInset
-        return max(CardMetrics.minCardHeight, content)
+        let used = manager.usedRect(for: container)
+        return CGSize(width: ceil(used.width), height: ceil(used.height))
     }
 
     // MARK: Width change handling
 
     private func handleWidthChangeIfNeeded() {
-        let bucket = widthBucket(currentBodyWidth())
+        let bucket = widthBucket(currentRowWidth())
         guard Self.shouldInvalidateForWidth(oldBucket: lastMeasuredWidthBucket, newBucket: bucket) else { return }
         lastMeasuredWidthBucket = bucket
         // Width invalidation: the cache key includes the width bucket, so stale
         // entries simply miss; clear to bound memory, then re-note heights.
         heightCache.removeAll(keepingCapacity: true)
         noteAllHeightsChanged()
-        // A width change can reflow the image grid (column count → row count →
-        // total height). The row's re-measured height above is correct, but each
-        // visible image cell's own `imageGridHeightConstraint` is only refreshed
-        // by a reconfigure — so re-drive the grid on visible image rows to keep
-        // the constraint's reserved height in sync with the reflowed layout.
+        // A width change can reflow the image grid; reconfigure visible image
+        // rows so their grids lay out at the new width.
         reconfigureVisibleImageRows()
     }
 
     /// Re-run `configure` on the visible rows that carry inline images, so their
-    /// `imageGridHeightConstraint` tracks a width-driven column/row reflow. Scoped
+    /// grids track a width-driven column/row reflow. Scoped
     /// to image rows to avoid the cost of re-rendering every visible markdown body
     /// on a plain width change (non-image rows already re-measure without a
     /// reconfigure, matching the existing width-change discipline).
@@ -2262,7 +2179,8 @@ final class BlockTableController: NSObject, NSTableViewDataSource, NSTableViewDe
         }
 
         NSAnimationContext.runAnimationGroup { ctx in
-            ctx.duration = 0.15
+            ctx.duration = TranscriptReaderStyle.disclosureDuration
+            ctx.timingFunction = TranscriptReaderStyle.disclosureTiming
             table.noteHeightOfRows(withIndexesChanged: IndexSet(integer: rowIndex))
         }
 
@@ -2903,7 +2821,7 @@ final class BlockTableController: NSObject, NSTableViewDataSource, NSTableViewDe
         let matchOffset = BlockCardCellView.expandedToolBodyOffset(blocks: row.toolBlocks, ownerIndex: ownerIdx)
             + NSMaxRange(match.rangeInBlockText)
         if TranscriptFindNavigator.matchExceedsTruncationFold(
-            fullBodyText: fullBody, matchEndOffset: matchOffset, lineLimit: CardMetrics.toolBodyTruncationLineLimit),
+            fullBodyText: fullBody, matchEndOffset: matchOffset, lineLimit: TranscriptReaderStyle.toolBodyLineLimit),
            !showAllRowIDs.contains(row.id) {
             showAllRowIDs.insert(row.id)
             autoShowedAllByFind.insert(row.id)
@@ -3025,8 +2943,8 @@ final class BlockTableController: NSObject, NSTableViewDataSource, NSTableViewDe
         // its first-N-lines prefix (truncated, showAll off).
         let full = row.bodyText // == block.text for a lone block
         let lines = full.components(separatedBy: "\n")
-        if lines.count > CardMetrics.toolBodyTruncationLineLimit && !showAllRowIDs.contains(row.id) {
-            let visible = lines.prefix(CardMetrics.toolBodyTruncationLineLimit).joined(separator: "\n")
+        if lines.count > TranscriptReaderStyle.toolBodyLineLimit && !showAllRowIDs.contains(row.id) {
+            let visible = lines.prefix(TranscriptReaderStyle.toolBodyLineLimit).joined(separator: "\n")
             return .expandedSingleToolTruncated(visibleUTF16Len: (visible as NSString).length)
         }
         return .expandedSingleToolFull
@@ -3059,19 +2977,17 @@ final class BlockTableController: NSObject, NSTableViewDataSource, NSTableViewDe
             // Cell not realized yet; the marked id will pulse on next configure.
             return
         }
-        cell.setFlashAlpha(Self.flashRaisedAlpha)
+        cell.setFlashAlpha(TranscriptReaderStyle.flashAlpha)
         NSAnimationContext.runAnimationGroup { ctx in
             ctx.duration = 0.45
-            cell.animateFlashAlpha(to: CardMetrics.cardTintAlpha)
+            cell.animateFlashAlpha(to: 0)
         } completionHandler: { [weak self] in
             guard let self, self.flashingRowID == rowID else { return }
             self.flashingRowID = nil
-            cell.setFlashAlpha(CardMetrics.cardTintAlpha)
+            cell.setFlashAlpha(0)
         }
     }
 
-    /// Raised card-fill alpha at the start of a jump flash.
-    static let flashRaisedAlpha: CGFloat = 0.28
 
     /// Whether a given row should render with a raised flash alpha (queried by
     /// `configure` so a recycle mid-flash paints the pulse instead of dropping
@@ -3091,8 +3007,8 @@ final class BlockTableController: NSObject, NSTableViewDataSource, NSTableViewDe
             guard expandedToolRowIDs.contains(row.id) else { return "" } // collapsed ⇒ excluded
             let full = renderedBodyText(for: row)
             let lines = full.components(separatedBy: "\n")
-            if lines.count > CardMetrics.toolBodyTruncationLineLimit && !showAllRowIDs.contains(row.id) {
-                return lines.prefix(CardMetrics.toolBodyTruncationLineLimit).joined(separator: "\n")
+            if lines.count > TranscriptReaderStyle.toolBodyLineLimit && !showAllRowIDs.contains(row.id) {
+                return lines.prefix(TranscriptReaderStyle.toolBodyLineLimit).joined(separator: "\n")
             }
             return full
         }
@@ -3408,8 +3324,8 @@ final class BlockTableController: NSObject, NSTableViewDataSource, NSTableViewDe
 /// `needsDisplay` and on effective-appearance changes — so the dynamic color
 /// re-resolves per mode, view-locally, with no notification observers.
 final class DynamicFillView: NSView {
-    /// Dynamic base color. Alpha is applied at resolve time so the tint always
-    /// derives from the CURRENT appearance's resolution of the base color.
+    /// Dynamic base color. `fillAlpha` multiplies its alpha at resolve time, so
+    /// the tint always derives from the CURRENT appearance's resolution.
     var fillColor: NSColor = .clear { didSet { needsDisplay = true } }
     var fillAlpha: CGFloat = 1 { didSet { needsDisplay = true } }
     /// Stored (not layer-only) so a recreated backing layer — e.g. after a
@@ -3432,9 +3348,17 @@ final class DynamicFillView: NSView {
     override var wantsUpdateLayer: Bool { true }
 
     override func updateLayer() {
-        layer?.backgroundColor = fillColor.withAlphaComponent(fillAlpha).cgColor
+        layer?.backgroundColor = resolvedFill(alpha: fillAlpha)
         layer?.cornerRadius = cornerRadius
         layer?.masksToBounds = masksToBounds
+    }
+
+    private func resolvedFill(alpha: CGFloat) -> CGColor {
+        var color = fillColor.cgColor
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            color = fillColor.withAlphaComponent(fillColor.alphaComponent * alpha).cgColor
+        }
+        return color
     }
 
     /// Animate the fill alpha from its current value down to `target` (used for
@@ -3442,13 +3366,13 @@ final class DynamicFillView: NSView {
     /// keeps it stable after the animation and a later recycle can't snap it
     /// back to a raised value.
     func animateFillAlpha(to target: CGFloat, duration: CFTimeInterval) {
-        let from = fillColor.withAlphaComponent(fillAlpha).cgColor
+        let from = resolvedFill(alpha: fillAlpha)
         fillAlpha = target
         needsDisplay = true
         layer?.displayIfNeeded()
         let anim = CABasicAnimation(keyPath: "backgroundColor")
         anim.fromValue = from
-        anim.toValue = fillColor.withAlphaComponent(target).cgColor
+        anim.toValue = resolvedFill(alpha: target)
         anim.duration = duration
         anim.timingFunction = CAMediaTimingFunction(name: .easeOut)
         layer?.add(anim, forKey: "flash")
@@ -3457,32 +3381,26 @@ final class DynamicFillView: NSView {
 
 // MARK: - Card cell
 
-/// A card row: a 3pt accent bar, a SwiftUI header hosted in an NSHostingView,
-/// and a selectable NSTextView body. Reused across rows — `configure` fully
-/// resets all mutable state.
-///
-/// Tool cards (`.toolCall`/`.toolOut`/`.toolGroup`) render the SAME chrome but
-/// swap the header for a clickable chevron+summary row and default to
-/// collapsed (body hidden). `.meta` rows collapse to a thin separator with no
-/// card chrome at all.
+/// One reader row: a speaker caption with a bubble or unboxed prose body, a
+/// quiet disclosure line for tool activity, or a hairline for `.meta`. Frames
+/// come from `TranscriptReaderStyle.geometry`, the same function the controller
+/// measures row heights with. Reused across rows — `configure` resets all state.
 final class BlockCardCellView: NSTableCellView {
     static let reuseID = NSUserInterfaceItemIdentifier("BlockCardCellView")
 
-    private let cardBackground = DynamicFillView()
-    private let accentBar = DynamicFillView()
+    private let surface = DynamicFillView()
+    private let flash = DynamicFillView()
+    private let rail = DynamicFillView()
     let bodyText = SelectableBlockTextView()
-    private var headerHost: NSHostingView<BlockCardHeader>?
-    private var showAllHost: NSHostingView<ShowAllRow>?
-    private let metaSeparator = DynamicFillView()
+    private let headerHost = NSHostingView(rootView: BlockCardHeader.empty)
+    private let showAllHost = NSHostingView(rootView: ShowAllRow(lineCount: 0, action: {}))
     private let telemetryLabel = NSTextField(wrappingLabelWithString: "")
-    /// Inline-image grid (Task C1), a sibling BELOW `showAllHost`. Native AppKit
-    /// (no hosting view) so it recycles cleanly and cancels its own decodes.
     private let imageGrid = InlineImageThumbnailGridView()
 
-    private var bodyTopConstraint: NSLayoutConstraint?
-    private var headerHeightConstraint: NSLayoutConstraint?
-    private var showAllHeightConstraint: NSLayoutConstraint?
-    private var imageGridHeightConstraint: NSLayoutConstraint?
+    private var content = TranscriptReaderStyle.Content(treatment: .separator)
+    private var imageCount = 0
+
+    override var isFlipped: Bool { true }
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -3496,141 +3414,40 @@ final class BlockCardCellView: NSTableCellView {
 
     private func buildViewTree() {
         wantsLayer = true
-        telemetryLabel.translatesAutoresizingMaskIntoConstraints = false
-        telemetryLabel.font = .systemFont(ofSize: 11)
-        telemetryLabel.textColor = .secondaryLabelColor
+        flash.fillColor = NSColor(RaphaelIdentity.accent)
+        flash.fillAlpha = 0
+        flash.cornerRadius = TranscriptReaderStyle.calloutRadius
+        rail.fillColor = .separatorColor
+        surface.masksToBounds = true
+
+        telemetryLabel.font = TranscriptReaderStyle.captionFont
+        telemetryLabel.textColor = .tertiaryLabelColor
+        telemetryLabel.alignment = .center
         telemetryLabel.isHidden = true
-        addSubview(telemetryLabel)
-        NSLayoutConstraint.activate([
-            telemetryLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: CardMetrics.accentBarWidth + CardMetrics.contentLeadingInset),
-            telemetryLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -CardMetrics.contentTrailingInset),
-            telemetryLabel.centerYAnchor.constraint(equalTo: centerYAnchor)
-        ])
 
-        // DynamicFillView sets wantsLayer in its own init. cornerRadius/
-        // masksToBounds are stored properties re-applied on every
-        // updateLayer() pass, so a recreated backing layer keeps the radius.
-        cardBackground.cornerRadius = CardMetrics.cornerRadius
-        cardBackground.masksToBounds = true
-        cardBackground.fillAlpha = CardMetrics.cardTintAlpha
-        cardBackground.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(cardBackground)
-
-        accentBar.translatesAutoresizingMaskIntoConstraints = false
-        cardBackground.addSubview(accentBar)
-
-        bodyText.translatesAutoresizingMaskIntoConstraints = false
         bodyText.isEditable = false
         bodyText.isSelectable = true
         bodyText.drawsBackground = false
         bodyText.isRichText = false
         bodyText.textContainerInset = .zero
         bodyText.textContainer?.lineFragmentPadding = 0
-        bodyText.textContainer?.widthTracksTextView = true
-        bodyText.isVerticallyResizable = true
+        bodyText.textContainer?.widthTracksTextView = false
+        bodyText.isVerticallyResizable = false
         bodyText.isHorizontallyResizable = false
-        cardBackground.addSubview(bodyText)
 
-        let host = NSHostingView(rootView: BlockCardHeader(kind: .meta, timestamp: nil, accent: .secondary,
-                                                            toolMode: nil))
-        host.translatesAutoresizingMaskIntoConstraints = false
-        cardBackground.addSubview(host)
-        headerHost = host
-
-        let showAll = NSHostingView(rootView: ShowAllRow(lineCount: 0, action: {}))
-        showAll.translatesAutoresizingMaskIntoConstraints = false
-        showAll.isHidden = true
-        cardBackground.addSubview(showAll)
-        showAllHost = showAll
-
-        // Inline-image grid: below the show-all row, above the card's bottom
-        // inset. Hidden with zero height by default (every non-image row).
+        showAllHost.isHidden = true
+        imageGrid.translatesAutoresizingMaskIntoConstraints = true
         imageGrid.isHidden = true
-        cardBackground.addSubview(imageGrid)
-
-        // Thin separator for `.meta` rows — hidden unless configure() selects
-        // meta mode.
-        metaSeparator.translatesAutoresizingMaskIntoConstraints = false
-        metaSeparator.fillColor = .tertiaryLabelColor
-        metaSeparator.fillAlpha = 0.35
-        metaSeparator.isHidden = true
-        addSubview(metaSeparator)
-
-        // Card fills the cell; accent bar pinned leading full-height; header at
-        // top; body below header with trailing/bottom insets; show-all row
-        // below body.
-        let headerHeight = host.heightAnchor.constraint(equalToConstant: CardMetrics.headerHeight)
-        headerHeightConstraint = headerHeight
-
-        let bodyTop = bodyText.topAnchor.constraint(equalTo: host.bottomAnchor,
-                                                    constant: CardMetrics.headerToBodyGap)
-        bodyTopConstraint = bodyTop
-
-        let showAllHeight = showAll.heightAnchor.constraint(equalToConstant: CardMetrics.showAllRowHeight)
-        showAllHeightConstraint = showAllHeight
-
-        let imageGridHeight = imageGrid.heightAnchor.constraint(equalToConstant: 0)
-        imageGridHeightConstraint = imageGridHeight
-
-        NSLayoutConstraint.activate([
-            cardBackground.leadingAnchor.constraint(equalTo: leadingAnchor),
-            cardBackground.trailingAnchor.constraint(equalTo: trailingAnchor),
-            cardBackground.topAnchor.constraint(equalTo: topAnchor),
-            cardBackground.bottomAnchor.constraint(equalTo: bottomAnchor),
-
-            accentBar.leadingAnchor.constraint(equalTo: cardBackground.leadingAnchor),
-            accentBar.topAnchor.constraint(equalTo: cardBackground.topAnchor),
-            accentBar.bottomAnchor.constraint(equalTo: cardBackground.bottomAnchor),
-            accentBar.widthAnchor.constraint(equalToConstant: CardMetrics.accentBarWidth),
-
-            host.leadingAnchor.constraint(equalTo: accentBar.trailingAnchor,
-                                          constant: CardMetrics.contentLeadingInset),
-            host.trailingAnchor.constraint(equalTo: cardBackground.trailingAnchor,
-                                           constant: -CardMetrics.contentTrailingInset),
-            host.topAnchor.constraint(equalTo: cardBackground.topAnchor),
-            headerHeight,
-
-            bodyText.leadingAnchor.constraint(equalTo: accentBar.trailingAnchor,
-                                              constant: CardMetrics.contentLeadingInset),
-            bodyText.trailingAnchor.constraint(equalTo: cardBackground.trailingAnchor,
-                                               constant: -CardMetrics.contentTrailingInset),
-            bodyTop,
-
-            showAll.leadingAnchor.constraint(equalTo: accentBar.trailingAnchor,
-                                             constant: CardMetrics.contentLeadingInset),
-            showAll.trailingAnchor.constraint(equalTo: cardBackground.trailingAnchor,
-                                              constant: -CardMetrics.contentTrailingInset),
-            showAll.topAnchor.constraint(equalTo: bodyText.bottomAnchor),
-            showAllHeight,
-            showAll.bottomAnchor.constraint(lessThanOrEqualTo: cardBackground.bottomAnchor,
-                                            constant: -CardMetrics.bodyBottomInset),
-
-            // Image grid sits directly below the (usually zero-height) show-all
-            // row and matches the body's content width. Its height is driven by
-            // configure(); the <= bottom constraint keeps it inside the card's
-            // reserved height (measuredHeight adds the same grid height).
-            imageGrid.leadingAnchor.constraint(equalTo: accentBar.trailingAnchor,
-                                               constant: CardMetrics.contentLeadingInset),
-            imageGrid.trailingAnchor.constraint(equalTo: cardBackground.trailingAnchor,
-                                                constant: -CardMetrics.contentTrailingInset),
-            imageGrid.topAnchor.constraint(equalTo: showAll.bottomAnchor),
-            imageGridHeight,
-            imageGrid.bottomAnchor.constraint(lessThanOrEqualTo: cardBackground.bottomAnchor,
-                                              constant: -CardMetrics.bodyBottomInset),
-
-            metaSeparator.leadingAnchor.constraint(equalTo: leadingAnchor, constant: CardMetrics.contentLeadingInset),
-            metaSeparator.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -CardMetrics.contentTrailingInset),
-            metaSeparator.centerYAnchor.constraint(equalTo: centerYAnchor),
-            metaSeparator.heightAnchor.constraint(equalToConstant: 1)
-        ])
+        for view in [flash, surface, rail, headerHost, bodyText, showAllHost, imageGrid, telemetryLabel] as [NSView] {
+            addSubview(view)
+        }
     }
 
-    /// Fully reset all reused state. Guards against the classic recycling bug
-    /// (stale text/color/hosting-view). Updates the hosting view's `rootView`
-    /// in place — never recreates the NSHostingView.
     func configure(row: BlockRowModel,
                    fontSize: CGFloat,
                    source: SessionSource,
+                   rowWidth: CGFloat,
+                   hasCaption: Bool,
                    isExpanded: Bool,
                    showAll: Bool,
                    lineLimit: Int,
@@ -3640,204 +3457,170 @@ final class BlockCardCellView: NSTableCellView {
                    toolDurationText: String? = nil,
                    inlineImages: [InlineSessionImage] = [],
                    sessionID: String = "",
-                   imageContentWidth: CGFloat = 0,
                    overrideBodyText: String? = nil,
-                   accentOverride: NSColor? = nil,
                    onToggleExpansion: @escaping () -> Void,
                    onToggleShowAll: @escaping () -> Void) {
-        // Recycle hygiene (Task 10): drop any find highlight the previous
-        // occupant left before this row's body string is (re)assigned below. The
-        // controller re-applies the correct highlights right after configure for
-        // rows that participate in the active query.
         bodyText.clearFindHighlights()
-        // Inline-image hygiene (Task C1): reset the grid up front so a recycled
-        // cell that WAS an image row shows no stale image and leaks no decode
-        // Task. Re-populated below only for a user message row with images.
         resetImageGrid()
         telemetryLabel.isHidden = true
         telemetryLabel.stringValue = ""
-        if row.isMeta {
-            configureMetaSeparator()
-            if row.primaryBlock.eventID.hasPrefix("telemetry-change-") {
-                metaSeparator.isHidden = true
-                telemetryLabel.stringValue = row.bodyText
-                telemetryLabel.isHidden = false
-            }
-            return
-        }
+        showAllHost.isHidden = true
+        headerHost.isHidden = false
+        surface.isHidden = false
+        rail.isHidden = true
 
         let block = row.primaryBlock
-        // Review cards (Task C2): the controller passes `.reviewSummary` here
-        // whenever `reviewSummary(for:)` detected a review row — overrides the
-        // normal kind-based accent (Terminal mode applies the same override via
-        // SemanticKind.reviewSummary).
-        let accent = accentOverride ?? Self.accentColor(kind: block.kind, source: source)
+        let treatment = TranscriptReaderStyle.treatment(kind: block.kind, isToolRow: row.isToolCard,
+                                                        isHighlighted: overrideBodyText != nil)
+        content = TranscriptReaderStyle.Content(treatment: treatment, hasCaption: hasCaption)
+        surface.fillColor = TranscriptReaderStyle.fill(treatment, kind: block.kind) ?? .clear
+        surface.fillAlpha = 1
+        surface.cornerRadius = treatment == .bubble ? TranscriptReaderStyle.bubbleRadius : TranscriptReaderStyle.calloutRadius
 
-        cardBackground.isHidden = false
-        metaSeparator.isHidden = true
-
-        // Accent bar + tinted card background. Store the DYNAMIC NSColor only;
-        // DynamicFillView resolves cgColor in updateLayer() at appearance time
-        // (didSet marks needsDisplay), so live dark/light flips stay correct.
-        accentBar.fillColor = accent
-        cardBackground.fillColor = accent
-
-        if row.isToolCard {
-            configureToolCard(row: row, block: block, accent: accent, fontSize: fontSize,
-                              isExpanded: isExpanded, showAll: showAll, lineLimit: lineLimit,
-                              findMatchCount: findMatchCount, toolDurationText: toolDurationText,
-                              onToggleExpansion: onToggleExpansion, onToggleShowAll: onToggleShowAll)
-            return
-        }
-
-        // Ordinary message card (user/assistant/error) — Task 5 chrome, plus
-        // Task 12 markdown for user/assistant bodies.
-        headerHeightConstraint?.constant = CardMetrics.headerHeight
-        // isHidden does NOT relax constraints in AppKit: the showAll chain
-        // (showAll.top == bodyText.bottom, height, bottom <= card.bottom-inset)
-        // stays active, so the height constant MUST be zeroed whenever the row
-        // is hidden or every non-truncated card demands bodyText.bottom + 20pt
-        // that measuredHeight doesn't provide (clipping/log spam).
-        showAllHeightConstraint?.constant = 0
-        showAllHost?.isHidden = true
-
-        bodyText.textContainer?.widthTracksTextView = true
-        bodyText.isHidden = false
-
-        let isEmpty: Bool
-        if let renderedBody {
-            // Markdown message: set the RENDERED attributed string (the exact
-            // object the controller measured, so height parity holds — the
-            // Phase-1 ShowAll bug class). No plain `bodyText.string` assignment,
-            // no monospaced-font override: the attributed runs carry their own
-            // fonts (proportional prose, monospaced inline code).
-            bodyText.textColor = .labelColor // insertion/caret default for selection
-            if let storage = bodyText.textStorage {
-                storage.setAttributedString(renderedBody.attributed)
+        switch treatment {
+        case .separator:
+            configureSeparator(row: row)
+        case .event:
+            configureEvent(row: row, block: block, fontSize: fontSize, isExpanded: isExpanded,
+                           showAll: showAll, lineLimit: lineLimit, findMatchCount: findMatchCount,
+                           toolDurationText: toolDurationText,
+                           onToggleExpansion: onToggleExpansion, onToggleShowAll: onToggleShowAll)
+        case .bubble, .prose, .callout:
+            configureMessage(row: row, block: block, source: source, fontSize: fontSize,
+                             renderedBody: renderedBody, overrideBodyText: overrideBodyText,
+                             turnChipText: turnChipText)
+            if block.kind == .user, !inlineImages.isEmpty {
+                imageCount = inlineImages.count
+                imageGrid.isHidden = false
+                imageGrid.configure(images: inlineImages, sessionID: sessionID)
             }
-            isEmpty = renderedBody.attributed.length == 0
-        } else {
-            // Non-markdown message: plain monospaced string. Either an error
-            // card (Task 5), or — when `overrideBodyText` is non-nil — a
-            // detected review row's cleaned summary (Task C2): the summary is
-            // DERIVED text (≠ block.text), so it renders PLAIN, never markdown,
-            // exactly like this existing plain-text path.
-            let displayText = overrideBodyText ?? row.bodyText
-            bodyText.font = .monospacedSystemFont(ofSize: fontSize, weight: .regular)
+        }
+        layoutRow(width: rowWidth > 0 ? rowWidth : bounds.width)
+    }
+
+    private func configureMessage(row: BlockRowModel,
+                                  block: SessionTranscriptBuilder.LogicalBlock,
+                                  source: SessionSource,
+                                  fontSize: CGFloat,
+                                  renderedBody: RenderedBody?,
+                                  overrideBodyText: String?,
+                                  turnChipText: String) {
+        if let renderedBody {
             bodyText.textColor = .labelColor
-            bodyText.string = displayText
-            isEmpty = displayText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            bodyText.textStorage?.setAttributedString(renderedBody.attributed)
+        } else {
+            bodyText.font = TranscriptReaderStyle.codeFont(size: fontSize)
+            bodyText.textColor = .labelColor
+            bodyText.string = overrideBodyText ?? row.bodyText
         }
-
-        bodyTopConstraint?.constant = isEmpty ? 0 : CardMetrics.headerToBodyGap
-        bodyText.isHidden = isEmpty
-
-        let header = BlockCardHeader(kind: block.kind, timestamp: block.timestamp,
-                                     accent: Color(nsColor: accent), toolMode: nil,
-                                     turnChipText: turnChipText)
-        headerHost?.rootView = header
-
-        // Inline images below the body (user rows only; the controller passes a
-        // non-empty array only for a `.user` row with mapped images and the gate
-        // on). Height is reserved by the controller's `measuredHeight`, so the
-        // grid draws into space the card already accounts for — no clip.
-        if block.kind == .user, !inlineImages.isEmpty {
-            imageGrid.isHidden = false
-            // Reserve EXACTLY the height the controller measured for this row, so
-            // the card's reserved space and the grid's own height agree (no clip,
-            // no over-reserve). The controller passes its `currentBodyWidth()`;
-            // fall back to the card's own content width only if it wasn't supplied
-            // (e.g. a direct configure before layout settles).
-            let width = imageContentWidth > 0 ? imageContentWidth : imageGridContentWidth()
-            imageGridHeightConstraint?.constant = InlineImageThumbnailGridView.height(
-                imageCount: inlineImages.count, width: width)
-            imageGrid.configure(images: inlineImages, sessionID: sessionID)
-        }
+        bodyText.isHidden = bodyText.string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        headerHost.isHidden = !content.hasCaption
+        headerHost.rootView = BlockCardHeader(kind: block.kind, source: source, timestamp: block.timestamp,
+                                              toolMode: nil, turnChipText: turnChipText)
     }
 
-    /// Content width the image grid lays out at — card width minus chrome. Used
-    /// only as a fallback when the controller didn't supply its measured width.
-    private func imageGridContentWidth() -> CGFloat {
-        let cardWidth = cardBackground.bounds.width > 0 ? cardBackground.bounds.width : bounds.width
-        return max(1, cardWidth - CardMetrics.horizontalChrome)
-    }
-
-    /// Cancel any in-flight image decode, clear tiles, hide the grid, and zero
-    /// its reserved height. Called from `configure` (up front) and
-    /// `prepareForReuse` so a recycled cell never shows a stale image or leaks a
-    /// decode Task.
-    private func resetImageGrid() {
-        imageGrid.reset()
-        imageGrid.isHidden = true
-        imageGridHeightConstraint?.constant = 0
-    }
-
-    private func configureToolCard(row: BlockRowModel,
-                                    block: SessionTranscriptBuilder.LogicalBlock,
-                                    accent: NSColor,
-                                    fontSize: CGFloat,
-                                    isExpanded: Bool,
-                                    showAll: Bool,
-                                    lineLimit: Int,
-                                    findMatchCount: Int,
-                                    toolDurationText: String?,
-                                    onToggleExpansion: @escaping () -> Void,
-                                    onToggleShowAll: @escaping () -> Void) {
-        headerHeightConstraint?.constant = CardMetrics.headerHeight
-
+    private func configureEvent(row: BlockRowModel,
+                                block: SessionTranscriptBuilder.LogicalBlock,
+                                fontSize: CGFloat,
+                                isExpanded: Bool,
+                                showAll: Bool,
+                                lineLimit: Int,
+                                findMatchCount: Int,
+                                toolDurationText: String?,
+                                onToggleExpansion: @escaping () -> Void,
+                                onToggleShowAll: @escaping () -> Void) {
         let toolBlocks = row.toolBlocks
-        let groupCount = toolBlocks.count
-        let isGroup = groupCount >= 2
-        // A merged group's blocks may mix tool names — "N tool calls" stands
-        // alone without a (potentially misleading) single toolName badge.
-        let headerSummary = isGroup
-            ? "\(groupCount) tool calls"
-            : TranscriptToolSummary.summary(toolName: block.toolName, toolInput: block.toolInput)
-
+        let calls = toolBlocks.filter { $0.kind == .toolCall }
+        let isSolo = toolBlocks.count == 1
+            || (toolBlocks.count == 2 && toolBlocks[0].kind == .toolCall && toolBlocks[1].kind == .toolOut)
+        let lead = calls.first ?? block
+        let callCount = calls.isEmpty ? toolBlocks.count : calls.count
+        let summary = isSolo
+            ? TranscriptToolSummary.summary(toolName: lead.toolName, toolInput: lead.toolInput)
+            : "\(callCount) tool calls"
         let toolMode = BlockCardHeader.ToolMode(
             isExpanded: isExpanded,
-            summary: headerSummary,
-            toolName: isGroup ? nil : block.toolName,
+            summary: summary,
+            toolName: isSolo ? lead.toolName : nil,
+            isGroup: !isSolo,
             findMatchCount: findMatchCount,
             durationText: toolDurationText,
             onToggle: onToggleExpansion)
-        let header = BlockCardHeader(kind: block.kind, timestamp: block.timestamp,
-                                     accent: Color(nsColor: accent), toolMode: toolMode)
-        headerHost?.rootView = header
-
-        bodyText.font = .monospacedSystemFont(ofSize: fontSize, weight: .regular)
-        bodyText.textColor = .labelColor
-        bodyText.textContainer?.widthTracksTextView = true
+        headerHost.rootView = BlockCardHeader(kind: lead.kind, source: nil, timestamp: block.timestamp,
+                                              toolMode: toolMode)
+        content.isExpanded = isExpanded
+        bodyText.font = TranscriptReaderStyle.codeFont(size: fontSize)
+        bodyText.textColor = .secondaryLabelColor
 
         guard isExpanded else {
-            // Collapsed: header row only, body + show-all hidden. Clear the
-            // body string too — a live expanded→collapsed toggle reconfigures
-            // this same cell without a prepareForReuse pass.
             bodyText.string = ""
             bodyText.isHidden = true
-            bodyTopConstraint?.constant = 0
-            showAllHeightConstraint?.constant = 0
-            showAllHost?.isHidden = true
             return
         }
-
+        rail.isHidden = false
         let fullText = Self.expandedToolBodyText(blocks: toolBlocks)
         let lines = fullText.components(separatedBy: "\n")
         let isTruncated = lines.count > lineLimit && !showAll
-
         bodyText.string = isTruncated ? lines.prefix(lineLimit).joined(separator: "\n") : fullText
-        let isEmpty = fullText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        bodyText.isHidden = isEmpty
-        bodyTopConstraint?.constant = isEmpty ? 0 : CardMetrics.headerToBodyGap
-
+        bodyText.isHidden = fullText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         if isTruncated {
-            showAllHeightConstraint?.constant = CardMetrics.showAllRowHeight
-            showAllHost?.rootView = ShowAllRow(lineCount: lines.count, action: onToggleShowAll)
-            showAllHost?.isHidden = false
-        } else {
-            showAllHeightConstraint?.constant = 0
-            showAllHost?.isHidden = true
+            content.showAllHeight = TranscriptReaderStyle.showAllHeight
+            showAllHost.rootView = ShowAllRow(lineCount: lines.count, action: onToggleShowAll)
+            showAllHost.isHidden = false
         }
+    }
+
+    private func configureSeparator(row: BlockRowModel) {
+        bodyText.string = ""
+        bodyText.isHidden = true
+        headerHost.isHidden = true
+        surface.fillColor = .separatorColor
+        surface.fillAlpha = 1
+        if row.primaryBlock.eventID.hasPrefix("telemetry-change-") {
+            surface.isHidden = true
+            telemetryLabel.stringValue = row.bodyText
+            telemetryLabel.isHidden = false
+        }
+    }
+
+    override func layout() {
+        super.layout()
+        layoutRow(width: bounds.width)
+    }
+
+    private func layoutRow(width: CGFloat) {
+        guard width > 0 else { return }
+        let wrapWidth = TranscriptReaderStyle.bodyWidth(content.treatment, rowWidth: width)
+        content.bodySize = measureBody(wrapWidth: wrapWidth)
+        content.imagesHeight = imageCount > 0
+            ? InlineImageThumbnailGridView.height(imageCount: imageCount, width: wrapWidth) : 0
+        let g = TranscriptReaderStyle.geometry(content, rowWidth: width)
+        headerHost.frame = g.caption
+        surface.frame = g.surface
+        let flashBase = content.treatment == .event ? g.caption
+            : content.hasCaption ? g.surface.union(g.caption) : g.surface
+        flash.frame = flashBase.insetBy(dx: -LayoutTokens.sm, dy: -LayoutTokens.xs)
+        rail.frame = g.rail
+        bodyText.frame = g.body
+        showAllHost.frame = g.showAll
+        imageGrid.frame = g.images
+        telemetryLabel.frame = CGRect(x: g.surface.minX, y: LayoutTokens.sm, width: g.surface.width,
+                                      height: max(0, bounds.height - 2 * LayoutTokens.sm))
+    }
+
+    private func measureBody(wrapWidth: CGFloat) -> CGSize {
+        guard !bodyText.isHidden, let container = bodyText.textContainer,
+              let manager = bodyText.layoutManager else { return .zero }
+        container.size = NSSize(width: wrapWidth, height: .greatestFiniteMagnitude)
+        manager.ensureLayout(for: container)
+        let used = manager.usedRect(for: container)
+        return CGSize(width: ceil(used.width), height: ceil(used.height))
+    }
+
+    private func resetImageGrid() {
+        imageGrid.reset()
+        imageGrid.isHidden = true
+        imageCount = 0
     }
 
     /// Per-call summary sub-header + body, stacked, for an expanded group (one
@@ -3871,20 +3654,6 @@ final class BlockCardCellView: NSTableCellView {
         }
         offset += (annotationPrefix(blocks[ownerIndex]) as NSString).length
         return offset
-    }
-
-    private func configureMetaSeparator() {
-        cardBackground.isHidden = true
-        metaSeparator.isHidden = false
-        bodyText.string = ""
-        bodyText.isHidden = true
-        // Collapse the whole (hidden) card chain to zero so it fits the 14pt
-        // separator row without forcing a degenerate negative-height solution:
-        // 22pt header + 8pt bottom inset would not fit in 14pt otherwise.
-        headerHeightConstraint?.constant = 0
-        bodyTopConstraint?.constant = 0
-        showAllHeightConstraint?.constant = 0
-        showAllHost?.isHidden = true
     }
 
     // MARK: Cross-block selection wiring (Task 9)
@@ -3931,52 +3700,23 @@ final class BlockCardCellView: NSTableCellView {
 
     // MARK: Jump-flash (Task 7)
 
-    /// Set the card fill alpha immediately (no animation). Called from
-    /// `configure` to reset any raised flash alpha on recycle, and to seed the
-    /// pulse's start value.
     func setFlashAlpha(_ alpha: CGFloat) {
-        cardBackground.fillAlpha = alpha
+        flash.layer?.removeAnimation(forKey: "flash")
+        flash.fillAlpha = alpha
     }
 
-    /// Animate the card fill alpha down to `target` for the jump-flash pulse.
     func animateFlashAlpha(to target: CGFloat) {
-        cardBackground.animateFillAlpha(to: target, duration: 0.45)
+        flash.animateFillAlpha(to: target, duration: 0.45)
     }
 
     override func prepareForReuse() {
         super.prepareForReuse()
-        // Inline-image recycle safety: cancel the decode Task and drop tiles so
-        // a recycled cell never paints a stale image or races a late decode.
         resetImageGrid()
         bodyText.string = ""
-        // Drop any cross-block selection highlight and detach the ordinal so a
-        // recycled cell can never paint a stale selection or misroute a mouse
-        // escalation before `configure`/`wireSelection` re-stamps it.
         bodyText.setSelectedRange(NSRange(location: 0, length: 0))
         bodyText.blockOrdinal = -1
         bodyText.forceActiveSelectionAppearance(false)
-        cardBackground.isHidden = false
-        metaSeparator.isHidden = true
-        // Reset any in-flight flash alpha so a recycled cell never inherits a
-        // raised pulse; configure() re-applies the correct alpha (base or raised)
-        // for the row it's about to display.
-        cardBackground.fillAlpha = CardMetrics.cardTintAlpha
-        cardBackground.layer?.removeAnimation(forKey: "flash")
-        // Intentionally NOT resetting bodyText.isHidden / bodyTopConstraint /
-        // fill colors here: `configure` reassigns all of them unconditionally
-        // on every path before the cell is displayed again.
-    }
-
-    static func accentColor(kind: SessionTranscriptBuilder.LogicalBlock.Kind,
-                            source: SessionSource) -> NSColor {
-        switch kind {
-        case .user: return TranscriptColorSystem.semanticAccent(.user)
-        case .assistant: return TranscriptColorSystem.semanticAccent(.assistant)
-        case .toolCall: return TranscriptColorSystem.semanticAccent(.toolCall)
-        case .toolOut: return TranscriptColorSystem.semanticAccent(.toolOutputSuccess)
-        case .error: return TranscriptColorSystem.semanticAccent(.error)
-        case .meta: return NSColor.tertiaryLabelColor
-        }
+        setFlashAlpha(0)
     }
 }
 
@@ -4304,147 +4044,129 @@ final class SelectableBlockTextView: NSTextView {
 
 // MARK: - SwiftUI header
 
+/// A message's speaker caption, or a tool row's disclosure line. Lives in the
+/// fixed caption band of `TranscriptReaderStyle.Geometry`; its content never
+/// changes row height.
 struct BlockCardHeader: View {
-    /// Tool-card header mode: chevron + toolName + one-line summary (or
-    /// "N tool calls" for a merged group). The whole row is the click target,
-    /// not just the chevron glyph.
     struct ToolMode {
         var isExpanded: Bool
         var summary: String
         var toolName: String?
-        /// Task 10: count of find matches inside this collapsed tool row's
-        /// block(s). >0 renders a match-count pill on the header (the match text
-        /// itself is unreachable while collapsed — auto-expand is Phase 2). 0
-        /// hides the pill. Ignored while expanded (matches highlight in-body).
+        var isGroup = false
+        /// Find matches hidden inside this row while it is collapsed.
         var findMatchCount: Int = 0
-        /// Task 19: pre-formatted `"4.8s"`-style duration for a SOLO tool
-        /// invocation (one `.toolCall` + its own `.toolOut` — see
-        /// `BlockTableController.toolDurationText(for:)` for the merged-group
-        /// decision). Nil renders nothing; the controller never passes an empty
-        /// string. Shown/hidden identically whether the card is expanded or
-        /// collapsed (it's header chrome, not body content).
         var durationText: String? = nil
         var onToggle: () -> Void
     }
 
+    static let empty = BlockCardHeader(kind: .meta, source: nil, timestamp: nil, toolMode: nil)
+
     let kind: SessionTranscriptBuilder.LogicalBlock.Kind
+    let source: SessionSource?
     let timestamp: Date?
-    let accent: Color
     let toolMode: ToolMode?
-    /// Task 19: pre-formatted turn-duration chip (`"4.8s · 1 call"` /
-    /// `"4.8s"`), rendered trailing on the SAME line as the role label +
-    /// timestamp — never a new line, so it can never change the header's
-    /// fixed-height band (see `CardMetrics.headerHeight`, a hardcoded
-    /// constant the row-height math uses verbatim; the header's actual
-    /// SwiftUI content is never measured for row height). Empty string
-    /// (the default, and what the controller passes for a non-anchor row or
-    /// a nil-duration turn) renders nothing.
+    /// Turn duration chip (`"4.8s · 1 call"`), empty for rows without one.
     var turnChipText: String = ""
 
     var body: some View {
         if let toolMode {
             toolHeader(toolMode)
         } else {
-            plainHeader
+            caption
         }
     }
 
-    private var plainHeader: some View {
-        HStack(spacing: 6) {
-            Text(roleLabel)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(accent)
+    private var speaker: String {
+        if kind == .assistant, let source { return source.displayName }
+        return TranscriptReaderStyle.title(kind)
+    }
+
+    private var caption: some View {
+        HStack(spacing: LayoutTokens.xs + 2) {
+            if kind == .user { Spacer(minLength: 0) }
+            if kind == .assistant, let source {
+                Circle()
+                    .fill(RaphaelIdentity.agentColor(source.rawValue))
+                    .frame(width: 6, height: 6)
+            } else if kind == .error {
+                Image(systemName: TranscriptReaderStyle.symbol(kind))
+                    .foregroundStyle(Color(nsColor: TranscriptReaderStyle.tint(kind)))
+            }
+            Text(speaker)
+                .fontWeight(.semibold)
+                .foregroundStyle(kind == .error ? Color(nsColor: .systemRed) : .secondary)
             if let timestamp {
-                Text(timestamp, format: .dateTime.hour().minute().second())
-                    .font(.system(size: 10))
+                Text(timestamp, format: .dateTime.hour().minute())
                     .foregroundStyle(.tertiary)
             }
-            // Task 19: static turn-duration chip, e.g. "4.8s · 1 call". Same
-            // line, same HStack, trailing — the header's fixed 22pt band never
-            // measures its content (see `turnChipText` doc), so this can only
-            // ever affect layout WITHIN that band, never row height.
             if !turnChipText.isEmpty {
                 Text(turnChipText)
-                    .font(.system(size: 10, design: .monospaced))
+                    .monospacedDigit()
                     .foregroundStyle(.tertiary)
-                    .lineLimit(1)
             }
-            Spacer(minLength: 0)
+            if kind != .user { Spacer(minLength: 0) }
         }
-        .padding(.top, 6)
+        .font(.caption)
+        .lineLimit(1)
     }
 
     private func toolHeader(_ mode: ToolMode) -> some View {
         Button(action: mode.onToggle) {
-            HStack(spacing: 6) {
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 9, weight: .semibold))
+            HStack(spacing: LayoutTokens.xs + 2) {
+                Image(systemName: TranscriptReaderStyle.symbol(kind, isGroup: mode.isGroup))
+                    .font(.system(size: 11))
                     .foregroundStyle(.secondary)
-                    .rotationEffect(.degrees(mode.isExpanded ? 90 : 0))
-                    .animation(.easeInOut(duration: 0.15), value: mode.isExpanded)
+                    .frame(width: 16)
                 if let toolName = mode.toolName, !toolName.isEmpty {
                     Text(toolName)
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(accent)
+                        .fontWeight(.medium)
+                        .foregroundStyle(.primary.opacity(0.85))
                 }
-                Text(mode.summary)
-                    .font(.system(size: 11, design: .monospaced))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                // Task 19: solo-invocation duration, subordinate to the
-                // name/summary (smaller, tertiary). Same line as everything
-                // else in this HStack — the fixed-height header band means
-                // this can't affect row height either way (see
-                // `turnChipText`'s doc on `BlockCardHeader`).
+                if mode.summary != mode.toolName {
+                    Text(mode.summary)
+                        .foregroundStyle(.secondary)
+                        .truncationMode(.tail)
+                }
                 if let durationText = mode.durationText {
-                    Text("· \(durationText)")
-                        .font(.system(size: 10, design: .monospaced))
-                        .foregroundStyle(.tertiary)
-                        .lineLimit(1)
-                }
-                if let timestamp {
-                    Text(timestamp, format: .dateTime.hour().minute().second())
-                        .font(.system(size: 10))
+                    Text(durationText)
+                        .monospacedDigit()
                         .foregroundStyle(.tertiary)
                 }
-                Spacer(minLength: 0)
+                Spacer(minLength: LayoutTokens.sm)
                 if !mode.isExpanded, mode.findMatchCount > 0 {
                     Text("\(mode.findMatchCount)")
-                        .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 6)
+                        .font(.caption2.weight(.semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(.black.opacity(0.75))
+                        .padding(.horizontal, LayoutTokens.xs + 2)
                         .padding(.vertical, 1)
-                        .background(
-                            Capsule(style: .continuous)
-                                .fill(Color(nsColor: .systemYellow).opacity(0.9))
-                        )
-                        .help("\(mode.findMatchCount) find matches in this collapsed card")
+                        .background(Capsule(style: .continuous).fill(Color(nsColor: .findHighlightColor)))
+                        .help("\(mode.findMatchCount) find matches in this collapsed row")
                         .accessibilityLabel("\(mode.findMatchCount) find matches, collapsed")
                 }
+                if let timestamp {
+                    Text(timestamp, format: .dateTime.hour().minute())
+                        .foregroundStyle(.tertiary)
+                }
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(.tertiary)
+                    .rotationEffect(.degrees(mode.isExpanded ? 90 : 0))
+                    .animation(TranscriptReaderStyle.disclosureAnimation, value: mode.isExpanded)
             }
+            .font(.callout)
+            .lineLimit(1)
+            .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .padding(.top, 6)
-    }
-
-    private var roleLabel: String {
-        switch kind {
-        case .user: return "You"
-        case .assistant: return "Agent"
-        case .toolCall: return "Tool"
-        case .toolOut: return "Output"
-        case .error: return "Error"
-        case .meta: return "Meta"
-        }
+        .accessibilityLabel(mode.isExpanded ? "Collapse \(mode.summary)" : "Expand \(mode.summary)")
     }
 }
 
 // MARK: - Show-all affordance
 
-/// "Show all N lines" SwiftUI row shown below a truncated (>20-line)
-/// expanded tool-card body.
+/// "Show all N lines" below a truncated expanded tool body.
 struct ShowAllRow: View {
     let lineCount: Int
     let action: () -> Void
@@ -4452,8 +4174,9 @@ struct ShowAllRow: View {
     var body: some View {
         Button(action: action) {
             Text("Show all \(lineCount) lines")
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(.tint)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(RaphaelIdentity.accent)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

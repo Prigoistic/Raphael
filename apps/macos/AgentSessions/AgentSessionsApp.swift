@@ -176,13 +176,6 @@ enum CockpitNavigationBridge {
 
 @main
 struct AgentSessionsApp: App {
-    @MainActor private static let raphaelMarkImage: NSImage? = {
-        if let url = Bundle.main.url(forResource: "RaphaelMark", withExtension: "png") {
-            return NSImage(contentsOf: url)
-        }
-        return NSImage(named: "RaphaelMark")
-    }()
-
     @NSApplicationDelegateAdaptor(AgentSessionsApplicationDelegate.self) private var appDelegate
     /// One lifecycle owner for every registered provider, replacing the twelve `@StateObject`
     /// indexers that used to be declared here and threaded positionally into every
@@ -308,26 +301,17 @@ struct AgentSessionsApp: App {
 
     @ViewBuilder
     private func configuredUnifiedWindow(unified: UnifiedSessionIndexer) -> some View {
-        return VStack(spacing: 0) {
-            HStack(spacing: LayoutTokens.lg) {
-                HStack(spacing: LayoutTokens.sm) {
-                    if let mark = Self.raphaelMarkImage {
-                        Image(nsImage: mark).resizable().frame(width: 26, height: 26)
-                            .accessibilityHidden(true)
-                    }
-                    Text("Raphael").font(.custom("Baskerville-SemiBold", size: 24, relativeTo: .title2))
-                }.accessibilityElement(children: .combine)
-                Spacer()
+        return PersonalSearchWindow(unified: unified, catalog: catalog, library: personalLibrary)
+        .toolbar {
+            ToolbarItemGroup(placement: .primaryAction) {
+                RaphaelNotchControl()
                 Button { QuotaMeterPresentationCoordinator.shared.openQuickSearch() } label: {
                     Label("Quick search", systemImage: "magnifyingglass")
                 }.help("Open notch search (⌘⇧Space while Raphael is active)")
-                RaphaelNotchControl()
                 Button {
                     PreferencesWindowController.shared.show(indexer: indexer, updaterController: updaterController)
-                } label: { Label("Settings", systemImage: "gearshape") }.labelStyle(.iconOnly).help("Settings")
-            }.padding(.horizontal, LayoutTokens.lg).padding(.vertical, LayoutTokens.md)
-            Divider()
-            PersonalSearchWindow(unified: unified, catalog: catalog, library: personalLibrary)
+                } label: { Label("Settings", systemImage: "gearshape") }.help("Settings")
+            }
         }
         .tint(RaphaelIdentity.accent)
         .accentColor(RaphaelIdentity.accent)

@@ -3,158 +3,47 @@ import AppKit
 
 extension PreferencesView {
     var grokTab: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Text("Grok").font(.title2).fontWeight(.semibold)
+        Form {
+            AgentDisabledNotice(isEnabled: grokAgentEnabled)
+            AgentToolSection(
+                name: "Grok CLI",
+                isCustom: !grokSettings.binaryPath.isEmpty,
+                customPath: Binding(get: { grokSettings.binaryPath }, set: { grokSettings.setBinaryPath($0) }),
+                placeholder: "/path/to/grok",
+                version: grokVersionString,
+                resolvedPath: grokResolvedPath,
+                isMissing: grokProbeState == .failure && grokVersionString == nil,
+                installHint: "Install it from code.grok.com and ensure `grok` is on PATH.",
+                customPathError: grokProbeState == .failure ? "Invalid Grok binary path." : nil,
+                footer: "Used for the copied resume command and Resume in Terminal. Grok resumes by session id (`--resume`), falling back to `--continue` for the working directory.",
+                onAuto: {
+                    grokSettings.setBinaryPath("")
+                    scheduleGrokProbe()
+                },
+                onChoose: pickGrokBinary,
+                onCheckVersion: probeGrok
+            )
+            .onSubmit { scheduleGrokProbe() }
+            .onChange(of: grokSettings.binaryPath) { _, _ in scheduleGrokProbe() }
 
-            if !grokAgentEnabled {
-                PreferenceCallout {
-                    Text("This agent is disabled in General -> Active CLI agents.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
+            Section {
+                AgentAvailabilityRow(source: .grok)
+                SettingsFolderField(title: "Sessions Folder",
+                                    path: $grokSessionsPath,
+                                    prompt: "~/.grok/sessions",
+                                    isValid: grokSessionsPathValid,
+                                    invalidMessage: "Choose an existing directory.",
+                                    onChoose: pickGrokSessionsFolder)
+                    .onSubmit {
+                        validateGrokSessionsPath()
+                        commitGrokSessionsPathIfValid()
+                    }
+                    .onChange(of: grokSessionsPath) { _, _ in scheduleGrokSessionsPathValidation() }
+            } header: {
+                Text("Sessions")
+            } footer: {
+                Text("Grok writes one folder per session, holding chat_history.jsonl beside summary.json. Override only when GROK_HOME points elsewhere.")
             }
-
-            Group {
-                sectionHeader("Grok CLI Binary")
-                VStack(alignment: .leading, spacing: 10) {
-                    labeledRow("Binary Source") {
-                        Picker("", selection: Binding(
-                            get: { grokSettings.binaryPath.isEmpty ? 0 : 1 },
-                            set: { idx in
-                                if idx == 0 {
-                                    grokSettings.setBinaryPath("")
-                                    scheduleGrokProbe()
-                                } else {
-                                    pickGrokBinary()
-                                }
-                            }
-                        )) {
-                            Text("Auto").tag(0)
-                            Text("Custom").tag(1)
-                        }
-                        .pickerStyle(.segmented)
-                        .frame(maxWidth: 220)
-                        .help("Use the auto-detected Grok CLI or supply a custom path")
-                    }
-
-                    if grokSettings.binaryPath.isEmpty {
-                        HStack {
-                            Text("Detected:").font(.caption)
-                            Text(grokVersionString ?? "unknown").font(.caption).monospaced()
-                        }
-                        if let path = grokResolvedPath {
-                            Text(path).font(.caption2).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-                        }
-
-                        if grokProbeState == .failure && grokVersionString == nil {
-                            PreferenceCallout {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text("Grok CLI not found")
-                                        .font(.caption)
-                                        .fontWeight(.medium)
-                                    Text("Install it from code.grok.com and ensure `grok` is on PATH.")
-                                        .font(.caption2)
-                                        .foregroundStyle(.secondary)
-                                }
-                            }
-                        }
-
-                        HStack(spacing: 12) {
-                            Button("Check Version") { probeGrok() }
-                                .buttonStyle(.bordered)
-                                .help("Query the detected Grok CLI for its version")
-                            Button("Copy Path") {
-                                if let p = grokResolvedPath {
-                                    NSPasteboard.general.clearContents()
-                                    NSPasteboard.general.setString(p, forType: .string)
-                                }
-                            }
-                            .buttonStyle(.bordered)
-                            .help("Copy the detected Grok CLI path to clipboard")
-                            .disabled(grokResolvedPath == nil)
-                            Button("Reveal") {
-                                if let p = grokResolvedPath {
-                                    NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: p)])
-                                }
-                            }
-                            .buttonStyle(.bordered)
-                            .help("Reveal the detected Grok CLI binary in Finder")
-                            .disabled(grokResolvedPath == nil)
-                        }
-                    } else {
-                        HStack(spacing: 10) {
-                            TextField("/path/to/grok", text: Binding(get: { grokSettings.binaryPath }, set: { grokSettings.setBinaryPath($0) }))
-                                .textFieldStyle(.roundedBorder)
-                                .frame(maxWidth: 360)
-                                .onSubmit { scheduleGrokProbe() }
-                                .onChange(of: grokSettings.binaryPath) { _, _ in scheduleGrokProbe() }
-                                .help("Enter the full path to a custom Grok CLI binary")
-                            Button("Choose...", action: pickGrokBinary)
-                                .buttonStyle(.borderedProminent)
-                                .help("Select the Grok CLI binary from the filesystem")
-                        }
-                        if !grokSettings.binaryPath.isEmpty, grokProbeState == .failure {
-                            Text("Invalid Grok binary path.")
-                                .font(.caption)
-                                .foregroundStyle(.red)
-                        }
-                    }
-
-                    Text("Used for both the copied resume command and Resume in Terminal. Grok resumes by session id (`--resume`), falling back to `--continue` for the working directory.")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                }
-
-                sectionHeader("Sessions Storage")
-                VStack(alignment: .leading, spacing: 10) {
-                    labeledRow("Status") {
-                        let status = AgentEnablement.availabilityStatus(for: .grok)
-                        HStack(spacing: 4) {
-                            Image(systemName: status.isAvailable ? "checkmark.circle.fill" : "xmark.circle")
-                                .foregroundColor(status.isAvailable ? .green : .secondary)
-                            Text(status.statusText)
-                                .font(.caption)
-                        }
-                    }
-
-                    labeledRow("Default Root") {
-                        Text("~/.grok/sessions")
-                            .font(.caption)
-                            .monospaced()
-                            .foregroundStyle(.secondary)
-                    }
-
-                    labeledRow("Storage Root") {
-                        HStack(spacing: 10) {
-                            TextField("Custom root (leave empty for default)", text: $grokSessionsPath)
-                                .textFieldStyle(.roundedBorder)
-                                .font(.caption)
-                                .onSubmit {
-                                    validateGrokSessionsPath()
-                                    commitGrokSessionsPathIfValid()
-                                }
-                                .onChange(of: grokSessionsPath) { _, _ in
-                                    scheduleGrokSessionsPathValidation()
-                                }
-                            Button("Choose...", action: pickGrokSessionsFolder)
-                                .buttonStyle(.borderedProminent)
-                                .help("Select a Grok sessions directory")
-                        }
-                    }
-
-                    if !grokSessionsPathValid {
-                        Text("Choose an existing directory.")
-                            .font(.caption)
-                            .foregroundStyle(.red)
-                    }
-
-                    Text("Grok writes one directory per session under its sessions root, holding chat_history.jsonl beside summary.json. Override only when you point GROK_HOME at a non-default location.")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                }
-            }
-
-            Spacer()
         }
         .onAppear {
             scheduleGrokProbe()

@@ -44,10 +44,28 @@ extension EnvironmentValues {
 enum RaphaelIdentity {
     static let accent = Color(nsColor: NSColor(name: "RaphaelAccent") { appearance in
         if appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua {
-            return NSColor(srgbRed: 0.83, green: 0.59, blue: 0.47, alpha: 1)
+            return NSColor(srgbRed: 0.91, green: 0.42, blue: 0.31, alpha: 1)
         }
-        return NSColor(srgbRed: 0.44, green: 0.18, blue: 0.21, alpha: 1)
+        return NSColor(srgbRed: 0.70, green: 0.21, blue: 0.12, alpha: 1)
     })
+
+    /// The name set in Apple's New York serif, used wherever the app names itself.
+    static func wordmark(size: CGFloat) -> Font {
+        .system(size: size, weight: .semibold, design: .serif)
+    }
+
+    /// One colour per agent, shared by result rows, the sidebar and the graph.
+    /// Accepts an agent key (`claude`) or a source label (`Claude Code`).
+    static func agentColor(_ name: String) -> Color {
+        let key = name.lowercased()
+        if key.contains("claude") { return Color(red: 0.85, green: 0.47, blue: 0.34) }
+        if key.contains("codex") { return Color(red: 0.06, green: 0.64, blue: 0.50) }
+        if key.contains("cursor") { return .indigo }
+        if key.contains("grok") { return Color(nsColor: .labelColor) }
+        if key.contains("opencode") { return .blue }
+        if key.contains("gemini") { return .cyan }
+        return Color(nsColor: .systemGray)
+    }
 }
 
 private struct QuickSearchFocusRequestKey: EnvironmentKey {

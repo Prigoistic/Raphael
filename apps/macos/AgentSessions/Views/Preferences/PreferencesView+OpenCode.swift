@@ -3,135 +3,46 @@ import AppKit
 
 extension PreferencesView {
     var openCodeTab: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Text("OpenCode").font(.title2).fontWeight(.semibold)
-
-            if !openCodeAgentEnabled {
-                PreferenceCallout {
-                    Text("This agent is disabled in General → Active CLI agents.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-
+        Form {
+            AgentDisabledNotice(isEnabled: openCodeAgentEnabled)
             Group {
-            // Binary Source
-            VStack(alignment: .leading, spacing: 10) {
-                // Binary source segmented: Auto | Custom
-                labeledRow("Binary Source") {
-                    Picker("", selection: Binding(
-                        get: { opencodeSettings.binaryPath.isEmpty ? 0 : 1 },
-                        set: { idx in
-                            if idx == 0 {
-                                // Auto: clear override
-                                opencodeSettings.setBinaryPath("")
-                                scheduleOpenCodeProbe()
-                            } else {
-                                // Custom: open file picker
-                                pickOpenCodeBinary()
-                            }
-                        }
-                    )) {
-                        Text("Auto").tag(0)
-                        Text("Custom").tag(1)
-                    }
-                    .pickerStyle(.segmented)
-                    .frame(maxWidth: 220)
-                    .help("Use the auto-detected OpenCode CLI or supply a custom path")
+                AgentToolSection(
+                    name: "OpenCode CLI",
+                    isCustom: !opencodeSettings.binaryPath.isEmpty,
+                    customPath: Binding(get: { opencodeSettings.binaryPath }, set: { opencodeSettings.setBinaryPath($0) }),
+                    placeholder: "/path/to/opencode",
+                    version: opencodeVersionString,
+                    resolvedPath: opencodeResolvedPath,
+                    isMissing: opencodeProbeState == .failure && opencodeVersionString == nil,
+                    installHint: "Install via pip: pip install opencode-ai",
+                    update: .init(title: agentUpdateButtonTitle(for: .opencode), isBusy: isAgentUpdateBusy(.opencode)) { runAgentUpdateFlow(for: .opencode) },
+                    onAuto: {
+                        opencodeSettings.setBinaryPath("")
+                        scheduleOpenCodeProbe()
+                    },
+                    onChoose: pickOpenCodeBinary,
+                    onCheckVersion: probeOpenCode,
+                    onClear: { opencodeSettings.setBinaryPath("") }
+                )
+                .onSubmit { scheduleOpenCodeProbe() }
+                .onChange(of: opencodeSettings.binaryPath) { _, _ in scheduleOpenCodeProbe() }
+
+                Section {
+                    LabeledContent("Status") { Text(OpenCodePresenceIntegrationModel.shared.status) }
+                } header: {
+                    Text("Live Sessions")
+                } footer: {
+                    Text("Terminal sessions report the selected conversation and working or idle state through the automatic TUI integration. The desktop app reports working sessions only.")
                 }
 
-                // Auto row (detected path + version + actions)
-                if opencodeSettings.binaryPath.isEmpty {
-                    HStack {
-                        Text("Detected:").font(.caption)
-                        Text(opencodeVersionString ?? "unknown").font(.caption).monospaced()
-                    }
-                    if let path = opencodeResolvedPath {
-                        Text(path).font(.caption2).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-                    }
-
-                    // Show helpful message if binary not found
-                    if opencodeProbeState == .failure && opencodeVersionString == nil {
-                        PreferenceCallout {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("OpenCode CLI not found")
-                                    .font(.caption)
-                                    .fontWeight(.medium)
-                                Text("Install via pip: pip install opencode-ai")
-                                    .font(.caption2)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                    }
-
-                    HStack(spacing: 12) {
-                        Button("Check Version") { probeOpenCode() }
-                            .buttonStyle(.bordered)
-                            .help("Query the detected OpenCode CLI for its version")
-                        Button(agentUpdateButtonTitle(for: .opencode)) { runAgentUpdateFlow(for: .opencode) }
-                            .buttonStyle(.bordered)
-                            .help("Check for a newer OpenCode CLI version and optionally update it")
-                            .disabled(isAgentUpdateBusy(.opencode))
-                        Button("Copy Path") {
-                            if let p = opencodeResolvedPath {
-                                NSPasteboard.general.clearContents()
-                                NSPasteboard.general.setString(p, forType: .string)
-                            }
-                        }
-                        .buttonStyle(.bordered)
-                        .help("Copy the detected OpenCode CLI path to clipboard")
-                        .disabled(opencodeResolvedPath == nil)
-                        Button("Reveal") {
-                            if let p = opencodeResolvedPath {
-                                NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: p)])
-                            }
-                        }
-                        .buttonStyle(.bordered)
-                        .help("Reveal the detected OpenCode CLI binary in Finder")
-                        .disabled(opencodeResolvedPath == nil)
-                    }
-                } else {
-                    // Custom mode: text field for override
-                    HStack(spacing: 10) {
-                        TextField("/path/to/opencode", text: Binding(get: { opencodeSettings.binaryPath }, set: { opencodeSettings.setBinaryPath($0) }))
-                            .textFieldStyle(.roundedBorder)
-                            .frame(maxWidth: 360)
-                            .onSubmit { scheduleOpenCodeProbe() }
-                            .onChange(of: opencodeSettings.binaryPath) { _, _ in scheduleOpenCodeProbe() }
-                            .help("Enter the full path to a custom OpenCode CLI binary")
-                        Button("Choose…", action: pickOpenCodeBinary)
-                            .buttonStyle(.borderedProminent)
-                            .help("Select the OpenCode CLI binary from the filesystem")
-                        Button("Clear") {
-                            opencodeSettings.setBinaryPath("")
-                        }
-                        .buttonStyle(.bordered)
-                        .help("Remove the custom binary override")
-                    }
-                }
-            }
-
-            // Storage backend indicator
-            sectionHeader("Live Sessions")
-            VStack(alignment: .leading, spacing: 4) {
-                Text(OpenCodePresenceIntegrationModel.shared.status)
-                    .font(.caption)
-                Text("Terminal sessions: exact selected conversation and working/idle state through the automatic TUI integration. Desktop: working sessions only; OpenCode does not expose its selected idle conversation.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            sectionHeader("Session Storage")
-            openCodeStorageBackendRow
-
-            // Sessions Directory (OpenCode)
-            sectionHeader("Sessions Directory")
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 12) {
-                    TextField("Custom path (optional)", text: $opencodeSessionsPath)
-                        .textFieldStyle(.roundedBorder)
-                        .frame(maxWidth: 360)
+                Section {
+                    openCodeStorageBackendRow
+                    SettingsFolderField(title: "Sessions Folder",
+                                        path: $opencodeSessionsPath,
+                                        prompt: String(localized: "Default"),
+                                        isValid: opencodeSessionsPathValid,
+                                        invalidMessage: "Path must point to an existing folder",
+                                        onChoose: pickOpenCodeSessionsFolder)
                         .onSubmit {
                             validateOpenCodeSessionsPath()
                             commitOpenCodeSessionsPathIfValid()
@@ -143,89 +54,48 @@ extension PreferencesView {
                             opencodeSessionsPathDebounce = work
                             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: work)
                         }
-                        .help("Override the OpenCode sessions directory. Leave blank to use the default location")
-
-                    Button(action: pickOpenCodeSessionsFolder) {
-                        Label("Choose…", systemImage: "folder")
-                            .labelStyle(.titleAndIcon)
-                    }
-                    .buttonStyle(.bordered)
-                    .help("Browse for a directory to store OpenCode session logs")
+                } header: {
+                    Text("Sessions")
+                } footer: {
+                    Text("Default: ~/.local/share/opencode/storage/session")
                 }
 
-                if !opencodeSessionsPathValid {
-                    Label("Path must point to an existing folder", systemImage: "exclamationmark.triangle.fill")
-                        .font(.caption)
-                        .foregroundStyle(.red)
+                Section("Resume") {
+                    Toggle("If resume fails, try continue in working directory", isOn: Binding(
+                        get: { opencodeSettings.fallbackPolicy == .resumeThenContinue },
+                        set: { opencodeSettings.setFallbackPolicy($0 ? .resumeThenContinue : .resumeOnly) }
+                    ))
+                    .help("When enabled, falls back to opencode --continue if --resume is unavailable")
                 }
-
-                Text("Default: ~/.local/share/opencode/storage/session")
-                    .font(.system(.caption, design: .monospaced))
-                    .foregroundStyle(.secondary)
-            }
-
-            // Resume
-            sectionHeader("Resume")
-            VStack(alignment: .leading, spacing: 12) {
-                Toggle("If resume fails, try continue in working directory", isOn: Binding(
-                    get: { opencodeSettings.fallbackPolicy == .resumeThenContinue },
-                    set: { opencodeSettings.setFallbackPolicy($0 ? .resumeThenContinue : .resumeOnly) }
-                ))
-                .help("When enabled, falls back to opencode --continue if --resume is unavailable")
-            }
             }
             .disabled(!openCodeAgentEnabled)
-
-            Spacer()
         }
         .onAppear {
             scheduleOpenCodeProbe()
         }
     }
 
-    // MARK: - Storage backend row
-
     @ViewBuilder
     var openCodeStorageBackendRow: some View {
         let customRoot = opencodeSessionsPath.isEmpty ? nil : opencodeSessionsPath
-        let backend = OpenCodeBackendDetector.detect(customRoot: customRoot)
-        VStack(alignment: .leading, spacing: 4) {
-            switch backend {
-            case .sqlite:
-                let dbURL = OpenCodeBackendDetector.dbURL(customRoot: customRoot)
-                let size = (try? FileManager.default.attributesOfItem(atPath: dbURL.path)[.size] as? Int) ?? 0
-                let sizeMB = String(format: "%.1f MB", Double(size) / 1_000_000.0)
-                HStack(spacing: 6) {
-                    Image(systemName: "cylinder.fill")
-                        .foregroundStyle(.green)
-                        .font(.caption)
-                    Text("SQLite (\(sizeMB))")
-                        .font(.caption)
-                        .foregroundStyle(.primary)
-                }
-                Text(dbURL.path)
-                    .font(.system(.caption2, design: .monospaced))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-            case .json:
-                HStack(spacing: 6) {
-                    Image(systemName: "doc.text.fill")
-                        .foregroundStyle(.secondary)
-                        .font(.caption)
-                    Text("JSON (legacy)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            case .none:
-                HStack(spacing: 6) {
-                    Image(systemName: "questionmark.circle")
-                        .foregroundStyle(.secondary)
-                        .font(.caption)
-                    Text("Not found")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
+        switch OpenCodeBackendDetector.detect(customRoot: customRoot) {
+        case .sqlite:
+            let dbURL = OpenCodeBackendDetector.dbURL(customRoot: customRoot)
+            let size = (try? FileManager.default.attributesOfItem(atPath: dbURL.path)[.size] as? Int) ?? 0
+            let sizeMB = String(format: "%.1f MB", Double(size) / 1_000_000.0)
+            LabeledContent {
+                Label { Text("SQLite (\(sizeMB))") } icon: { Image(systemName: "cylinder.fill").foregroundStyle(.green) }
+            } label: {
+                Text("Storage")
+                Text(verbatim: dbURL.path).truncationMode(.middle)
+            }
+        case .json:
+            LabeledContent("Storage") {
+                Label("JSON (legacy)", systemImage: "doc.text.fill")
+            }
+        case .none:
+            LabeledContent("Storage") {
+                Label("Not found", systemImage: "questionmark.circle")
             }
         }
     }

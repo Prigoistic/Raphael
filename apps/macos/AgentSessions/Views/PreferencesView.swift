@@ -282,6 +282,7 @@ struct PreferencesView: View {
     @State var clineActiveProbeRequest: ClineProbeRequest? = nil
     // Copilot sessions directory override
     @AppStorage(PreferencesKey.Paths.copilotSessionsRootOverride) var copilotSessionsPath: String = ""
+    @AppStorage(PreferencesKey.Paths.cursorSessionsRootOverride) var cursorRootOverride: String = ""
     @State var copilotSessionsPathValid: Bool = true
     @State var copilotSessionsPathDebounce: DispatchWorkItem? = nil
 
@@ -344,42 +345,27 @@ struct PreferencesView: View {
     var body: some View {
         NavigationSplitView(columnVisibility: .constant(.all)) {
             List(selection: $selectedTab) {
-                // The app-wide panes: everything that configures no particular agent, with
-                // About pulled out below so it can carry its own top padding. The
-                // hand-listed "and not any of the twelve agent tabs" filter this replaces
-                // had to be extended for every new source.
-                ForEach(visibleTabs.filter { $0 != .about && $0.configuredSource == nil }, id: \.self) { tab in
-                    Label(tab.title, systemImage: tab.iconName)
-                        .tag(tab)
+                Section {
+                    ForEach(PreferencesTab.generalSidebarTabs, id: \.self, content: sidebarRow)
                 }
-                Label(PreferencesTab.about.title, systemImage: PreferencesTab.about.iconName)
-                    .padding(.top, 1)
-                    .tag(PreferencesTab.about)
-                Divider()
-                // Two literal ForEach groups collapsed into the frozen order they
-                // concatenated to; droid is absent because it is in `sidebarHiddenSources`.
-                ForEach(PreferencesTab.sidebarAgentTabs, id: \.self) { tab in
-                    Label(tab.title, systemImage: tab.iconName)
-                        .tag(tab)
+                Section("Agents") {
+                    ForEach(PreferencesTab.sidebarAgentTabs, id: \.self, content: sidebarRow)
                 }
             }
-            // Fix the sidebar width to avoid horizontal jumps when switching panes
-            .navigationSplitViewColumnWidth(min: 200, ideal: 200, max: 200)
+            .navigationSplitViewColumnWidth(min: 210, ideal: 210, max: 210)
         } detail: {
-            // Make content scrollable so footer actions remain visible on smaller panes
             VStack(spacing: 0) {
-                ScrollView {
-                    tabBody
-                        .frame(maxWidth: .infinity, alignment: .topLeading)
-                        .padding(.bottom, 12)
-                }
-                Divider()
-                footer
+                Text((selectedTab ?? .general).title)
+                    .font(.title3.weight(.semibold))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 14)
+                    .padding(.bottom, 2)
+                tabBody
             }
+            .background(Color(nsColor: .windowBackgroundColor))
         }
         .frame(width: 740, height: 520)
-        .background(Color(nsColor: .windowBackgroundColor))
-        .tint(RaphaelIdentity.accent)
         .accentColor(RaphaelIdentity.accent)
         .onAppear {
             RaphaelLocalSources.configure()
@@ -417,116 +403,55 @@ struct PreferencesView: View {
         } message: {
             Text("This rebuild purges cached core index data for all providers (including disabled ones), then rebuilds enabled providers. It can use significant CPU and may reduce responsiveness until complete.")
         }
-    }
-
-    // MARK: Layout chrome
-
-    private var tabBody: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            switch selectedTab ?? .general {
-            case .general:
-                generalTab
-            case .localAPI:
-                LocalAPISettingsView()
-            case .usageTracking:
-                agentCockpitTab
-            case .limitAlerts:
-                agentCockpitTab
-            case .usageProbes:
-                agentCockpitTab
-            case .menuBar:
-                // The Menu Bar pane is retired with the old status item; old deep links land here.
-                agentCockpitTab
-            case .unified:
-                unifiedTab
-            case .advanced:
-                advancedTab
-            case .agentCockpit:
-                agentCockpitTab
-            case .codexCLI:
-                codexCLITab
-            case .claudeResume:
-                claudeResumeTab
-            case .opencode:
-                openCodeTab
-            case .antigravityCLI:
-                antigravityCLITab
-            case .hermesCLI:
-                hermesCLITab
-            case .copilotCLI:
-                copilotCLITab
-            case .droidCLI:
-                droidCLITab
-            case .openClawCLI:
-                openClawCLITab
-            case .cursor:
-                cursorTab
-            case .pi:
-                piTab
-            case .kimi:
-                kimiTab
-            case .grok:
-                grokTab
-            case .qwen:
-                qwenTab
-            case .devin:
-                devinTab
-            case .fx:
-                fxTab
-            case .cline:
-                clineTab
-            case .deepseekHarness:
-                deepseekHarnessTab
-            case .about:
-                aboutTab
-            }
-        }
-        .padding(.horizontal, 24)
-        .padding(.vertical, 16)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .controlSize(.small)
-    }
-
-    private var footer: some View {
-        HStack(spacing: 12) {
-            Spacer()
-            Button("Reset to Defaults") { showingResetConfirm = true }
-                .buttonStyle(.bordered)
-                .help("Revert all settings to their original values")
-            Button("Close", action: closeWindow)
-                .buttonStyle(.borderedProminent)
-                .help("Dismiss settings without additional changes")
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
         .alert("Reset All Settings?", isPresented: $showingResetConfirm) {
             Button("Reset", role: .destructive) { resetToDefaults() }
-                .help("Confirm and restore default settings across all tabs")
             Button("Cancel", role: .cancel) {}
-                .help("Abort resetting preferences")
         } message: {
             Text("This will reset General, Sessions, Resume (Codex & Claude), Usage, and Menu Bar settings.")
             Text("Local API sharing will stop and shared scopes will be cleared. The saved Keychain password is retained.")
         }
     }
 
-    // MARK: Tabs
+    private func sidebarRow(_ tab: PreferencesTab) -> some View {
+        Label {
+            Text(tab.title)
+        } icon: {
+            SettingsIconTile(systemName: tab.iconName, color: tab.tileColor)
+        }
+        .tag(tab)
+    }
 
-
-
-
-
-    // New Usage Tracking pane (combines usage strips and menu bar configuration)
-
-
-    // New separate pane for terminal probes and cleanup
-
-
-
-
-
-
-
+    private var tabBody: some View {
+        Group {
+            switch selectedTab ?? .general {
+            case .general: generalTab
+            case .localAPI: LocalAPISettingsView()
+            case .agentCockpit, .usageTracking, .limitAlerts, .usageProbes, .menuBar: agentCockpitTab
+            case .unified: unifiedTab
+            case .advanced: advancedTab
+            case .codexCLI: codexCLITab
+            case .claudeResume: claudeResumeTab
+            case .opencode: openCodeTab
+            case .antigravityCLI: antigravityCLITab
+            case .hermesCLI: hermesCLITab
+            case .copilotCLI: copilotCLITab
+            case .droidCLI: droidCLITab
+            case .openClawCLI: openClawCLITab
+            case .cursor: cursorTab
+            case .pi: piTab
+            case .kimi: kimiTab
+            case .grok: grokTab
+            case .qwen: qwenTab
+            case .devin: devinTab
+            case .fx: fxTab
+            case .cline: clineTab
+            case .deepseekHarness: deepseekHarnessTab
+            case .about: aboutTab
+            }
+        }
+        .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
+    }
 
     // MARK: - Cleanup flash helpers
     func showCleanupFlash(_ text: String, color: Color) {
@@ -863,9 +788,6 @@ struct PreferencesView: View {
         scheduleClineProbe()
     }
 
-    func closeWindow() {
-        NSApp.keyWindow?.performClose(nil)
-    }
 
     // MARK: - Agent Update Flow
 
@@ -1222,33 +1144,44 @@ enum PreferencesTab: String, CaseIterable, Identifiable {
 
     var iconName: String {
         switch self {
-        case .general: return "gearshape"
-        case .localAPI: return "network.badge.shield.half.filled"
-        case .usageTracking: return "chart.bar"
-        case .limitAlerts: return "bell.badge"
-        case .usageProbes: return "wrench.and.screwdriver"
+        case .general: return "gearshape.fill"
+        case .localAPI: return "network"
+        case .usageTracking: return "chart.bar.fill"
+        case .limitAlerts: return "bell.badge.fill"
+        case .usageProbes: return "wrench.and.screwdriver.fill"
         case .menuBar: return "menubar.rectangle"
-        case .unified: return "square.grid.2x2"
-        case .advanced: return "gearshape.2"
-        case .agentCockpit: return "rectangle.3.group"
-        case .codexCLI: return "terminal"
-        case .claudeResume: return "c.square"
-        case .opencode: return "chevron.left.slash.chevron.right"
+        case .unified: return "macwindow"
+        case .advanced: return "gearshape.2.fill"
+        case .agentCockpit: return "waveform.path.ecg"
+        case .codexCLI: return "terminal.fill"
+        case .claudeResume: return "asterisk"
+        case .opencode: return "chevron.left.forwardslash.chevron.right"
         case .antigravityCLI: return "sparkles"
         case .hermesCLI: return "brain"
-        case .copilotCLI: return "bolt.horizontal.circle"
-        case .droidCLI: return "d.circle"
-        case .openClawCLI: return "o.circle"
-        case .cursor: return "cursorarrow.rays"
-        case .pi: return "p.circle"
-        case .kimi: return "k.circle"
-        case .grok: return "g.circle"
-        case .qwen: return "q.circle"
-        case .devin: return "cpu"
-        case .fx: return "f.circle"
-        case .cline: return "c.circle"
-        case .deepseekHarness: return "d.circle"
-        case .about: return "info.circle"
+        case .copilotCLI: return "bolt.fill"
+        case .droidCLI: return "cpu.fill"
+        case .openClawCLI: return "pawprint.fill"
+        case .cursor: return "cursorarrow"
+        case .pi: return "pi"
+        case .kimi: return "moon.fill"
+        case .grok: return "atom"
+        case .qwen: return "cloud.fill"
+        case .devin: return "hammer.fill"
+        case .fx: return "function"
+        case .cline: return "chevron.right.2"
+        case .deepseekHarness: return "fish.fill"
+        case .about: return "info"
+        }
+    }
+
+    var tileColor: Color {
+        switch self {
+        case .general, .advanced: return .gray
+        case .localAPI: return .blue
+        case .agentCockpit, .usageTracking, .limitAlerts, .usageProbes, .menuBar: return .green
+        case .unified: return .indigo
+        case .about: return RaphaelIdentity.accent
+        default: return RaphaelIdentity.agentColor(configuredSource?.rawValue ?? "")
         }
     }
 }
@@ -1257,9 +1190,8 @@ enum PreferencesTab: String, CaseIterable, Identifiable {
 //
 // `title` and `iconName` above stay hand-written. They are *not* `source.displayName` /
 // `source.iconName`: several panes deliberately differ ("Antigravity CLI" vs
-// "Antigravity", "GitHub Copilot CLI" vs "Copilot CLI", claude's `c.square` vs `command`,
-// openclaw's `o.circle` vs `pawprint`), and this task may not change a rendered value.
-// Both switches are already exhaustive over `PreferencesTab`, so neither can grow a silent
+// "Antigravity", "GitHub Copilot CLI" vs "Copilot CLI"), and the sidebar icons are
+// drawn on coloured tiles. Both switches are already exhaustive over `PreferencesTab`, so neither can grow a silent
 // hole; what was missing — and is added here — is the link from a *source* to its pane.
 extension PreferencesTab {
     /// The settings pane that configures `source`. One exhaustive switch: a new
@@ -1287,8 +1219,7 @@ extension PreferencesTab {
     }
 
     /// The source this pane configures, or nil for the app-wide panes. Reverse of
-    /// `init(source:)`; `ViewRegistryDerivationTests` pins the round trip. The sidebar's
-    /// first `ForEach` filters on this instead of listing every agent tab by hand.
+    /// `init(source:)`; `ViewRegistryDerivationTests` pins the round trip.
     var configuredSource: SessionSource? {
         switch self {
         case .general, .localAPI, .usageTracking, .limitAlerts, .usageProbes,
@@ -1339,12 +1270,6 @@ extension PreferencesTab {
     ]
 }
 
-private extension PreferencesView {
-    // Sidebar order: General → Quota Meter → Unified Window → Usage Tracking → Limit Alerts → Usage Probes → Advanced → About → Agents
-    var visibleTabs: [PreferencesTab] {
-        PreferencesTab.generalSidebarTabs + PreferencesTab.sidebarAgentTabs
-    }
-}
 
 // MARK: - Probe helpers
 

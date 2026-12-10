@@ -191,6 +191,7 @@ def main():
     parser.add_argument('--sdk')
     parser.add_argument('--print-sdk', action='store_true')
     parser.add_argument('--prepare-only', action='store_true')
+    parser.add_argument('--compile-only', action='store_true', help='build the module without packaging an app')
     parser.add_argument('--work-directory', type=Path, default=REPOSITORY / '.local/native-spm')
     parser.add_argument('--output', type=Path)
     parser.add_argument('--jobs', type=int, default=4)
@@ -207,6 +208,8 @@ def main():
     if args.prepare_only:
         return
     subprocess.run(['swift', 'build', '--package-path', str(work), '--scratch-path', str(work / 'build'), '--disable-sandbox', '--force-resolved-versions', '--sdk', str(sdk), '-j', str(args.jobs)], check=True)
+    if args.compile_only:
+        return
     stamp = datetime.datetime.now().strftime('%Y%m%d-%H%M%S')
     destination = args.output or REPOSITORY / '.local/apps' / stamp / 'Raphael.app'
     package_app(work, destination.resolve())

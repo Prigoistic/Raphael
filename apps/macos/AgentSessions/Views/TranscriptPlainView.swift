@@ -1358,27 +1358,6 @@ struct UnifiedTranscriptView<Indexer: SessionIndexerProtocol>: View {
             : String(localized: "Show \(label) blocks", comment: "Tooltip to show one transcript role.")
     }
 
-    private func roleFilterLabel(_ role: TranscriptRoleFilter) -> String {
-        switch role {
-        case .user: return "You"
-        case .assistant: return "Agent"
-        case .tools: return "Tools"
-        case .errors: return "Errors"
-        }
-    }
-
-    /// Swatch color mirrors the card accent for the same kind (see
-    /// `BlockTableController.accentColor`) so the chip reads as the thing it
-    /// filters. `.assistant` uses the unified assistant accent (agent-independent).
-    private func roleFilterAccent(_ role: TranscriptRoleFilter, source: SessionSource) -> Color {
-        switch role {
-        case .user: return TranscriptColorSystem.semanticAccent(.user)
-        case .assistant: return TranscriptColorSystem.semanticAccent(.assistant)
-        case .tools: return TranscriptColorSystem.semanticAccent(.toolCall)
-        case .errors: return TranscriptColorSystem.semanticAccent(.error)
-        }
-    }
-
     /// Number of blocks of the given role in the current snapshot — drives the
     /// ▲▼ jump-nav enabled state. Reading `derivedState.snapshot` here tracks the
     /// dependency so the chevrons enable/disable as the snapshot lands.
@@ -1412,7 +1391,7 @@ struct UnifiedTranscriptView<Indexer: SessionIndexerProtocol>: View {
         .help(help)
     }
 
-    private func sessionRoleFilterChip(_ role: TranscriptRoleFilter, source: SessionSource) -> some View {
+    private func sessionRoleFilterChip(_ role: TranscriptRoleFilter) -> some View {
         // A chip's fill states one thing only: whether this role is currently
         // shown. An earlier version dimmed every chip once all four were active,
         // on the theory that "all on" equals "no filter" — but that made turning
@@ -1425,7 +1404,7 @@ struct UnifiedTranscriptView<Indexer: SessionIndexerProtocol>: View {
         let shown = activeRoleFilters.isEmpty || isOn
         let count = roleOccurrenceCount(role)
         let navEnabled = shown && count > 0
-        let label = roleFilterLabel(role)
+        let label = role.title
         // Errors is the only role whose count changes the decision to press it,
         // so it is the only one that carries a number. A session with no errors
         // shows a dimmed chip and no count rather than a reassuring zero.
@@ -1437,9 +1416,9 @@ struct UnifiedTranscriptView<Indexer: SessionIndexerProtocol>: View {
         return HStack(spacing: 3) {
             Button(action: { toggleRoleFilter(role) }) {
                 HStack(spacing: 6) {
-                    Circle()
-                        .fill(roleFilterAccent(role, source: source).opacity(isOn ? 1.0 : 0.3))
-                        .frame(width: 9, height: 9)
+                    Image(systemName: role.symbol)
+                        .font(.system(size: 10))
+                        .foregroundStyle(role.tint.opacity(isOn ? 1.0 : 0.4))
                     Text(label)
                         .font(.system(size: 12, weight: .regular))
                         .foregroundStyle(isOn ? Color.primary : Color.secondary)
@@ -1448,7 +1427,7 @@ struct UnifiedTranscriptView<Indexer: SessionIndexerProtocol>: View {
                         Text("\(count)")
                             .font(.system(size: 11, weight: .medium))
                             .monospacedDigit()
-                            .foregroundStyle(roleFilterAccent(role, source: source))
+                            .foregroundStyle(role.tint)
                     }
                 }
                 .padding(.horizontal, 10)
@@ -1586,8 +1565,8 @@ struct UnifiedTranscriptView<Indexer: SessionIndexerProtocol>: View {
                     ForEach(TranscriptRoleFilter.allCases, id: \.self) { role in
                         Button { toggleRoleFilter(role) } label: {
                             if activeRoleFilters.contains(role) {
-                                Label(roleFilterLabel(role), systemImage: "checkmark")
-                            } else { Text(roleFilterLabel(role)) }
+                                Label(role.title, systemImage: "checkmark")
+                            } else { Text(role.title) }
                         }
                     }
                 }.menuStyle(.borderlessButton).fixedSize()
@@ -1653,7 +1632,7 @@ struct UnifiedTranscriptView<Indexer: SessionIndexerProtocol>: View {
             HStack(alignment: .center, spacing: 10) {
                 if viewMode == .blocks {
                     ForEach(TranscriptRoleFilter.allCases, id: \.self) { role in
-                        sessionRoleFilterChip(role, source: session.source)
+                        sessionRoleFilterChip(role)
                     }
                 }
 

@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 import Combine
 
 /// Adapts the existing provider/search pipeline. No second transcript parser or
@@ -28,7 +29,9 @@ struct PersonalSearchWindow: View {
         PersonalSearchView(library: library,
             searchConversations: search,
             resolveConversation: preview,
-            conversationDetail: fullConversation)
+            conversationDetail: fullConversation,
+            shareTargets: SessionShare.Target.allCases.filter(\.isInstalled),
+            share: share)
         .onChange(of: library.selectedID) { _, _ in
             if let record = library.selection, let session = session(for: record) {
                 transcriptFocus.perform(.selectSession(id: session.id))
@@ -68,6 +71,9 @@ struct PersonalSearchWindow: View {
             // below. For the empty query, keep the recent list fresh directly.
             if library.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { showRecent(sessions) }
             consumePendingConversation()
+        }
+        .onReceive(unified.$allSessions.debounce(for: .seconds(2), scheduler: RunLoop.main)) { sessions in
+            library.indexHandovers(in: sessions.lazy.filter { !$0.isHousekeeping }.compactMap(\.cwd))
         }
         .onReceive(unified.$searchDatasetMembershipRevision.dropFirst().debounce(for: .milliseconds(100), scheduler: RunLoop.main)) { _ in
             if !library.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { search(library.query) }
@@ -114,6 +120,7 @@ struct PersonalSearchWindow: View {
             excerpt: session.rowRepoDisplay,
             text: "Select this conversation to read its messages and tool activity here.")
         record.isMetadataOnly = isMetadataOnly(session)
+        record.sessionID = session.id
         return record
     }
 
@@ -188,6 +195,23 @@ struct PersonalSearchWindow: View {
         )
     }
 
+    private func share(_ record: PersonalSearchRecord, with target: SessionShare.Target) {
+        guard let sessionID = record.sessionID else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(SessionShare.prompt(sessionID: sessionID), forType: .string)
+        let folder = session(for: record)?.cwd.flatMap { FileManager.default.fileExists(atPath: $0) ? $0 : nil }
+        let command = (folder.map { "cd \(ShellQuoting.quote($0)) && " } ?? "") + ShellQuoting.quoteIfNeeded(target.executable)
+        library.shareStatus = "Prompt copied. Opening \(target.name)…"
+        Task { @MainActor in
+            do {
+                try await AgentTerminalLauncher.launch(shellCommand: command, cwd: folder, kind: ResumePreferenceHelpers.resolveTerminalKind())
+                library.shareStatus = "Prompt copied. Paste it into \(target.name)."
+            } catch {
+                library.shareStatus = "Prompt copied, but \(target.name) did not open: \(error.localizedDescription)"
+            }
+        }
+    }
+
     private func open(_ record: PersonalSearchRecord) {
         library.revealConversation(record)
     }
@@ -258,8 +282,9 @@ final class RaphaelQuickSearchController {
             coordinator.cancel()
             return
         }
-        let rootsChanged = library.roots != workspace.roots
+        let rootsChanged = library.roots != workspace.roots || library.handoverRoots != workspace.handoverRoots
         library.roots = workspace.roots
+        library.handoverRoots = workspace.handoverRoots
         library.includeSubagents = workspace.includeSubagents
         if rootsChanged || lastRefresh == nil || Date().timeIntervalSince(lastRefresh!) > 30 {
             lastRefresh = Date()
@@ -321,4 +346,23 @@ final class RaphaelQuickSearchController {
             self.library.reconcileQuickSelection()
         }
     }
+}
+
+private extension SessionShare.Target {
+    var binaryOverride: String? {
+        let key = switch self {
+        case .claude: ClaudeResumeSettings.Keys.binaryPath
+        case .codex: CodexResumeSettings.Keys.binaryOverride
+        }
+        return UserDefaults.standard.string(forKey: key).flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    var isInstalled: Bool {
+        switch self {
+        case .claude: CLIBinaryPresence.claudeInstalled(overridePath: binaryOverride)
+        case .codex: CLIBinaryPresence.codexInstalled(overridePath: binaryOverride)
+        }
+    }
+
+    var executable: String { binaryOverride ?? rawValue }
 }

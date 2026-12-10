@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import SQLite3
 
 /// Renders the actual new view against generated fixtures. No private source
 /// files, screens, user defaults, or live conversations enter this harness.
@@ -22,7 +23,7 @@ struct PersonalSearchRenderCheck {
         let memory = project.appendingPathComponent("memory")
         try FileManager.default.createDirectory(at: memory, withIntermediateDirectories: true)
         try "# Memory retrieval\nA local search index should preserve original source evidence.\n\n## Evaluation first\nCompare keyword and semantic retrieval on questions with known answers.\n".write(to: memory.appendingPathComponent("retrieval.md"), atomically: true, encoding: .utf8)
-        try "# Search conventions\nKeep original conversations and derived memories distinguishable.\n\n## Evidence\nUse source citations when preparing context for another agent.\n".write(to: project.appendingPathComponent("CLAUDE.md"), atomically: true, encoding: .utf8)
+        try "# Search conventions\nKeep original conversations and derived memories distinguishable. See [retrieval notes](memory/retrieval.md).\n\n## Evidence\nUse source citations when preparing context for another agent.\n".write(to: project.appendingPathComponent("CLAUDE.md"), atomically: true, encoding: .utf8)
         let defaults = UserDefaults(suiteName: "PersonalSearchRender-\(UUID().uuidString)")!
         let library = PersonalSearchLibrary(indexURL: output.appendingPathComponent("preview.sqlite"), defaults: defaults)
         library.roots = [PersonalSearchRoot(path: project.path, name: "Example research project", mode: .agentFiles)]
@@ -32,6 +33,7 @@ struct PersonalSearchRenderCheck {
             line: nil, endLine: nil, modified: Date(timeIntervalSince1970: 1_793_664_000),
             excerpt: "Discussing source evidence, local indexing, and search quality.",
             text: "[user · example-event-1]\nCan we search our project memories across tools?\n\n[assistant · example-event-2]\nStart by preserving the original sources and measuring retrieval quality.")]
+        library.conversations[0].sessionID = "0123456789abcdef0123456789abcdef"
         library.sessionCount = 1
         library.conversationSources = [
             PersonalConversationSource(id: "claude", name: "Claude", count: 1, metadataOnlyCount: 0, enabled: true),
@@ -41,6 +43,10 @@ struct PersonalSearchRenderCheck {
         func require(_ valid: Bool, _ message: String) throws {
             checkCount += 1
             if !valid { throw PersonalMemoryIndexChecksFailure(message: message) }
+        }
+        func unwrap<T>(_ value: T?, _ message: String) throws -> T {
+            try require(value != nil, message)
+            return value!
         }
         try require(library.scope == .all, "The only workspace starts with Everything")
         try require(library.query.isEmpty, "The workspace starts with one empty query")
@@ -155,15 +161,20 @@ struct PersonalSearchRenderCheck {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1280, height: 800),
                               styleMask: [.titled, .resizable], backing: .buffered, defer: false)
         var readerScopes: Set<PersonalSearchLibrary.Scope> = []
+        let graphStore = try writeGraphFixture(output, project: realPath(project.path), memories: output.appendingPathComponent("preview.sqlite"))
+        try await checkGraph(graphStore, require: require)
         let host = NSHostingView(rootView: PersonalSearchView(library: library, conversationDetail: { _ in
             readerScopes.insert(library.scope)
             return AnyView(Text("Example full conversation reader").frame(maxWidth: .infinity, maxHeight: .infinity))
-        }).frame(width: 1280, height: 800))
+        }, shareTargets: SessionShare.Target.allCases)
+            .environment(\.raphaelGraphStore, graphStore)
+            .frame(width: 1280, height: 800))
         window.contentView = host
         host.frame = NSRect(x: 0, y: 0, width: 1280, height: 800)
         for (name, scope, presentation, appearance) in [
             ("results-light", PersonalSearchLibrary.Scope.all, PersonalSearchLibrary.Presentation.results, NSAppearance.Name.aqua),
-            ("map-dark", .all, .map, .darkAqua),
+            ("graph-dark", .all, .graph, .darkAqua),
+            ("graph-light", .all, .graph, .aqua),
             ("timeline-light", .all, .timeline, .aqua),
             ("conversations-light", .conversations, .results, .aqua),
             ("conversations-dark", .conversations, .results, .darkAqua),
@@ -174,8 +185,8 @@ struct PersonalSearchRenderCheck {
             library.sourceFilter = "All sources"
             library.selectedID = (scope == .conversations || name == "everything-conversation-dark") ? conversation.id : library.memories.first?.id
             library.presentation = presentation
-            host.appearance = NSAppearance(named: appearance)
-            try await Task.sleep(nanoseconds: 350_000_000)
+            window.appearance = NSAppearance(named: appearance)
+            try await Task.sleep(nanoseconds: presentation == .graph ? 4_000_000_000 : 350_000_000)
             host.layoutSubtreeIfNeeded()
             guard let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds) else {
                 throw PersonalMemoryIndexChecksFailure(message: "Could not allocate native render")
@@ -186,6 +197,11 @@ struct PersonalSearchRenderCheck {
             }
             try png.write(to: output.appendingPathComponent("\(name).png"))
         }
+        let prompt = SessionShare.prompt(sessionID: try unwrap(conversation.sessionID, "The fixture conversation carries its session id"))
+        try require(prompt.contains("\"s:0123456789ab\"") && prompt.contains("session_context") && !prompt.contains("0123456789abc"),
+                    "The share prompt names the short session id and the session_context tool")
+        try require(!prompt.contains("search our project memories") && !prompt.contains(conversation.title),
+                    "The share prompt carries no conversation text")
         try require(readerScopes.contains(.all) && readerScopes.contains(.conversations),
                     "The same full conversation reader must render under Everything and the Conversations filter")
         library.query = ""
@@ -259,7 +275,69 @@ struct PersonalSearchRenderCheck {
         library.query = "\"semantic retrieval\""
         await library.searchMemory()
         try require(library.memories.count == 1 && library.memories[0].title == "Evaluation first", "Search state must publish the matching original passage")
-        print("Personal Search: \(checkCount) view-model behavior checks passed; 9 native view renders written to \(output.path)")
+        print("Personal Search: \(checkCount) view-model behavior checks passed; 10 native view renders written to \(output.path)")
+    }
+
+    /// Agents record `getcwd()`, which keeps the `/private` prefix that `URL` drops.
+    static func realPath(_ path: String) -> String {
+        guard let resolved = realpath(path, nil) else { return path }
+        defer { free(resolved) }
+        return String(cString: resolved)
+    }
+
+    /// Fictional sessions in the example project, written to a throwaway index.
+    static func writeGraphFixture(_ output: URL, project: String, memories: URL) throws -> RaphaelGraphStore {
+        let index = output.appendingPathComponent("graph-index.db")
+        try? FileManager.default.removeItem(at: index)
+        var db: OpaquePointer?
+        guard sqlite3_open(index.path, &db) == SQLITE_OK else { throw PersonalMemoryIndexChecksFailure(message: "Could not create graph fixture") }
+        defer { sqlite3_close(db) }
+        var rows = [
+            "('0123456789abcdef0123456789abcdef', 'claude', '/example/claude/parent-1.jsonl', 'Example: choosing a local memory architecture', '\(project)', NULL, 0, NULL)",
+            "('example-codex-1', 'codex', '/example/codex/rollout-a.jsonl', 'Example: index migration', '\(project)', NULL, 0, NULL)",
+            "('example-codex-2', 'codex', '/example/codex/rollout-b.jsonl', 'Example: retrieval benchmark', '\(project)', NULL, 0, NULL)",
+            "('example-sub-1', 'claude', '/example/claude/parent-1/subagents/agent-1.jsonl', 'Example: explore tokenizer', '\(project)', 'parent-1', 0, NULL)",
+            "('example-sub-2', 'claude', '/example/claude/parent-1/subagents/agent-2.jsonl', 'Example: read index schema', '\(project)', 'parent-1', 0, NULL)",
+            "('example-guard', 'codex', '/example/codex/g.jsonl', 'Example guardian review', '\(project)', 'rollout-a', 0, 'guardian')",
+        ]
+        for i in 0..<9 {
+            rows.append("('example-web-\(i)', '\(i % 3 == 0 ? "claude" : "codex")', '/example/web/s\(i).jsonl', 'Example: website pass \(i + 1)', '/example/website', NULL, 0, NULL)")
+        }
+        for i in 0..<4 {
+            rows.append("('example-paper-\(i)', 'cursor', '/example/paper/s\(i).jsonl', 'Example: paper draft \(i + 1)', '/example/paper', NULL, 0, NULL)")
+        }
+        let sql = """
+        CREATE TABLE session_meta (session_id TEXT PRIMARY KEY, source TEXT, path TEXT, title TEXT, cwd TEXT,
+          parent_session_id TEXT, is_housekeeping INTEGER, subagent_type TEXT, repo TEXT, custom_title TEXT,
+          start_ts INTEGER, end_ts INTEGER);
+        INSERT INTO session_meta(session_id, source, path, title, cwd, parent_session_id, is_housekeeping, subagent_type) VALUES
+        \(rows.joined(separator: ",\n"));
+        """
+        guard sqlite3_exec(db, sql, nil, nil, nil) == SQLITE_OK else {
+            throw PersonalMemoryIndexChecksFailure(message: "Graph fixture: \(String(cString: sqlite3_errmsg(db)))")
+        }
+        return RaphaelGraphStore(sessions: index, memories: memories)
+    }
+
+    @MainActor
+    static func checkGraph(_ store: RaphaelGraphStore, require: (Bool, String) throws -> Void) async throws {
+        let facts = try RaphaelGraphFacts.load(store, includeFiles: false)
+        let graph = facts.graph
+        try require(graph.node(RaphaelGraph.sessionID("example-guard")) == nil, "Guardian sessions stay out of the graph")
+        try require(graph.neighbours(of: RaphaelGraph.sessionID("example-sub-1")).contains { $0.relation == "subagent of" },
+                    "A subagent joins its recorded parent")
+        try require(graph.edges.contains { $0.kind == .linksTo }, "A Markdown link between indexed files is an edge")
+        try require(graph.edges.filter { $0.kind == .inProject && $0.from.hasPrefix("doc:") }.count == 2,
+                    "Indexed files inside the project folder join that project")
+        let simulation = RaphaelGraphSimulation()
+        simulation.show(graph)
+        let started = Date()
+        while simulation.isRunning && Date().timeIntervalSince(started) < 10 { try await Task.sleep(nanoseconds: 50_000_000) }
+        try require(!simulation.isRunning, "The layout must come to rest and stop")
+        let rested = simulation.positions, ticks = simulation.ticks
+        try await Task.sleep(nanoseconds: 300_000_000)
+        try require(simulation.positions == rested && simulation.ticks == ticks, "A resting layout does no further work")
+        print("Graph: \(graph.nodes.count) nodes, \(graph.edges.count) edges, at rest after \(ticks) ticks in \(String(format: "%.2f", Date().timeIntervalSince(started) - 0.3)) s")
     }
 
     struct PersonalMemoryIndexChecksFailure: Error { let message: String }

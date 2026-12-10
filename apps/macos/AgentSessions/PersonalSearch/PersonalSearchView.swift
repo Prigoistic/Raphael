@@ -14,7 +14,7 @@ struct PersonalConversationSource: Identifiable, Equatable {
 @MainActor
 final class PersonalSearchLibrary: ObservableObject {
     enum Scope: String, CaseIterable { case all = "Everything", conversations = "Conversations", memories = "Memories & notes", instructions = "Instructions" }
-    enum Presentation: String, CaseIterable { case results = "Results", map = "Map", timeline = "Timeline" }
+    enum Presentation: String, CaseIterable { case results = "Results", graph = "Graph", timeline = "Timeline" }
     private var selectionAwaitingResults: String?
     @Published var query = ""
     @Published var scope: Scope = .all
@@ -40,7 +40,10 @@ final class PersonalSearchLibrary: ObservableObject {
     }
     @Published var showSources = false
     @Published var contextCopied = false
+    @Published var shareStatus: String?
+    @Published var handoverRoots: [PersonalSearchRoot] = []
     var previewRequestID = UUID()
+    private var refreshAgain = false
     private var engine: PersonalMemoryIndex?
     private let indexURL: URL
     private let defaults: UserDefaults
@@ -141,17 +144,27 @@ final class PersonalSearchLibrary: ObservableObject {
     }
 
     func refresh() async {
-        guard !isRefreshing else { return }
+        guard !isRefreshing else { refreshAgain = true; return }
         addNewGrokDefaults()
         isRefreshing = true
         error = nil
         defer { isRefreshing = false }
-        do {
-            if engine == nil { engine = try PersonalMemoryIndex(url: indexURL) }
-            if let engine { report = try await engine.refresh(roots: roots) }
-            await searchMemory()
-        } catch is CancellationError { return }
-        catch { self.error = error.localizedDescription }
+        repeat {
+            refreshAgain = false
+            do {
+                if engine == nil { engine = try PersonalMemoryIndex(url: indexURL) }
+                if let engine { report = try await engine.refresh(roots: roots + handoverRoots) }
+                await searchMemory()
+            } catch is CancellationError { return }
+            catch { self.error = error.localizedDescription }
+        } while refreshAgain
+    }
+
+    func indexHandovers(in projects: some Sequence<String>) {
+        let found = PersonalSearchRoot.handovers(in: projects)
+        guard found != handoverRoots else { return }
+        handoverRoots = found
+        Task { await refresh() }
     }
 
     func searchMemory() async {
@@ -221,23 +234,25 @@ struct PersonalSearchView: View {
     var searchConversations: (String) -> Void = { _ in }
     var resolveConversation: (PersonalSearchRecord, String) async throws -> PersonalSearchRecord = { record, _ in record }
     var conversationDetail: (PersonalSearchRecord) -> AnyView? = { _ in nil }
-    @FocusState private var searchFocused: Bool
+    var shareTargets: [SessionShare.Target] = []
+    var share: (PersonalSearchRecord, SessionShare.Target) -> Void = { _, _ in }
 
     var body: some View {
-        VStack(spacing: 0) {
-            searchBar
-            Divider()
-            HSplitView {
-                sidebar.frame(minWidth: 175, idealWidth: 190, maxWidth: 240)
-                workspace.frame(minWidth: 360, maxWidth: .infinity, maxHeight: .infinity)
-                inspector.frame(minWidth: 300, idealWidth: 380, maxWidth: 560)
-            }
-            Divider()
-            statusBar
+        NavigationSplitView {
+            sidebar.navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 280)
+        } content: {
+            workspace.navigationSplitViewColumnWidth(min: 340, ideal: 400)
+        } detail: {
+            if library.presentation == .graph { graphDetail } else { inspector }
         }
-        .background(Surface.chrome)
-        .frame(minWidth: 920, minHeight: 600)
-        .task { searchFocused = true; await library.refresh() }
+        .searchable(text: $library.query, placement: .toolbar, prompt: "Search conversations, memories and instructions")
+        .onSubmit(of: .search) {
+            searchConversations(library.query)
+            Task { await library.searchMemory() }
+        }
+        .tint(RaphaelIdentity.accent)
+        .frame(minWidth: 960, minHeight: 600)
+        .task { await library.refresh() }
         .task(id: library.query) {
             do { try await Task.sleep(nanoseconds: 220_000_000) } catch { return }
             guard !Task.isCancelled else { return }
@@ -248,6 +263,7 @@ struct PersonalSearchView: View {
             let requestID = UUID()
             library.previewRequestID = requestID
             library.contextCopied = false
+            library.shareStatus = nil
             library.selectedPreview = nil
             library.previewError = nil
             library.isLoadingPreview = false
@@ -268,177 +284,264 @@ struct PersonalSearchView: View {
         .sheet(isPresented: $library.showSources) { sourceSheet }
     }
 
-    private var searchBar: some View {
-        HStack(spacing: LayoutTokens.lg) {
-            Image(systemName: "magnifyingglass").font(.title2).foregroundStyle(.secondary)
-            TextField("Search your conversations, memories, and instructions", text: $library.query)
-                .font(.title3).textFieldStyle(.plain).focused($searchFocused)
-                .accessibilityLabel("Search personal archive")
-                .onSubmit {
-                    searchConversations(library.query)
-                    Task { await library.searchMemory() }
+    private var sidebar: some View {
+        List {
+            Section {
+                ForEach(PersonalSearchLibrary.Scope.allCases, id: \.self) { scope in
+                    sidebarRow(scope.rawValue, systemImage: scopeIcon(scope), count: count(scope),
+                               selected: library.scope == scope && library.presentation != .graph) {
+                        library.presentation = .results
+                        library.selectScope(scope)
+                    }
                 }
-            if !library.query.isEmpty {
-                Button { library.query = ""; library.selectedID = nil; library.selectedPreview = nil } label: { Image(systemName: "xmark.circle.fill") }
-                    .buttonStyle(.plain).help("Clear search")
+                sidebarRow("Graph", systemImage: "point.3.connected.trianglepath.dotted", count: nil,
+                           selected: library.presentation == .graph) {
+                    library.presentation = .graph
+                }
             }
-            Button { library.showSources = true } label: { Label("Sources", systemImage: "externaldrive") }
-            Button {
-                searchConversations(library.query)
-                Task { await library.refresh() }
-            } label: { Image(systemName: "arrow.clockwise") }
-                .disabled(library.isRefreshing).help("Refresh memory files")
+            if !library.sources.isEmpty {
+                Section("Sources") {
+                    ForEach(library.sources, id: \.self) { source in
+                        Button {
+                            library.sourceFilter = library.sourceFilter == source ? "All sources" : source
+                        } label: {
+                            HStack(spacing: LayoutTokens.sm) {
+                                Circle().fill(RaphaelIdentity.agentColor(source)).frame(width: 8, height: 8)
+                                Text(source).lineLimit(1)
+                                Spacer(minLength: 0)
+                                if library.sourceFilter == source {
+                                    Image(systemName: "checkmark").font(.caption.weight(.semibold)).foregroundStyle(RaphaelIdentity.accent)
+                                }
+                            }.contentShape(Rectangle())
+                        }.buttonStyle(.plain)
+                    }
+                }
+            }
         }
-        .padding(LayoutTokens.lg)
+        .listStyle(.sidebar)
+        .safeAreaInset(edge: .top) {
+            HStack(spacing: LayoutTokens.sm) {
+                Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 22, height: 22).accessibilityHidden(true)
+                Text("Raphael").font(RaphaelIdentity.wordmark(size: 19))
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, LayoutTokens.lg).padding(.top, LayoutTokens.xs).padding(.bottom, LayoutTokens.sm)
+            .accessibilityElement(children: .combine)
+        }
+        .safeAreaInset(edge: .bottom) { sidebarFooter }
     }
 
-    private var sidebar: some View {
-        VStack(alignment: .leading, spacing: LayoutTokens.lg) {
-            VStack(alignment: .leading, spacing: LayoutTokens.xs) {
-                Text("LIBRARY").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                Text("Your context").font(.title2.weight(.semibold))
-                Text("\(library.sessionCount) \(library.sessionCount == 1 ? "conversation" : "conversations")\n\(library.report.files) context files")
-                    .font(.caption).foregroundStyle(.secondary)
+    private func sidebarRow(_ title: String, systemImage: String, count: Int?, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: LayoutTokens.sm) {
+                Image(systemName: systemImage).foregroundStyle(RaphaelIdentity.accent).frame(width: 18)
+                Text(title)
+                Spacer(minLength: 0)
+                if let count { Text("\(count)").font(.callout.monospacedDigit()).foregroundStyle(.secondary) }
             }
-            ForEach(PersonalSearchLibrary.Scope.allCases, id: \.self) { scope in
-                Button {
-                    library.selectScope(scope)
-                } label: {
-                    HStack(spacing: LayoutTokens.sm) {
-                        Image(systemName: scopeIcon(scope)).frame(width: 18)
-                        Text(scope.rawValue)
-                        Spacer(minLength: 0)
-                    }
-                    .padding(LayoutTokens.sm)
-                    .background(library.scope == scope ? RaphaelIdentity.accent.opacity(0.13) : Color.clear,
-                                in: RoundedRectangle(cornerRadius: LayoutTokens.sm))
-                    .contentShape(Rectangle())
-                }.buttonStyle(.plain)
-            }
-            Divider()
-            Text("FILTER BY SOURCE").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
-            Picker("Source", selection: $library.sourceFilter) {
-                Text("All sources").tag("All sources")
-                ForEach(library.sources, id: \.self) { Text($0).tag($0) }
-            }.labelsHidden()
-            Spacer()
-            Text("Add a project to include its memory and rules, including Cursor CLI instructions.").font(.caption).foregroundStyle(.secondary)
-            Button("Add project…", systemImage: "folder.badge.plus") { library.addRoot(mode: .agentFiles) }.disabled(library.isRefreshing)
-            Button("Add notes…") { library.addRoot(mode: .notes) }.disabled(library.isRefreshing)
+            .padding(.vertical, 3).padding(.horizontal, LayoutTokens.xs)
+            .background(selected ? RaphaelIdentity.accent.opacity(0.14) : .clear, in: RoundedRectangle(cornerRadius: 6))
+            .fontWeight(selected ? .medium : .regular)
+            .contentShape(Rectangle())
+        }.buttonStyle(.plain)
+    }
+
+    private func count(_ scope: PersonalSearchLibrary.Scope) -> Int {
+        switch scope {
+        case .all: return library.sessionCount + library.report.files
+        case .conversations: return library.sessionCount
+        case .memories: return library.memories.filter { $0.kind == .memory }.count
+        case .instructions: return library.memories.filter { $0.kind == .instruction }.count
         }
-        .padding(LayoutTokens.md)
+    }
+
+    private var sidebarFooter: some View {
+        VStack(alignment: .leading, spacing: LayoutTokens.sm) {
+            Divider()
+            HStack(spacing: LayoutTokens.sm) {
+                if library.isRefreshing || library.isSearchingConversations || library.isSearchingMemories {
+                    ProgressView().controlSize(.small)
+                    Text(library.isRefreshing ? "Indexing…" : "Searching…")
+                } else if let error = library.error {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                    Text(error).lineLimit(1).help(error)
+                } else {
+                    Image(systemName: "lock.fill").foregroundStyle(.secondary)
+                    Text("Stays on this Mac")
+                }
+                Spacer(minLength: 0)
+                Menu {
+                    Button("Add project…", systemImage: "folder.badge.plus") { library.addRoot(mode: .agentFiles) }
+                    Button("Add notes…", systemImage: "note.text.badge.plus") { library.addRoot(mode: .notes) }
+                    Divider()
+                    Button("Sources…", systemImage: "externaldrive") { library.showSources = true }
+                    Button("Re-index memory files", systemImage: "arrow.clockwise") {
+                        searchConversations(library.query)
+                        Task { await library.refresh() }
+                    }
+                } label: {
+                    Image(systemName: library.report.warnings.isEmpty && library.conversationNotice == nil ? "plus.circle" : "exclamationmark.circle")
+                }
+                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                .disabled(library.isRefreshing)
+            }
+            .font(.caption).foregroundStyle(.secondary)
+            .padding(.horizontal, LayoutTokens.md).padding(.bottom, LayoutTokens.sm)
+        }
     }
 
     private var workspace: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Text(library.query.isEmpty ? "Recently updated" : "\(library.results.count) \(library.results.count == 1 ? "result" : "results")").font(.headline)
-                Spacer()
-                Picker("Display", selection: $library.presentation) {
-                    ForEach(PersonalSearchLibrary.Presentation.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                }.pickerStyle(.segmented).labelsHidden().frame(maxWidth: 235)
-            }.padding(LayoutTokens.md)
-            Divider()
+        Group {
             if library.results.isEmpty {
-                ContentUnavailableView {
-                    Label(library.isRefreshing || library.isSearchingConversations ? "Searching your archive" : library.query.isEmpty ? "Build your library" : "No results", systemImage: "magnifyingglass")
-                } description: {
-                    Text(library.query.isEmpty ? "Your saved conversations appear here. Add a project to include its memories and instructions, or add a folder of notes." : "Try another word or a quoted phrase. Check the type and source filters, or open Sources to see what's available.")
-                }
-            } else if library.presentation == .map {
-                PersonalEvidenceMap(records: Array(library.results.prefix(24)), selectedID: $library.selectedID)
+                emptyResults
             } else {
                 List(selection: $library.selectedID) {
-                    ForEach(library.results) { record in
-                        VStack(alignment: .leading, spacing: LayoutTokens.sm) {
-                            HStack {
-                                kindLabel(record)
-                                if record.isMetadataOnly { Text("Title only").font(.caption2).foregroundStyle(.secondary) }
-                                Spacer()
-                                Text(record.modified, style: .date).font(.caption2).foregroundStyle(.secondary)
-                            }
-                            Text(record.title).font(.headline).lineLimit(2)
-                            Text(record.excerpt).font(.callout).foregroundStyle(.secondary).lineLimit(3)
-                            Text(record.source).font(.caption).foregroundStyle(.secondary)
-                        }
-                        .padding(.vertical, LayoutTokens.sm)
-                        .tag(record.id)
-                    }
-                }.listStyle(.inset)
+                    ForEach(library.results) { record in resultRow(record).tag(record.id) }
+                }
+                .listStyle(.inset)
             }
+        }
+        .navigationTitle(library.scope.rawValue)
+        .navigationSubtitle(library.query.isEmpty ? "Recently updated" : "\(library.results.count) \(library.results.count == 1 ? "result" : "results")")
+    }
+
+    private var emptyResults: some View {
+        ContentUnavailableView {
+            Label(library.isRefreshing || library.isSearchingConversations ? "Searching" : library.query.isEmpty ? "Nothing here yet" : "No results",
+                  systemImage: "magnifyingglass")
+        } description: {
+            Text(library.query.isEmpty ? "Saved conversations appear here. Add a project for its memories and instructions." : "Try another word or a quoted phrase.")
+        } actions: {
+            if library.query.isEmpty { Button("Add project…") { library.addRoot(mode: .agentFiles) } }
         }
     }
 
-    private var inspector: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if let record = library.selection {
-                VStack(alignment: .leading, spacing: LayoutTokens.sm) {
-                    kindLabel(record)
-                    Text(record.title).font(.title3.weight(.semibold)).lineLimit(3).textSelection(.enabled)
-                    Text(record.citation).font(.caption.monospaced()).foregroundStyle(.secondary)
-                        .textSelection(.enabled).lineLimit(4)
-                    Text(record.isMetadataOnly ? "Message transcript unavailable" : "Original source · \(record.source)").font(.caption).foregroundStyle(.secondary)
-                }.padding(LayoutTokens.lg)
-                Divider()
-                if record.kind == .conversation,
-                   !record.isMetadataOnly, let detail = conversationDetail(record) {
-                    detail.frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
-                        .clipped().background(Surface.paper)
-                } else {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: LayoutTokens.md) {
-                        if library.isLoadingPreview { ProgressView("Reading conversation…") }
-                        if let message = library.previewError { Text(message).foregroundStyle(.orange) }
-                        Text(record.text).font(.callout).textSelection(.enabled)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }.padding(LayoutTokens.lg)
-                }.background(Surface.paper)
+    private func resultRow(_ record: PersonalSearchRecord) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: LayoutTokens.sm) {
+            Circle().fill(dotColor(record)).frame(width: 8, height: 8).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(highlighted(record.title)).font(.body.weight(.semibold)).lineLimit(1)
+                    Spacer(minLength: LayoutTokens.sm)
+                    Text(record.modified, format: .relative(presentation: .named)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
-                Divider()
-                HStack {
-                    Button(library.contextCopied ? "Copied with source" : "Copy with source", systemImage: library.contextCopied ? "checkmark" : "doc.on.doc") {
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(record.contextPacket, forType: .string)
-                        library.contextCopied = true
-                    }.disabled(library.isLoadingPreview || library.previewError != nil || record.isMetadataOnly)
-                    Spacer()
-                    Button("Reveal file") { NSWorkspace.shared.selectFile(record.path, inFileViewerRootedAtPath: "") }
-                }.padding(LayoutTokens.md)
-            } else {
-                VStack(alignment: .leading, spacing: LayoutTokens.lg) {
-                    Image(systemName: "doc.text.magnifyingglass").font(.largeTitle).foregroundStyle(.secondary)
-                    Text("Find your way back").font(.title2.weight(.semibold))
-                    Text("Search a word you remember, then select a result to read the original.").foregroundStyle(.secondary)
-                    Divider()
-                    Label("Conversations are discovered from supported tools.", systemImage: "bubble.left.and.bubble.right")
-                    Label("Add a project for its memories and instructions.", systemImage: "folder")
-                    Label("Copy a passage with its source for your next task.", systemImage: "doc.on.doc")
-                    Button("See available sources") { library.showSources = true }
-                }.font(.callout).padding(LayoutTokens.xl).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                Text(highlighted(record.excerpt)).font(.callout).foregroundStyle(.secondary).lineLimit(2)
+                Text(record.kind == .conversation ? record.source : record.kind.rawValue + " · " + record.source)
+                    .font(.caption).foregroundStyle(.tertiary).lineLimit(1)
             }
-        }.frame(maxHeight: .infinity)
+        }
+        .padding(.vertical, 5)
     }
 
-    private var statusBar: some View {
-        HStack(spacing: LayoutTokens.sm) {
-            if library.isRefreshing || library.isSearchingConversations || library.isSearchingMemories {
-                ProgressView().controlSize(.small)
-                Text(library.isRefreshing ? "Indexing memory files…" : "Searching…")
-            } else {
-                Image(systemName: "internaldrive").foregroundStyle(.secondary)
-                Text("Search stays on this Mac")
+    private func dotColor(_ record: PersonalSearchRecord) -> Color {
+        record.kind == .conversation ? RaphaelIdentity.agentColor(record.source) : personalSourceColor(record.kind)
+    }
+
+    private func highlighted(_ text: String) -> AttributedString {
+        var attributed = AttributedString(text)
+        let terms = library.query.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init).filter { $0.count > 1 }
+        for term in terms {
+            var cursor = attributed.startIndex
+            while cursor < attributed.endIndex, let range = attributed[cursor...].range(of: term, options: .caseInsensitive) {
+                attributed[range].backgroundColor = RaphaelIdentity.accent.opacity(0.2)
+                attributed[range].foregroundColor = .primary
+                cursor = range.upperBound
             }
-            Spacer()
-            if let error = library.error {
-                Text(error).foregroundStyle(.red).lineLimit(1).help(error)
-            } else if !library.report.warnings.isEmpty {
-                Button("\(library.report.warnings.count) source notices") { library.showSources = true }.buttonStyle(.link)
-            } else if library.conversationNotice != nil {
-                Button("Conversation index notice") { library.showSources = true }.buttonStyle(.link)
-            } else {
-                Button("\(library.report.files) context files · Sources") { library.showSources = true }.buttonStyle(.link)
+        }
+        return attributed
+    }
+
+    private var graphDetail: some View {
+        RaphaelGraphView(library: library)
+            .overlay(alignment: .bottomLeading) {
+                if let record = library.selection {
+                    VStack(alignment: .leading, spacing: LayoutTokens.xs) {
+                        Text(record.title).font(.headline).lineLimit(2)
+                        Label(record.source, systemImage: "circle.fill").labelStyle(AgentDotLabelStyle(color: dotColor(record)))
+                            .font(.caption).foregroundStyle(.secondary)
+                        Button("Open", systemImage: "arrow.up.forward") { library.presentation = .results }
+                            .buttonStyle(.borderless).font(.callout.weight(.medium))
+                    }
+                    .padding(LayoutTokens.md)
+                    .frame(maxWidth: 300, alignment: .leading)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+                    .shadow(color: .black.opacity(0.15), radius: 10, y: 4)
+                    .padding(LayoutTokens.lg).padding(.bottom, 44)
+                    .toolbar { inspectorActions(record) }
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
             }
-        }.font(.caption).padding(.horizontal, LayoutTokens.md).padding(.vertical, LayoutTokens.sm)
+            .animation(.spring(response: 0.35, dampingFraction: 0.85), value: library.selectedID)
+    }
+
+    private var inspector: some View {
+        Group {
+            if let record = library.selection {
+                VStack(alignment: .leading, spacing: 0) {
+                    VStack(alignment: .leading, spacing: LayoutTokens.sm) {
+                        Text(record.title).font(.title2.weight(.bold)).lineLimit(3).textSelection(.enabled)
+                        HStack(spacing: LayoutTokens.md) {
+                            Label(record.source, systemImage: "circle.fill").labelStyle(AgentDotLabelStyle(color: dotColor(record)))
+                            Text(record.modified, format: .dateTime.day().month().hour().minute())
+                            if record.isMetadataOnly { Text("Title only") }
+                        }
+                        .font(.callout).foregroundStyle(.secondary)
+                        Text(record.citation).font(.caption.monospaced()).foregroundStyle(.tertiary)
+                            .textSelection(.enabled).lineLimit(2)
+                        if let status = library.shareStatus {
+                            Label(status, systemImage: "checkmark.circle.fill").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.horizontal, LayoutTokens.xl).padding(.vertical, LayoutTokens.lg)
+                    if record.kind == .conversation, !record.isMetadataOnly, let detail = conversationDetail(record) {
+                        detail.frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity).clipped()
+                    } else {
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: LayoutTokens.md) {
+                                if library.isLoadingPreview { ProgressView("Reading conversation…") }
+                                if let message = library.previewError { Text(message).foregroundStyle(.orange) }
+                                Text(record.text).font(.body).lineSpacing(3).textSelection(.enabled)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }.padding(.horizontal, LayoutTokens.xl).padding(.bottom, LayoutTokens.xl)
+                        }
+                    }
+                }
+                .toolbar { inspectorActions(record) }
+            } else {
+                ContentUnavailableView {
+                    Label("Find your way back", systemImage: "doc.text.magnifyingglass")
+                } description: {
+                    Text("Search for a word you remember, then pick a result to read the original.")
+                }
+            }
+        }
+        .frame(minWidth: 320, maxWidth: .infinity, maxHeight: .infinity)
+        .background(Surface.paper)
+    }
+
+    @ToolbarContentBuilder
+    private func inspectorActions(_ record: PersonalSearchRecord) -> some ToolbarContent {
+        ToolbarItemGroup(placement: .primaryAction) {
+            Button("Reveal in Finder", systemImage: "folder") { NSWorkspace.shared.selectFile(record.path, inFileViewerRootedAtPath: "") }
+                .help("Reveal in Finder")
+            Button(library.contextCopied ? "Copied" : "Copy with source", systemImage: library.contextCopied ? "checkmark" : "doc.on.doc") {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(record.contextPacket, forType: .string)
+                library.contextCopied = true
+            }
+            .help("Copy this passage with its source")
+            .disabled(library.isLoadingPreview || library.previewError != nil || record.isMetadataOnly)
+            if record.sessionID != nil, !shareTargets.isEmpty {
+                Menu {
+                    Section("Hand this session to") {
+                        ForEach(shareTargets) { target in Button(target.name) { share(record, target) } }
+                    }
+                } label: {
+                    Label("Share with…", systemImage: "square.and.arrow.up")
+                }
+                .help("Copy a prompt that names this session, then open the agent. It reads the session through Raphael.")
+            }
+        }
     }
 
     private var sourceSheet: some View {
@@ -501,11 +604,6 @@ struct PersonalSearchView: View {
         }.padding(LayoutTokens.xl).frame(width: 680, height: 600)
     }
 
-    private func kindLabel(_ record: PersonalSearchRecord) -> some View {
-        Label(record.kind.rawValue, systemImage: record.kind == .conversation ? "bubble.left.and.bubble.right" : record.kind == .instruction ? "list.bullet.rectangle" : "book.closed")
-            .font(.caption.weight(.medium)).foregroundStyle(personalSourceColor(record.kind))
-    }
-
     private func scopeIcon(_ scope: PersonalSearchLibrary.Scope) -> String {
         switch scope {
         case .all: return "square.grid.2x2"
@@ -516,65 +614,18 @@ struct PersonalSearchView: View {
     }
 }
 
-private func personalSourceColor(_ kind: PersonalSourceKind) -> Color {
-    switch kind { case .memory: return .teal; case .instruction: return .orange; case .conversation: return .blue }
+private struct AgentDotLabelStyle: LabelStyle {
+    let color: Color
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 5) {
+            Circle().fill(color).frame(width: 7, height: 7)
+            configuration.title
+        }
+    }
 }
 
-/// Every edge means only "belongs to this source". No inferred semantic links.
-private struct PersonalEvidenceMap: View {
-    let records: [PersonalSearchRecord]
-    @Binding var selectedID: String?
-    private var groups: [String] { Array(Set(records.map(\.source))).sorted() }
-    private var ordered: [PersonalSearchRecord] { groups.flatMap { source in records.filter { $0.source == source } } }
-    private func y(_ index: Int) -> CGFloat { CGFloat(index) * 86 + 54 }
-    private func groupY(_ source: String) -> CGFloat {
-        let indices = ordered.indices.filter { ordered[$0].source == source }
-        return indices.map { y($0) }.reduce(0, +) / CGFloat(max(1, indices.count))
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: LayoutTokens.sm) {
-            Text("Sources → matching passages").font(.caption.weight(.semibold))
-            Text("Connections show source membership. Showing up to 24 matches.").font(.caption).foregroundStyle(.secondary)
-            ScrollView {
-                GeometryReader { geometry in
-                    let width = geometry.size.width
-                    ZStack(alignment: .topLeading) {
-                        Canvas { context, _ in
-                            for (index, record) in ordered.enumerated() {
-                                var path = Path()
-                                path.move(to: CGPoint(x: 100, y: groupY(record.source)))
-                                path.addCurve(to: CGPoint(x: width * 0.39, y: y(index)),
-                                    control1: CGPoint(x: width * 0.32, y: groupY(record.source)),
-                                    control2: CGPoint(x: width * 0.28, y: y(index)))
-                                context.stroke(path, with: .color(personalSourceColor(record.kind).opacity(0.35)), lineWidth: 1)
-                            }
-                        }
-                        ForEach(groups, id: \.self) { source in
-                            Text(source).font(.caption.weight(.medium)).multilineTextAlignment(.center)
-                                .frame(width: 96).padding(.vertical, LayoutTokens.sm)
-                                .background(Surface.chrome, in: RoundedRectangle(cornerRadius: LayoutTokens.sm))
-                                .overlay(RoundedRectangle(cornerRadius: LayoutTokens.sm).stroke(Surface.hairline))
-                                .position(x: 50, y: groupY(source))
-                        }
-                        ForEach(Array(ordered.enumerated()), id: \.element.id) { index, record in
-                            Button { selectedID = record.id } label: {
-                                VStack(alignment: .leading, spacing: LayoutTokens.xs) {
-                                    Text(record.kind.rawValue).font(.caption2).foregroundStyle(personalSourceColor(record.kind))
-                                    Text(record.title).font(.callout.weight(.medium)).lineLimit(2)
-                                }
-                                .frame(width: max(100, width * 0.55), height: 58, alignment: .leading)
-                                .padding(LayoutTokens.sm)
-                                .background(selectedID == record.id ? RaphaelIdentity.accent.opacity(0.14) : Surface.paper,
-                                    in: RoundedRectangle(cornerRadius: LayoutTokens.sm))
-                                .overlay(RoundedRectangle(cornerRadius: LayoutTokens.sm).stroke(selectedID == record.id ? RaphaelIdentity.accent : Surface.hairline))
-                            }.buttonStyle(.plain).position(x: width * 0.69, y: y(index))
-                        }
-                    }
-                }.frame(height: CGFloat(records.count) * 86 + 20)
-            }
-        }.padding(LayoutTokens.md)
-    }
+private func personalSourceColor(_ kind: PersonalSourceKind) -> Color {
+    switch kind { case .memory: return .teal; case .instruction: return .orange; case .conversation: return .blue }
 }
 
 /// The compact search surface used by the notch. Retrieval remains in the same

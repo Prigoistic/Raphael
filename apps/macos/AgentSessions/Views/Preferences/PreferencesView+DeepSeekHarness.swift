@@ -3,87 +3,38 @@ import AppKit
 
 extension PreferencesView {
     /// Browse-only DeepSeek Harness pane: no binary override, no resume action,
-    /// no network work. Sessions-root override only, following the Fx/Cline
-    /// storage-section shape. The enabled toggle lives in General.
+    /// no network work. Sessions-root override only. The enabled toggle lives in General.
     var deepseekHarnessTab: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Text("DeepSeek").font(.title2).fontWeight(.semibold)
-
-            if !deepSeekHarnessAgentEnabled {
-                PreferenceCallout {
-                    Text("This agent is disabled in General -> Active CLI agents.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
+        Form {
+            AgentDisabledNotice(isEnabled: deepSeekHarnessAgentEnabled)
+            Section {
+                AgentAvailabilityRow(source: .deepseekHarness)
+                LabeledContent("Resolved Path") { SettingsPath(text: resolvedDeepSeekHarnessSessionsPath) }
+                SettingsFolderField(title: "Sessions Folder",
+                                    path: $deepSeekHarnessSessionsPath,
+                                    prompt: "~/.dsh/sessions",
+                                    isValid: deepSeekHarnessSessionsPathValid,
+                                    invalidMessage: "Choose an existing directory.",
+                                    onChoose: pickDeepSeekHarnessSessionsFolder)
+                    .onSubmit {
+                        validateDeepSeekHarnessSessionsPath()
+                        commitDeepSeekHarnessSessionsPathIfValid()
+                    }
+                    .onChange(of: deepSeekHarnessSessionsPath) { _, _ in
+                        scheduleDeepSeekHarnessSessionsPathValidation()
+                    }
+            } header: {
+                Text("Sessions")
+            } footer: {
+                Text("A custom folder wins when it points directly at the sessions root. Otherwise Raphael uses $DSH_HOME/sessions when $DSH_HOME is set, then ~/.dsh/sessions.")
             }
 
-            Group {
-                sectionHeader("Sessions Storage")
-                VStack(alignment: .leading, spacing: 10) {
-                    labeledRow("Status") {
-                        let status = AgentEnablement.availabilityStatus(for: .deepseekHarness)
-                        HStack(spacing: 4) {
-                            Image(systemName: status.isAvailable ? "checkmark.circle.fill" : "xmark.circle")
-                                .foregroundColor(status.isAvailable ? .green : .secondary)
-                            Text(status.statusText)
-                                .font(.caption)
-                        }
-                    }
-
-                    labeledRow("Default Root") {
-                        Text("$DSH_HOME/sessions, or ~/.dsh/sessions")
-                            .font(.caption)
-                            .monospaced()
-                            .foregroundStyle(.secondary)
-                    }
-
-                    labeledRow("Resolved Path") {
-                        Text(resolvedDeepSeekHarnessSessionsPath)
-                            .font(.caption)
-                            .monospaced()
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                    }
-
-                    labeledRow("Storage Root") {
-                        HStack(spacing: 10) {
-                            TextField("Custom root (leave empty for default)", text: $deepSeekHarnessSessionsPath)
-                                .textFieldStyle(.roundedBorder)
-                                .font(.caption)
-                                .onSubmit {
-                                    validateDeepSeekHarnessSessionsPath()
-                                    commitDeepSeekHarnessSessionsPathIfValid()
-                                }
-                                .onChange(of: deepSeekHarnessSessionsPath) { _, _ in
-                                    scheduleDeepSeekHarnessSessionsPathValidation()
-                                }
-                            Button("Choose...", action: pickDeepSeekHarnessSessionsFolder)
-                                .buttonStyle(.borderedProminent)
-                                .help("Select a DeepSeek sessions directory")
-                        }
-                    }
-
-                    if !deepSeekHarnessSessionsPathValid {
-                        Text("Choose an existing directory.")
-                            .font(.caption)
-                            .foregroundStyle(.red)
-                    }
-
-                    Text("Precedence: the override above wins when set and points directly at the sessions root; otherwise the app uses $DSH_HOME/sessions when $DSH_HOME is set, otherwise ~/.dsh/sessions.")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                }
-
-                sectionHeader("Limitations")
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("v1 browses and searches local v0–v3 plain (.jsonl) and Zstandard (.jsonl.zstd) generations. Not offered: resume in Terminal, live sessions, DSH archive-state mirroring, attachment-byte lookup, or usage telemetry.")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                }
+            Section {
+                Text("Browses and searches local v0–v3 plain (.jsonl) and Zstandard (.jsonl.zstd) sessions. Not offered: resume in Terminal, live sessions, DSH archive-state mirroring, attachment-byte lookup, or usage telemetry.")
+                    .foregroundStyle(.secondary)
+            } header: {
+                Text("Limitations")
             }
-
-            Spacer()
         }
         .onAppear {
             deepSeekHarnessSessionsPath = UserDefaults.standard.string(forKey: DeepSeekHarnessSettings.Keys.rootOverride) ?? ""

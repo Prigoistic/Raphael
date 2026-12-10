@@ -3,135 +3,52 @@ import AppKit
 
 extension PreferencesView {
     var qwenTab: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Text("Qwen Code").font(.title2).fontWeight(.semibold)
+        Form {
+            AgentDisabledNotice(isEnabled: qwenAgentEnabled)
+            AgentToolSection(
+                name: "Qwen Code",
+                isCustom: !qwenSettings.binaryPath.isEmpty,
+                customPath: Binding(get: { qwenSettings.binaryPath }, set: { qwenSettings.setBinaryPath($0) }),
+                placeholder: "/path/to/qwen",
+                version: qwenVersionString,
+                resolvedPath: qwenResolvedPath,
+                isMissing: qwenProbeState == .failure && qwenVersionString == nil,
+                installHint: "Ensure `qwen` is on PATH.",
+                customPathError: qwenProbeState == .failure ? "Invalid Qwen Code binary path." : nil,
+                footer: "Active chats resume with the CLI's `--resume <id>`, or `--continue` when the working directory is known. Archived chats stay browsable and searchable but cannot be resumed in place.",
+                onAuto: {
+                    qwenSettings.setBinaryPath("")
+                    scheduleQwenProbe()
+                },
+                onChoose: pickQwenBinary,
+                onCheckVersion: probeQwen
+            )
+            .onSubmit { scheduleQwenProbe() }
+            .onChange(of: qwenSettings.binaryPath) { _, _ in scheduleQwenProbe() }
 
-            if !qwenAgentEnabled {
-                PreferenceCallout {
-                    Text("This agent is disabled in General -> Active CLI agents.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
+            Section {
+                AgentAvailabilityRow(source: .qwen)
+                SettingsFolderField(title: "Sessions Folder",
+                                    path: $qwenSessionsPath,
+                                    prompt: "~/.qwen/projects",
+                                    isValid: qwenSessionsPathValid,
+                                    invalidMessage: "Choose an existing directory.",
+                                    onChoose: pickQwenSessionsFolder)
+                    .onSubmit {
+                        validateQwenSessionsPath()
+                        commitQwenSessionsPathIfValid()
+                    }
+                    .onChange(of: qwenSessionsPath) { _, _ in scheduleQwenSessionsPathValidation() }
+            } header: {
+                Text("Sessions")
+            } footer: {
+                Text("Qwen Code stores one JSONL transcript per session under each project's chats folder. Override only for a relocated QWEN_HOME or a copied projects folder; a copy not named projects stays browse-only.")
+            Text("QWEN_RUNTIME_DIR is not auto-detected. If you use it, choose that runtime folder's projects folder here.")
             }
-
-            Group {
-                sectionHeader("Qwen Code Binary")
-                VStack(alignment: .leading, spacing: 10) {
-                    labeledRow("Binary Source") {
-                        Picker("", selection: Binding(
-                            get: { qwenSettings.binaryPath.isEmpty ? 0 : 1 },
-                            set: { value in
-                                if value == 0 {
-                                    qwenSettings.setBinaryPath("")
-                                    scheduleQwenProbe()
-                                } else {
-                                    pickQwenBinary()
-                                }
-                            }
-                        )) {
-                            Text("Auto").tag(0)
-                            Text("Custom").tag(1)
-                        }
-                        .pickerStyle(.segmented)
-                        .frame(maxWidth: 220)
-                    }
-
-                    if qwenSettings.binaryPath.isEmpty {
-                        HStack {
-                            Text("Detected:").font(.caption)
-                            Text(qwenVersionString ?? "unknown").font(.caption).monospaced()
-                        }
-                        if let path = qwenResolvedPath {
-                            Text(path).font(.caption2).foregroundStyle(.secondary)
-                                .lineLimit(1).truncationMode(.middle)
-                        }
-                        if qwenProbeState == .failure && qwenVersionString == nil {
-                            PreferenceCallout {
-                                Text("Qwen Code was not found. Ensure `qwen` is on PATH.")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                        HStack(spacing: 12) {
-                            Button("Check Version") { probeQwen() }.buttonStyle(.bordered)
-                            Button("Copy Path") {
-                                if let path = qwenResolvedPath {
-                                    NSPasteboard.general.clearContents()
-                                    NSPasteboard.general.setString(path, forType: .string)
-                                }
-                            }
-                            .buttonStyle(.bordered)
-                            .disabled(qwenResolvedPath == nil)
-                            Button("Reveal") {
-                                if let path = qwenResolvedPath {
-                                    NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
-                                }
-                            }
-                            .buttonStyle(.bordered)
-                            .disabled(qwenResolvedPath == nil)
-                        }
-                    } else {
-                        HStack(spacing: 10) {
-                            TextField("/path/to/qwen", text: Binding(
-                                get: { qwenSettings.binaryPath },
-                                set: { qwenSettings.setBinaryPath($0) }
-                            ))
-                            .textFieldStyle(.roundedBorder)
-                            .frame(maxWidth: 360)
-                            .onSubmit { scheduleQwenProbe() }
-                            .onChange(of: qwenSettings.binaryPath) { _, _ in scheduleQwenProbe() }
-                            Button("Choose...", action: pickQwenBinary).buttonStyle(.borderedProminent)
-                        }
-                        if qwenProbeState == .failure {
-                            Text("Invalid Qwen Code binary path.").font(.caption).foregroundStyle(.red)
-                        }
-                    }
-
-                    Text("Active chats use the installed CLI's advertised `--resume <id>` command, with `--continue` only when the session working directory is known. Archived chats remain browsable and searchable, but Qwen cannot resume them in place.")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                }
-
-                sectionHeader("Sessions Storage")
-                VStack(alignment: .leading, spacing: 10) {
-                    labeledRow("Status") {
-                        let status = AgentEnablement.availabilityStatus(for: .qwen)
-                        HStack(spacing: 4) {
-                            Image(systemName: status.isAvailable ? "checkmark.circle.fill" : "xmark.circle")
-                                .foregroundColor(status.isAvailable ? .green : .secondary)
-                            Text(status.statusText).font(.caption)
-                        }
-                    }
-                    labeledRow("Default Root") {
-                        Text("~/.qwen/projects").font(.caption).monospaced().foregroundStyle(.secondary)
-                    }
-                    labeledRow("Storage Root") {
-                        HStack(spacing: 10) {
-                            TextField("Custom root (leave empty for default)", text: $qwenSessionsPath)
-                                .textFieldStyle(.roundedBorder)
-                                .font(.caption)
-                                .onSubmit {
-                                    validateQwenSessionsPath()
-                                    commitQwenSessionsPathIfValid()
-                                }
-                                .onChange(of: qwenSessionsPath) { _, _ in scheduleQwenSessionsPathValidation() }
-                            Button("Choose...", action: pickQwenSessionsFolder).buttonStyle(.borderedProminent)
-                        }
-                    }
-                    if !qwenSessionsPathValid {
-                        Text("Choose an existing directory.").font(.caption).foregroundStyle(.red)
-                    }
-                    Text("Qwen Code stores one session-ID-named JSONL transcript per session below each project's chats directory. Override this only for a relocated QWEN_HOME or copied projects root. A copied root not named projects remains browse-only because the CLI cannot resolve it for resume.")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                    Text("QWEN_RUNTIME_DIR is process-local and is not auto-detected. If you use it, choose that runtime directory's projects folder here.")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            Spacer()
         }
-        .onAppear { scheduleQwenProbe() }
+        .onAppear {
+            scheduleQwenProbe()
+        }
     }
 
     func pickQwenBinary() {
