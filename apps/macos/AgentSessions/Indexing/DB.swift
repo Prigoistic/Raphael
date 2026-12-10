@@ -494,6 +494,22 @@ actor IndexDB {
             """
         )
 
+        try exec(db,
+            """
+            CREATE TABLE IF NOT EXISTS session_dialogue (
+              session_id TEXT PRIMARY KEY,
+              source TEXT NOT NULL,
+              mtime INTEGER,
+              size INTEGER,
+              updated_at INTEGER NOT NULL,
+              record TEXT NOT NULL
+            );
+            CREATE TRIGGER IF NOT EXISTS session_dialogue_follows_search AFTER DELETE ON session_search BEGIN
+              DELETE FROM session_dialogue WHERE session_id = old.session_id;
+            END;
+            """
+        )
+
         // Tool IO full-text search (FTS5). Optional, same rationale as session_search_fts.
         do {
             try exec(db,
@@ -2325,6 +2341,28 @@ actor IndexDB {
         sqlite3_bind_text(stmt, 6, text, -1, SQLITE_TRANSIENT)
         sqlite3_bind_int(stmt, 7, Int32(formatVersion))
         if sqlite3_step(stmt) != SQLITE_DONE { throw DBError.execFailed("upsert session_search") }
+    }
+
+    func upsertSessionDialogue(sessionID: String, source: String, mtime: Int64, size: Int64, record: String) throws {
+        let sql = """
+        INSERT INTO session_dialogue(session_id, source, mtime, size, updated_at, record)
+        VALUES(?,?,?,?,?,?)
+        ON CONFLICT(session_id) DO UPDATE SET
+          source=excluded.source,
+          mtime=excluded.mtime,
+          size=excluded.size,
+          updated_at=excluded.updated_at,
+          record=excluded.record;
+        """
+        let stmt = try prepare(sql)
+        defer { sqlite3_finalize(stmt) }
+        sqlite3_bind_text(stmt, 1, sessionID, -1, SQLITE_TRANSIENT)
+        sqlite3_bind_text(stmt, 2, source, -1, SQLITE_TRANSIENT)
+        sqlite3_bind_int64(stmt, 3, mtime)
+        sqlite3_bind_int64(stmt, 4, size)
+        sqlite3_bind_int64(stmt, 5, Int64(Date().timeIntervalSince1970))
+        sqlite3_bind_text(stmt, 6, record, -1, SQLITE_TRANSIENT)
+        if sqlite3_step(stmt) != SQLITE_DONE { throw DBError.execFailed("upsert session_dialogue") }
     }
 
     func upsertSessionToolIO(sessionID: String, source: String, mtime: Int64, size: Int64, refTS: Int64, text: String, formatVersion: Int = FeatureFlags.sessionToolIOFormatVersion) throws {

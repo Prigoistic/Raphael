@@ -21,6 +21,7 @@ struct PersonalSearchRecord: Identifiable, Equatable, Sendable {
     var text: String
     var eventID: String? = nil
     var isMetadataOnly: Bool = false
+    var sessionID: String? = nil
 
     var citation: String {
         if let line { return "\(path):\(line)-\(endLine ?? line)" }
@@ -76,6 +77,19 @@ struct PersonalSearchRoot: Identifiable, Codable, Equatable, Sendable {
         }
         return standard + uniqueGrok
     }
+
+    static let handoverFile = "RepoHandover.md"
+
+    /// `/handover` writes `RepoHandover.md` at a project root; each one found in a
+    /// folder agents worked in is indexed on its own, without scanning the project.
+    static func handovers(in projects: some Sequence<String>) -> [Self] {
+        Set(projects).sorted().compactMap { project in
+            let folder = URL(fileURLWithPath: project, isDirectory: true)
+            let file = folder.appendingPathComponent(handoverFile)
+            guard FileManager.default.fileExists(atPath: file.path) else { return nil }
+            return Self(path: file.path, name: "Handover · \(folder.lastPathComponent)", mode: .agentFiles)
+        }
+    }
 }
 
 struct PersonalIndexReport: Sendable {
@@ -108,15 +122,22 @@ actor PersonalMemoryIndex {
         "agent-transcripts", "subagents"
     ]
 
-    init(url: URL) throws {
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+    init(url: URL, readOnly: Bool = false) throws {
+        if !readOnly {
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        }
         var handle: OpaquePointer?
-        guard sqlite3_open_v2(url.path, &handle, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX, nil) == SQLITE_OK else {
+        let flags = readOnly ? SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX : SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX
+        guard sqlite3_open_v2(url.path, &handle, flags, nil) == SQLITE_OK else {
             let message = handle.map { String(cString: sqlite3_errmsg($0)) } ?? "could not open database"
             sqlite3_close(handle)
             throw PersonalIndexError.database(message)
         }
         db = handle
+        if readOnly {
+            sqlite3_busy_timeout(handle, 2000)
+            return
+        }
         do {
             sqlite3_busy_timeout(handle, 2000)
             let schema = """
@@ -356,7 +377,7 @@ actor PersonalMemoryIndex {
     static func kind(at url: URL) -> PersonalSourceKind {
         let name = url.lastPathComponent.lowercased()
         let ruleFolder = url.path.contains("/.cursor/rules/") || url.path.contains("/.claude/rules/")
-        return ["claude.md", "claude.local.md", "agent.md", "agents.md", "grok.md", "cursor.md", ".cursorrules"].contains(name) || ruleFolder || url.pathExtension.lowercased() == "mdc" ? .instruction : .memory
+        return ["claude.md", "claude.local.md", "agent.md", "agents.md", "grok.md", "cursor.md", ".cursorrules", "repohandover.md"].contains(name) || ruleFolder || url.pathExtension.lowercased() == "mdc" ? .instruction : .memory
     }
 
     static func accepts(_ url: URL, root: PersonalSearchRoot) -> Bool {

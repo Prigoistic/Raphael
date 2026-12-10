@@ -2,6 +2,7 @@
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 scratch="$(mktemp -d "${TMPDIR:-/tmp}/personal-search-fork.XXXXXX")"
+trap 'rm -rf "$scratch"' EXIT
 swiftc -swift-version 5 -parse-as-library -module-cache-path "$scratch/modules" \
   "$root/AgentSessions/Support/AppRuntime.swift" \
   "$root/scripts/tests/PersonalSearchForkRuntimeCheck.swift" -o "$scratch/runtime-check"

@@ -786,6 +786,7 @@ actor SearchIngestService {
         )
 
         let searchText = SessionSearchTextBuilder.build(session: session)
+        let dialogue = SessionDialogueBuilder.build(session: session)
         let toolIOText: String? = {
             guard toolIOEnabled else { return nil }
             guard refTS >= toolIOCutoffTS else { return nil }
@@ -801,6 +802,11 @@ actor SearchIngestService {
                                              mtime: file.searchMtime,
                                              size: file.searchSize,
                                              text: searchText)
+            try await db.upsertSessionDialogue(sessionID: session.id,
+                                               source: sourceRaw,
+                                               mtime: file.searchMtime,
+                                               size: file.searchSize,
+                                               record: String(decoding: try JSONEncoder.sessionDialogue.encode(dialogue), as: UTF8.self))
             if let toolIOText {
                 try await db.upsertSessionToolIO(sessionID: session.id,
                                                  source: sourceRaw,
