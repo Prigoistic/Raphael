@@ -4,8 +4,14 @@ Read-only access to Raphael's index for you and your agents.
 
     ./scripts/install.sh            # build, copy to ~/.local/bin, register with Claude Code and Codex
     ./scripts/install.sh --claude   # one agent only
-    raphael uninstall               # remove the registrations
+    raphael uninstall               # remove the registrations and the /raphael command
     ./scripts/test.sh
+
+Install also adds a `/raphael` command (`~/.claude/commands/raphael.md` for Claude Code,
+`~/.codex/prompts/raphael.md` for Codex) that finds an earlier conversation, loads its
+context and continues it here:
+
+    /raphael continue the codex chat about the feed parser and finish the importer fix
 
 | Command | MCP tool | Returns |
 | --- | --- | --- |

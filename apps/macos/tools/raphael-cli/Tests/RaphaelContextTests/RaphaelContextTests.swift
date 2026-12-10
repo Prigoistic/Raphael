@@ -160,10 +160,26 @@ private struct Fixture {
 }
 
 @Test func installerUsesEachAgentsOwnMCPCommand() throws {
-    let installer = Installer(executable: "/bin/raphael", dryRun: true)
-    #expect(try installer.install("claude") == "would run: claude mcp add --scope user raphael -- /bin/raphael mcp")
-    #expect(try installer.uninstall("codex") == "would run: codex mcp remove raphael")
+    let home = URL(fileURLWithPath: "/Users/u")
+    let installer = Installer(executable: "/bin/raphael", dryRun: true, home: home)
+    #expect(try installer.install("claude") == "would run: claude mcp add --scope user raphael -- /bin/raphael mcp\nwould write: /Users/u/.claude/commands/raphael.md")
+    #expect(try installer.uninstall("codex") == "would run: codex mcp remove raphael\nwould remove: /Users/u/.codex/prompts/raphael.md")
     #expect(throws: ContextError.self) { try installer.install("vim") }
+}
+
+@Test func slashCommandIsWrittenForEachAgentAndRemovedAgain() throws {
+    let home = FileManager.default.temporaryDirectory.appendingPathComponent("raphael-home-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: home) }
+    let installer = Installer(executable: "/bin/raphael", dryRun: false, home: home)
+    for (target, path) in [("claude", ".claude/commands/raphael.md"), ("codex", ".codex/prompts/raphael.md")] {
+        _ = try installer.writeSlashCommand(target)
+        let text = try String(contentsOf: home.appendingPathComponent(path), encoding: .utf8)
+        #expect(text.hasPrefix("---\ndescription:"))
+        #expect(text.contains("$ARGUMENTS"))
+        for tool in ["search", "session_context", "read_source", "related"] { #expect(text.contains("`\(tool)`")) }
+        _ = try installer.removeSlashCommand(target)
+        #expect(!FileManager.default.fileExists(atPath: home.appendingPathComponent(path).path))
+    }
 }
 
 @Test func sharePromptNamesTheSessionAndToolButNoDialogue() async throws {
