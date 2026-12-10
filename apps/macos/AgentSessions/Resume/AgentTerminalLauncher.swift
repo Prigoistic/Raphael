@@ -8,6 +8,15 @@ enum AgentTerminalLauncher {
     /// How long Warp needs after launch before it will read a tab config.
     private static let warpColdStartSettleNanoseconds: UInt64 = 3_000_000_000
 
+    static func launch(shellCommand: String, cwd: String?, kind: TerminalKind) async throws {
+        switch kind {
+        case .iterm2: try launchInITerm(shellCommand: shellCommand)
+        case .warp, .warpPreview: try await launchInWarp(shellCommand: shellCommand, cwd: cwd, kind: kind)
+        case .ghostty: try await launchInGhostty(shellCommand: shellCommand, cwd: cwd)
+        case .terminalApp, .unknown: try launchInTerminal(shellCommand: shellCommand)
+        }
+    }
+
     static func launchInTerminal(shellCommand: String, domain: String = "AgentTerminalLauncher") throws {
         let scriptLines = [
             "on run argv",
