@@ -72,11 +72,6 @@ final class ClaudeSessionIndexer: ObservableObject, @unchecked Sendable {
             }
         }
     }
-    @AppStorage("AppAppearance") private var appAppearanceRaw: String = AppAppearance.system.rawValue
-
-    var appAppearance: AppAppearance {
-        AppAppearance(rawValue: appAppearanceRaw) ?? .system
-    }
 
     private var discovery: ClaudeSessionDiscovery
     private var lastSessionsRootOverride: String = ""

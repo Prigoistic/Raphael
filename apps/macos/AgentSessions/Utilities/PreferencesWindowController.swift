@@ -5,10 +5,7 @@ import AppKit
     static let shared = PreferencesWindowController()
 
     private var window: NSWindow?
-    private var hostingView: AppearanceHostingView?
-    private var distributedObserver: NSObjectProtocol?
-    private var defaultsObserver: NSObjectProtocol?
-    private var lastAppAppearanceRaw: String = UserDefaults.standard.string(forKey: "AppAppearance") ?? AppAppearance.system.rawValue
+    private var hostingView: NSHostingView<AnyView>?
     private weak var indexer: SessionIndexer?
     private weak var updaterController: UpdaterController?
     private var initialTab: PreferencesTab = .general
@@ -23,18 +20,12 @@ import AppKit
 
         if let win = window, let hv = hostingView {
             hv.rootView = wrapped
-            applyAppearance(forceRedraw: true)
             win.makeKeyAndOrderFront(nil)
             NSApp.activate(ignoringOtherApps: true)
             return
         }
 
-        let hv = AppearanceHostingView(rootView: wrapped)
-        hv.onAppearanceChanged = { [weak self] in
-            Task { @MainActor in
-                self?.handleEffectiveAppearanceChange()
-            }
-        }
+        let hv = NSHostingView(rootView: wrapped)
 
         let win = NSWindow(
             contentRect: .zero,
@@ -53,29 +44,9 @@ import AppKit
         win.delegate = self
         self.window = win
         hostingView = hv
-        applyAppearance(forceRedraw: false)
         win.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
 
-        distributedObserver = DistributedNotificationCenter.default().addObserver(
-            forName: NSNotification.Name("AppleInterfaceThemeChangedNotification"),
-            object: nil,
-            queue: .main
-        ) { [weak self] _ in
-            Task { @MainActor in
-                self?.handleEffectiveAppearanceChange()
-            }
-        }
-
-        defaultsObserver = NotificationCenter.default.addObserver(
-            forName: UserDefaults.didChangeNotification,
-            object: nil,
-            queue: .main
-        ) { [weak self] _ in
-            Task { @MainActor in
-                self?.handleAppearancePreferenceChange()
-            }
-        }
     }
 
     func windowWillClose(_ notification: Notification) {
@@ -83,10 +54,6 @@ import AppKit
         if let win = notification.object as? NSWindow, win == window {
             window = nil
             hostingView = nil
-            if let o = distributedObserver { DistributedNotificationCenter.default().removeObserver(o) }
-            distributedObserver = nil
-            if let o = defaultsObserver { NotificationCenter.default.removeObserver(o) }
-            defaultsObserver = nil
         }
     }
 }
@@ -95,7 +62,6 @@ private struct PreferencesWindowRoot: View {
     let initialTab: PreferencesTab
     let indexer: SessionIndexer
     let updaterController: UpdaterController
-    @AppStorage("AppAppearance") private var appAppearanceRaw: String = AppAppearance.system.rawValue
 
     var body: some View {
         // `.id(initialTab)` so reopening the already-open window at a different
@@ -107,14 +73,7 @@ private struct PreferencesWindowRoot: View {
             .environmentObject(indexer.columnVisibility)
             .environmentObject(updaterController)
 
-        let appAppearance = AppAppearance(rawValue: appAppearanceRaw) ?? .system
-        Group {
-            switch appAppearance {
-            case .light: content.preferredColorScheme(.light)
-            case .dark: content.preferredColorScheme(.dark)
-            case .system: content
-            }
-        }
+        content
     }
 }
 
@@ -130,36 +89,5 @@ private extension PreferencesWindowController {
                 updaterController: updaterController
             )
         )
-    }
-
-    func handleEffectiveAppearanceChange() {
-        let raw = UserDefaults.standard.string(forKey: "AppAppearance") ?? AppAppearance.system.rawValue
-        let appAppearance = AppAppearance(rawValue: raw) ?? .system
-        guard appAppearance == .system else { return }
-        applyAppearance(forceRedraw: true)
-    }
-
-    func handleAppearancePreferenceChange() {
-        let raw = UserDefaults.standard.string(forKey: "AppAppearance") ?? AppAppearance.system.rawValue
-        guard raw != lastAppAppearanceRaw else { return }
-        lastAppAppearanceRaw = raw
-        applyAppearance(forceRedraw: true)
-    }
-
-    func applyAppearance(forceRedraw: Bool) {
-        let raw = UserDefaults.standard.string(forKey: "AppAppearance") ?? AppAppearance.system.rawValue
-        let appAppearance = AppAppearance(rawValue: raw) ?? .system
-        switch appAppearance {
-        case .system:
-            window?.appearance = nil
-        case .light:
-            window?.appearance = NSAppearance(named: .aqua)
-        case .dark:
-            window?.appearance = NSAppearance(named: .darkAqua)
-        }
-        guard forceRedraw, let hv = hostingView else { return }
-        hv.needsLayout = true
-        hv.setNeedsDisplay(hv.bounds)
-        hv.displayIfNeeded()
     }
 }

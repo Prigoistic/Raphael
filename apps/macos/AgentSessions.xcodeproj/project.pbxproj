@@ -128,7 +128,6 @@
 		28E75806995F590B0ABA55F0 /* KimiResumeCommandBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D278B7DB3B81B81E14D3CDA /* KimiResumeCommandBuilder.swift */; };
 		28E99A62167E3F8259961EBB /* RunwayPriceTable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 349A78100A34B0CEF7C7EB9E /* RunwayPriceTable.swift */; };
 		2945B436E48D3A77B56E83F9 /* HermesResumeCommandBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F9C389CE8ABE2E70026198C /* HermesResumeCommandBuilder.swift */; };
-		29842731F65B52E09B2A273D /* AppearanceHostingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52D41C7E29CA7A68BEC72BA4 /* AppearanceHostingView.swift */; };
 		2A5AD45FB654A34E390EF2A7 /* DevinSessionIndexer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55E5831BB504C8046869DB2C /* DevinSessionIndexer.swift */; };
 		2B31E3D104D74827B0E65D5E /* CodexResumeSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E8EFD200FFA4B90BCCF3434 /* CodexResumeSheet.swift */; };
 		2BA7D6DFA8857161B66CB179 /* ProbeCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D7F765B9B19F8A039C30CDD /* ProbeCoordinator.swift */; };
@@ -507,7 +506,6 @@
 		B000001C2A0A000100000074 /* TranscriptBuilderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000173A0A000100000001 /* TranscriptBuilderTests.swift */; };
 		B000001C2A0A000100000075 /* PreferencesWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000176A0A000100000001 /* PreferencesWindowController.swift */; };
 		B000001C2A0A000100000076 /* FlowLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000177A0A000100000001 /* FlowLayout.swift */; };
-		B000001C2A0A000100000077 /* AppAppearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000178A0A000100000001 /* AppAppearance.swift */; };
 		B000001C2A0A000100000078 /* SessionTitleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000179A0A000100000001 /* SessionTitleTests.swift */; };
 		B000001C2A0A000100000079 /* LayoutMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000017BA0A000100000001 /* LayoutMode.swift */; };
 		B0000SSS2A0A000100000001 /* SessionSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000SSS4A0A000100000002 /* SessionSource.swift */; };
@@ -990,7 +988,6 @@
 		52343E9958A54E9987227D4A /* AnalyticsData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalyticsData.swift; sourceTree = "<group>"; };
 		527A1A8682B82A8E04DEE8E5 /* CoreSessionMetaTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AgentSessionsTests/Indexing/CoreSessionMetaTests.swift; sourceTree = SOURCE_ROOT; };
 		52A28E1F52406F880D123277 /* HermesTelemetryReader.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AgentSessions/Hermes/HermesTelemetryReader.swift; sourceTree = SOURCE_ROOT; };
-		52D41C7E29CA7A68BEC72BA4 /* AppearanceHostingView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AgentSessions/Utilities/AppearanceHostingView.swift; sourceTree = SOURCE_ROOT; };
 		52D83CAFFA2389FC14E88853 /* ClaudeProbeConfigShim.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ClaudeProbeConfigShim.swift; path = AgentSessionsLogicTests/ClaudeProbeConfigShim.swift; sourceTree = "<group>"; };
 		53969FF5B62664B3B8491411 /* PreferencesView+Cursor.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "AgentSessions/Views/Preferences/PreferencesView+Cursor.swift"; sourceTree = SOURCE_ROOT; };
 		53A7DBE9280787FB4D64FBD6 /* SessionViewMode.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SessionViewMode.swift; path = AgentSessions/Services/SessionViewMode.swift; sourceTree = SOURCE_ROOT; };
@@ -1262,7 +1259,6 @@
 		B00000175A0A000100000001 /* TranscriptPlainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TranscriptPlainView.swift; path = AgentSessions/Views/TranscriptPlainView.swift; sourceTree = SOURCE_ROOT; };
 		B00000176A0A000100000001 /* PreferencesWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PreferencesWindowController.swift; path = AgentSessions/Utilities/PreferencesWindowController.swift; sourceTree = SOURCE_ROOT; };
 		B00000177A0A000100000001 /* FlowLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FlowLayout.swift; path = AgentSessions/Utilities/FlowLayout.swift; sourceTree = SOURCE_ROOT; };
-		B00000178A0A000100000001 /* AppAppearance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppAppearance.swift; path = AgentSessions/Services/AppAppearance.swift; sourceTree = SOURCE_ROOT; };
 		B00000179A0A000100000001 /* SessionTitleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionTitleTests.swift; path = AgentSessionsTests/SessionTitleTests.swift; sourceTree = SOURCE_ROOT; };
 		B0000017BA0A000100000001 /* LayoutMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LayoutMode.swift; path = AgentSessions/Services/LayoutMode.swift; sourceTree = SOURCE_ROOT; };
 		B0000SSS4A0A000100000002 /* SessionSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionSource.swift; path = AgentSessions/Model/SessionSource.swift; sourceTree = SOURCE_ROOT; };
@@ -2466,7 +2462,6 @@
 				DF1EEA498EA54B428BC1AEA8 /* TranscriptCache.swift */,
 				B00000170A0A000100000001 /* TranscriptTheme.swift */,
 				B00000171A0A000100000001 /* SessionTranscriptBuilder.swift */,
-				B00000178A0A000100000001 /* AppAppearance.swift */,
 				B0000017BA0A000100000001 /* LayoutMode.swift */,
 				CFA900010000000000000001 /* SessionDiscovery.swift */,
 				CFA900010000000000000002 /* TranscriptRenderMode.swift */,
@@ -2575,7 +2570,6 @@
 				8C35EECDEE4FA059F107D4E7 /* OptionalDateEquality.swift */,
 				1074E2B1681C2BEB28D59B2F /* Base64ImageDataURLScanner.swift */,
 				5529F15E903A3BAA9CA4D5D3 /* CodexImagesWindowController.swift */,
-				52D41C7E29CA7A68BEC72BA4 /* AppearanceHostingView.swift */,
 				4B14E8BFD378E6311D3E2F55 /* CodexSessionImagePayload.swift */,
 				B1963DBC1070EFA0B5456ACF /* QuickLookPreviewController.swift */,
 				B74171B82C52297474DC7606 /* ClaudeBase64ImageScanner.swift */,
@@ -3175,7 +3169,6 @@
 				B000001C2A0A00010000000B /* PrettyJSON.swift in Sources */,
 				B000001C2A0A000100000075 /* PreferencesWindowController.swift in Sources */,
 				B000001C2A0A000100000076 /* FlowLayout.swift in Sources */,
-				B000001C2A0A000100000077 /* AppAppearance.swift in Sources */,
 				B000001C2A0A000100000079 /* LayoutMode.swift in Sources */,
 				98F981841A99410B940D88EE /* CodexLaunchMode.swift in Sources */,
 				09C4E2A7C54B4EA3BF4473C7 /* CodexVersion.swift in Sources */,
@@ -3308,7 +3301,6 @@
 				D71333D07B1FA4A85D307081 /* Base64ImageDataURLScanner.swift in Sources */,
 				EFB738C2A9060852B3E98D4A /* CodexSessionImagesGalleryView.swift in Sources */,
 				75476EC518543210673A5078 /* CodexImagesWindowController.swift in Sources */,
-				29842731F65B52E09B2A273D /* AppearanceHostingView.swift in Sources */,
 				058A5BF45C6B3E1CF77F5EC3 /* CodexSessionImagePayload.swift in Sources */,
 				1DF96B1C0DC1FE25ED7D3B9D /* QuickLookPreviewController.swift in Sources */,
 				B58DFFF27C4B9C3137DC1BEE /* ClaudeBase64ImageScanner.swift in Sources */,

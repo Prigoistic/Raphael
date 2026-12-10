@@ -857,7 +857,6 @@ struct AgentCockpitHUDView: View {
     let surface: QuotaMeterSurface
     @Environment(CodexActiveSessionsModel.self) var activeCodex
 
-    @AppStorage("AppAppearance") private var appAppearanceRaw: String = AppAppearance.system.rawValue
     @AppStorage(PreferencesKey.Cockpit.codexActiveSessionsEnabled) private var activeEnabled: Bool = true
     /// Same key and fallback as `HUDLimitsRowsPanel`, so the toolbar's lens control
     /// appears exactly when the panel shows the OpenCode group.
@@ -1011,19 +1010,8 @@ struct AgentCockpitHUDView: View {
     }
 
     var body: some View {
-        let appAppearance = AppAppearance(rawValue: appAppearanceRaw) ?? .system
-        Group {
-            if surface == .strip {
-                // The strip extends black hardware, so it is always dark.
-                hudContent.environment(\.colorScheme, .dark)
-            } else {
-                switch appAppearance {
-                case .light: hudContent.preferredColorScheme(.light)
-                case .dark: hudContent.preferredColorScheme(.dark)
-                case .system: hudContent
-                }
-            }
-        }
+        hudContent
+            .environment(\.colorScheme, .dark)
         .onAppear {
             activeCodex.setCockpitConsumerVisible(true, consumerID: activeConsumerID)
             activeCodex.setCockpitWindowVisible(true, consumerID: activeConsumerID)

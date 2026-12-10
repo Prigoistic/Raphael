@@ -168,7 +168,6 @@ final class SessionIndexer: ObservableObject {
         didSet { recomputeNow() }
     }
     @AppStorage("SelectedKindsRaw") private var selectedKindsRaw: String = ""
-    @AppStorage("AppAppearance") private var appearanceRaw: String = AppAppearance.system.rawValue
     @AppStorage("ModifiedDisplay") private var modifiedDisplayRaw: String = ModifiedDisplay.relative.rawValue
     @AppStorage("TranscriptRenderMode") private var renderModeRaw: String = TranscriptRenderMode.normal.rawValue
     // Column visibility/order prefs
@@ -198,18 +197,6 @@ final class SessionIndexer: ObservableObject {
 
     var prefTheme: TranscriptTheme { TranscriptTheme(rawValue: themeRaw) ?? .codexDark }
     func setTheme(_ t: TranscriptTheme) { themeRaw = t.rawValue }
-    var appAppearance: AppAppearance { AppAppearance(rawValue: appearanceRaw) ?? .system }
-    func setAppearance(_ a: AppAppearance) { appearanceRaw = a.rawValue }
-    func toggleDarkLight(systemScheme: ColorScheme) {
-        let current = appAppearance
-        setAppearance(current.toggledDarkLight(systemScheme: systemScheme))
-    }
-    func toggleDarkLightUsingSystemAppearance() {
-        toggleDarkLight(systemScheme: AppAppearance.systemColorSchemeFallback())
-    }
-    func useSystemAppearance() {
-        setAppearance(.system)
-    }
 
     enum ModifiedDisplay: String, CaseIterable, Identifiable {
         case relative

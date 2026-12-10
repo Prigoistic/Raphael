@@ -3,7 +3,6 @@ import SwiftUI
 /// Main analytics view with header, stats, charts, and insights
 struct AnalyticsView: View {
     @ObservedObject var service: AnalyticsService
-    @AppStorage("AppAppearance") private var appAppearanceRaw: String = AppAppearance.system.rawValue
     @AppStorage(PreferencesKey.Agents.codexEnabled) private var codexAgentEnabled: Bool = AgentEnablement.isEnabled(.codex)
     @AppStorage(PreferencesKey.Agents.claudeEnabled) private var claudeAgentEnabled: Bool = AgentEnablement.isEnabled(.claude)
     @AppStorage(PreferencesKey.Agents.antigravityEnabled) private var antigravityAgentEnabled: Bool = AgentEnablement.isEnabled(.antigravity)
@@ -144,14 +143,6 @@ struct AnalyticsView: View {
         // stopped at Kimi and enough of a modifier chain to push `body` past the
         // type-checker's time limit.
         .onChange(of: enabledSources) { _, _ in sanitizeAgentFilterIfNeeded() }
-        // Apply preferredColorScheme only for explicit Light/Dark modes
-        // For System mode, omit the modifier entirely to avoid SwiftUI's buggy nil-handling
-        .applyIf((AppAppearance(rawValue: appAppearanceRaw) ?? .system) == .light) {
-            $0.preferredColorScheme(.light)
-        }
-        .applyIf((AppAppearance(rawValue: appAppearanceRaw) ?? .system) == .dark) {
-            $0.preferredColorScheme(.dark)
-        }
     }
 
     // MARK: - Header
