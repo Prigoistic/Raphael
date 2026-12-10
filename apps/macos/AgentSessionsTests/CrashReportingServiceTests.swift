@@ -631,6 +631,24 @@ final class CrashReportingServiceTests: XCTestCase {
         XCTAssertTrue(makeDetector(reportsRootURL: tempRoot).detectRecentCrashes().isEmpty)
     }
 
+    // The lowercase `raphael` command-line tool has no bundle id; its crash
+    // must not be reported as the app's.
+    func testDetectIgnoresIPSFromSameNamedLowercaseTool() throws {
+        let tempRoot = makeTempDirectory()
+        defer { try? FileManager.default.removeItem(at: tempRoot) }
+
+        let text = """
+        {"app_name":"raphael","bug_type":"309","timestamp":"2026-10-22 11:37:12.00 -0700"}
+        {
+          "procName" : "raphael",
+          "exception" : {"type" : "EXC_CRASH", "signal" : "SIGKILL"}
+        }
+        """
+        try text.write(to: tempRoot.appendingPathComponent("raphael-2026-10-22-113712.ips"), atomically: true, encoding: .utf8)
+
+        XCTAssertTrue(makeDetector(reportsRootURL: tempRoot, appName: "Raphael").detectRecentCrashes().isEmpty)
+    }
+
     func testDetectIgnoresIPSWithAppProcNameButOtherBundleID() throws {
         let tempRoot = makeTempDirectory()
         defer { try? FileManager.default.removeItem(at: tempRoot) }
@@ -1033,11 +1051,11 @@ final class CrashReportingServiceTests: XCTestCase {
         try text.write(to: url, atomically: true, encoding: .utf8)
     }
 
-    private func makeDetector(reportsRootURL: URL) -> CrashReportDetector {
+    private func makeDetector(reportsRootURL: URL, appName: String = "Agent Sessions") -> CrashReportDetector {
         CrashReportDetector(
             fileManager: .default,
             reportsRootURL: reportsRootURL,
-            appName: "Agent Sessions",
+            appName: appName,
             bundleIdentifier: "io.github.Prigoistic.Raphael",
             appVersion: "6.1",
             appBuild: "84",

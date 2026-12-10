@@ -181,10 +181,11 @@ struct CrashReportDetector {
     }
 
     /// Compares without spaces: reports name the executable ("AgentSessions"),
-    /// while `appName` is the display name ("Raphael").
+    /// while `appName` is the display name ("Agent Sessions"). Case is kept:
+    /// the `raphael` command-line tool is a different process from `Raphael`.
     private func isAppProcessName(_ name: String?) -> Bool {
         guard let name, !name.isEmpty else { return false }
-        let squashed = { (value: String) in value.replacingOccurrences(of: " ", with: "").lowercased() }
+        let squashed = { (value: String) in value.replacingOccurrences(of: " ", with: "") }
         return squashed(name) == squashed(appName)
     }
 
