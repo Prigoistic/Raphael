@@ -2,6 +2,13 @@ import SwiftUI
 import AppKit
 import Combine
 
+/// An agent with sessions open right now, as the live feed reports them.
+struct PersonalLiveAgent: Identifiable, Equatable {
+    var id: String { name }
+    let name: String
+    let count: Int
+}
+
 struct PersonalConversationSource: Identifiable, Equatable {
     let id: String
     let name: String
@@ -35,6 +42,7 @@ final class PersonalSearchLibrary: ObservableObject {
     @Published var selectedPreview: PersonalSearchRecord?
     @Published var sessionCount = 0
     @Published var conversationSources: [PersonalConversationSource] = []
+    @Published var liveAgents: [PersonalLiveAgent] = []
     @Published var includeSubagents = false {
         didSet { defaults.set(includeSubagents, forKey: "PersonalSearch.IncludeSubagents") }
     }
@@ -122,7 +130,10 @@ final class PersonalSearchLibrary: ObservableObject {
     }
 
     func moveQuickSelection(_ direction: Int) {
-        let records = quickResults
+        moveSelection(direction, among: quickResults)
+    }
+
+    func moveSelection(_ direction: Int, among records: [PersonalSearchRecord]) {
         guard !records.isEmpty else { selectedID = nil; return }
         let current = records.firstIndex { $0.id == selectedID }
         let next = current.map { min(max(0, $0 + direction), records.count - 1) }
@@ -234,21 +245,19 @@ struct PersonalSearchView: View {
     var searchConversations: (String) -> Void = { _ in }
     var resolveConversation: (PersonalSearchRecord, String) async throws -> PersonalSearchRecord = { record, _ in record }
     var conversationDetail: (PersonalSearchRecord) -> AnyView? = { _ in nil }
+    var canResume: (PersonalSearchRecord) -> Bool = { _ in false }
+    var resume: (PersonalSearchRecord) -> Void = { _ in }
     var shareTargets: [SessionShare.Target] = []
     var share: (PersonalSearchRecord, SessionShare.Target) -> Void = { _, _ in }
+    @FocusState private var searchFocused: Bool
 
     var body: some View {
         NavigationSplitView {
-            sidebar.navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 280)
+            sidebar.navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 280)
         } content: {
-            workspace.navigationSplitViewColumnWidth(min: 340, ideal: 400)
+            workspace.navigationSplitViewColumnWidth(min: 320, ideal: 370)
         } detail: {
             if library.presentation == .graph { graphDetail } else { inspector }
-        }
-        .searchable(text: $library.query, placement: .toolbar, prompt: "Search conversations, memories and instructions")
-        .onSubmit(of: .search) {
-            searchConversations(library.query)
-            Task { await library.searchMemory() }
         }
         .tint(RaphaelIdentity.accent)
         .frame(minWidth: 960, minHeight: 600)
@@ -284,66 +293,77 @@ struct PersonalSearchView: View {
         .sheet(isPresented: $library.showSources) { sourceSheet }
     }
 
+    // MARK: Sidebar
+
     private var sidebar: some View {
-        List {
-            Section {
-                ForEach(PersonalSearchLibrary.Scope.allCases, id: \.self) { scope in
-                    sidebarRow(scope.rawValue, systemImage: scopeIcon(scope), count: count(scope),
-                               selected: library.scope == scope && library.presentation != .graph) {
-                        library.presentation = .results
-                        library.selectScope(scope)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 2) {
+                RaphaelWordmark(writes: true)
+                    .frame(height: 64, alignment: .leading)
+                    .padding(.leading, -6).padding(.bottom, LayoutTokens.md)
+                sidebarRow("Search", count: nil, selected: isShowing([.all, .instructions])) { show(.all) }
+                sidebarRow("Conversations", count: library.sessionCount, selected: isShowing([.conversations])) { show(.conversations) }
+                sidebarRow("Memory", count: count(.memories), selected: isShowing([.memories])) { show(.memories) }
+                sidebarRow("Graph", count: nil, selected: library.presentation == .graph) { library.presentation = .graph }
+                if !library.liveAgents.isEmpty {
+                    sidebarHeading("Live now")
+                    ForEach(library.liveAgents) { agent in
+                        sidebarRow(agent.name, dot: RaphaelIdentity.agentColor(agent.name), count: agent.count,
+                                   selected: library.sourceFilter == agent.name) {
+                            library.sourceFilter = library.sourceFilter == agent.name ? "All sources" : agent.name
+                        }
                     }
                 }
-                sidebarRow("Graph", systemImage: "point.3.connected.trianglepath.dotted", count: nil,
-                           selected: library.presentation == .graph) {
-                    library.presentation = .graph
-                }
-            }
-            if !library.sources.isEmpty {
-                Section("Sources") {
+                if !library.sources.isEmpty {
+                    sidebarHeading("Sources")
                     ForEach(library.sources, id: \.self) { source in
-                        Button {
+                        sidebarRow(source, dot: RaphaelIdentity.agentColor(source), count: nil, selected: library.sourceFilter == source) {
                             library.sourceFilter = library.sourceFilter == source ? "All sources" : source
-                        } label: {
-                            HStack(spacing: LayoutTokens.sm) {
-                                Circle().fill(RaphaelIdentity.agentColor(source)).frame(width: 8, height: 8)
-                                Text(source).lineLimit(1)
-                                Spacer(minLength: 0)
-                                if library.sourceFilter == source {
-                                    Image(systemName: "checkmark").font(.caption.weight(.semibold)).foregroundStyle(RaphaelIdentity.accent)
-                                }
-                            }.contentShape(Rectangle())
-                        }.buttonStyle(.plain)
+                        }
                     }
                 }
             }
+            .padding(.horizontal, LayoutTokens.md).padding(.top, LayoutTokens.xs).padding(.bottom, LayoutTokens.lg)
         }
-        .listStyle(.sidebar)
-        .safeAreaInset(edge: .top) {
-            HStack(spacing: LayoutTokens.sm) {
-                Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 22, height: 22).accessibilityHidden(true)
-                Text("Raphael").font(RaphaelIdentity.wordmark(size: 19))
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, LayoutTokens.lg).padding(.top, LayoutTokens.xs).padding(.bottom, LayoutTokens.sm)
-            .accessibilityElement(children: .combine)
-        }
+        .scrollIndicators(.never)
         .safeAreaInset(edge: .bottom) { sidebarFooter }
+        .foregroundStyle(Surface.sidebarText)
+        .environment(\.colorScheme, .dark)
+        .background(Surface.sidebar.ignoresSafeArea())
     }
 
-    private func sidebarRow(_ title: String, systemImage: String, count: Int?, selected: Bool, action: @escaping () -> Void) -> some View {
+    private func isShowing(_ scopes: Set<PersonalSearchLibrary.Scope>) -> Bool {
+        library.presentation != .graph && scopes.contains(library.scope)
+    }
+
+    private func show(_ scope: PersonalSearchLibrary.Scope) {
+        library.presentation = .results
+        library.selectScope(scope)
+    }
+
+    private func sidebarHeading(_ title: String) -> some View {
+        Text(title)
+            .font(RaphaelType.font(13, .italic))
+            .foregroundStyle(Surface.sidebarText.opacity(0.5))
+            .padding(.top, LayoutTokens.lg).padding(.bottom, LayoutTokens.xs).padding(.leading, LayoutTokens.sm)
+    }
+
+    private func sidebarRow(_ title: String, dot: Color? = nil, count: Int?, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: LayoutTokens.sm) {
-                Image(systemName: systemImage).foregroundStyle(RaphaelIdentity.accent).frame(width: 18)
-                Text(title)
+                if let dot { Circle().fill(dot).frame(width: 7, height: 7) }
+                Text(title).lineLimit(1)
                 Spacer(minLength: 0)
-                if let count { Text("\(count)").font(.callout.monospacedDigit()).foregroundStyle(.secondary) }
+                if let count { Text("\(count)").font(RaphaelType.font(12)).monospacedDigit().foregroundStyle(Surface.sidebarText.opacity(0.45)) }
             }
-            .padding(.vertical, 3).padding(.horizontal, LayoutTokens.xs)
-            .background(selected ? RaphaelIdentity.accent.opacity(0.14) : .clear, in: RoundedRectangle(cornerRadius: 6))
-            .fontWeight(selected ? .medium : .regular)
+            .font(RaphaelType.font(16))
+            .foregroundStyle(Surface.sidebarText.opacity(selected ? 1 : 0.85))
+            .padding(.vertical, 5).padding(.horizontal, LayoutTokens.sm)
+            .background(selected ? RaphaelIdentity.gold.opacity(0.16) : .clear, in: RoundedRectangle(cornerRadius: 6))
             .contentShape(Rectangle())
-        }.buttonStyle(.plain)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private func count(_ scope: PersonalSearchLibrary.Scope) -> Int {
@@ -356,172 +376,275 @@ struct PersonalSearchView: View {
     }
 
     private var sidebarFooter: some View {
-        VStack(alignment: .leading, spacing: LayoutTokens.sm) {
-            Divider()
-            HStack(spacing: LayoutTokens.sm) {
-                if library.isRefreshing || library.isSearchingConversations || library.isSearchingMemories {
-                    ProgressView().controlSize(.small)
-                    Text(library.isRefreshing ? "Indexing…" : "Searching…")
-                } else if let error = library.error {
-                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-                    Text(error).lineLimit(1).help(error)
-                } else {
-                    Image(systemName: "lock.fill").foregroundStyle(.secondary)
-                    Text("Stays on this Mac")
-                }
-                Spacer(minLength: 0)
-                Menu {
-                    Button("Add project…", systemImage: "folder.badge.plus") { library.addRoot(mode: .agentFiles) }
-                    Button("Add notes…", systemImage: "note.text.badge.plus") { library.addRoot(mode: .notes) }
-                    Divider()
-                    Button("Sources…", systemImage: "externaldrive") { library.showSources = true }
-                    Button("Re-index memory files", systemImage: "arrow.clockwise") {
-                        searchConversations(library.query)
-                        Task { await library.refresh() }
-                    }
-                } label: {
-                    Image(systemName: library.report.warnings.isEmpty && library.conversationNotice == nil ? "plus.circle" : "exclamationmark.circle")
-                }
-                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-                .disabled(library.isRefreshing)
+        HStack(spacing: LayoutTokens.sm) {
+            if library.isRefreshing || library.isSearchingConversations || library.isSearchingMemories {
+                ProgressView().controlSize(.small)
+                Text(library.isRefreshing ? "Indexing…" : "Searching…")
+            } else if let error = library.error {
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(RaphaelIdentity.gold)
+                Text(error).lineLimit(1).help(error)
+            } else {
+                Text("Stays on this Mac")
             }
-            .font(.caption).foregroundStyle(.secondary)
-            .padding(.horizontal, LayoutTokens.md).padding(.bottom, LayoutTokens.sm)
+            Spacer(minLength: 0)
+            Menu {
+                Button("Add project…", systemImage: "folder.badge.plus") { library.addRoot(mode: .agentFiles) }
+                Button("Add notes…", systemImage: "note.text.badge.plus") { library.addRoot(mode: .notes) }
+                Divider()
+                Button("Sources…", systemImage: "externaldrive") { library.showSources = true }
+                Button("Re-index memory files", systemImage: "arrow.clockwise") {
+                    searchConversations(library.query)
+                    Task { await library.refresh() }
+                }
+            } label: {
+                Image(systemName: library.report.warnings.isEmpty && library.conversationNotice == nil ? "plus.circle" : "exclamationmark.circle")
+            }
+            .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+            .disabled(library.isRefreshing)
         }
+        .font(RaphaelType.font(13, .italic))
+        .foregroundStyle(Surface.sidebarText.opacity(0.55))
+        .padding(.horizontal, LayoutTokens.lg).padding(.vertical, LayoutTokens.sm)
+        .background(Surface.sidebar)
     }
 
+    // MARK: Results
+
     private var workspace: some View {
-        Group {
-            if library.results.isEmpty {
-                emptyResults
-            } else {
-                List(selection: $library.selectedID) {
-                    ForEach(library.results) { record in resultRow(record).tag(record.id) }
-                }
-                .listStyle(.inset)
-            }
+        VStack(alignment: .leading, spacing: 0) {
+            searchField
+            scopeChips
+            if library.results.isEmpty { emptyResults } else { resultList }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(Surface.list)
         .navigationTitle(library.scope.rawValue)
         .navigationSubtitle(library.query.isEmpty ? "Recently updated" : "\(library.results.count) \(library.results.count == 1 ? "result" : "results")")
     }
 
-    private var emptyResults: some View {
-        ContentUnavailableView {
-            Label(library.isRefreshing || library.isSearchingConversations ? "Searching" : library.query.isEmpty ? "Nothing here yet" : "No results",
-                  systemImage: "magnifyingglass")
-        } description: {
-            Text(library.query.isEmpty ? "Saved conversations appear here. Add a project for its memories and instructions." : "Try another word or a quoted phrase.")
-        } actions: {
-            if library.query.isEmpty { Button("Add project…") { library.addRoot(mode: .agentFiles) } }
+    private var searchField: some View {
+        HStack(spacing: LayoutTokens.sm) {
+            TextField("Search", text: $library.query, prompt: Text("Search your memory"))
+                .textFieldStyle(.plain)
+                .font(RaphaelType.font(21, .italic))
+                .foregroundStyle(Surface.ink)
+                .focused($searchFocused)
+                .accessibilityLabel("Search conversations, memories and instructions")
+                .onSubmit {
+                    searchConversations(library.query)
+                    Task { await library.searchMemory() }
+                }
+                .onKeyPress(.downArrow) { library.moveSelection(1, among: library.results); return .handled }
+                .onKeyPress(.upArrow) { library.moveSelection(-1, among: library.results); return .handled }
+            if !library.query.isEmpty {
+                Button { library.query = "" } label: { Image(systemName: "xmark.circle.fill") }
+                    .buttonStyle(.plain).foregroundStyle(Surface.inkSoft).help("Clear search")
+            }
+        }
+        .padding(.bottom, 6)
+        .overlay(alignment: .bottom) { Rectangle().fill(Surface.ink).frame(height: 1.5) }
+        .padding(.horizontal, 18).padding(.top, 18).padding(.bottom, LayoutTokens.sm + 2)
+        .onAppear { searchFocused = true }
+    }
+
+    private var scopeChips: some View {
+        HStack(spacing: 6) {
+            ForEach([(PersonalSearchLibrary.Scope.all, "All"), (.conversations, "Conversations"), (.memories, "Memory"), (.instructions, "Instructions")], id: \.0) { scope, title in
+                let on = library.scope == scope
+                Button { library.selectScope(scope) } label: {
+                    Text(title)
+                        .font(RaphaelType.font(13))
+                        .foregroundStyle(on ? Surface.list : Surface.ink)
+                        .padding(.horizontal, 9).padding(.vertical, 2)
+                        .background(on ? Surface.ink : .clear, in: Capsule())
+                        .overlay(Capsule().strokeBorder(Surface.ink.opacity(on ? 0 : 0.25), lineWidth: 1))
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .padding(.horizontal, 18).padding(.bottom, LayoutTokens.md)
+    }
+
+    private var resultList: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    ForEach(library.results) { record in resultRow(record).id(record.id) }
+                }
+            }
+            .onChange(of: library.selectedID) { _, id in
+                if let id { withAnimation(.easeOut(duration: 0.15)) { proxy.scrollTo(id) } }
+            }
         }
     }
 
-    private func resultRow(_ record: PersonalSearchRecord) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: LayoutTokens.sm) {
-            Circle().fill(dotColor(record)).frame(width: 8, height: 8).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(highlighted(record.title)).font(.body.weight(.semibold)).lineLimit(1)
-                    Spacer(minLength: LayoutTokens.sm)
-                    Text(record.modified, format: .relative(presentation: .named)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                }
-                Text(highlighted(record.excerpt)).font(.callout).foregroundStyle(.secondary).lineLimit(2)
-                Text(record.kind == .conversation ? record.source : record.kind.rawValue + " · " + record.source)
-                    .font(.caption).foregroundStyle(.tertiary).lineLimit(1)
+    private var emptyResults: some View {
+        VStack(alignment: .leading, spacing: LayoutTokens.sm) {
+            Text(library.isRefreshing || library.isSearchingConversations ? "Searching…" : library.query.isEmpty ? "Nothing here yet" : "No results")
+                .font(RaphaelType.font(19, .medium)).foregroundStyle(Surface.ink)
+            Text(library.query.isEmpty ? "Saved conversations appear here. Add a project for its memories and instructions." : "Try another word or a quoted phrase.")
+                .font(RaphaelType.font(14.5)).foregroundStyle(Surface.inkSoft)
+            if library.query.isEmpty {
+                Button("Add project…") { library.addRoot(mode: .agentFiles) }
+                    .buttonStyle(.plain).font(RaphaelType.font(14.5, .italic)).foregroundStyle(RaphaelIdentity.accent)
             }
         }
-        .padding(.vertical, 5)
+        .padding(.horizontal, 20).padding(.top, LayoutTokens.lg)
+    }
+
+    private func resultRow(_ record: PersonalSearchRecord) -> some View {
+        let selected = library.selectedID == record.id
+        return Button { library.selectedID = record.id } label: {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(highlighted(record.title)).font(RaphaelType.font(16.5, .medium)).foregroundStyle(Surface.ink).lineLimit(2)
+                if !record.excerpt.isEmpty {
+                    Text(highlighted(record.excerpt)).font(RaphaelType.font(14)).foregroundStyle(Surface.inkSoft).lineLimit(2)
+                }
+                HStack(spacing: 6) {
+                    KindDot(color: dotColor(record))
+                    Text("\(meta(record)) · \(record.modified, format: .relative(presentation: .named))")
+                }
+                .font(RaphaelType.font(12.5)).foregroundStyle(Surface.ink.opacity(0.5)).lineLimit(1)
+                .padding(.top, 1)
+            }
+            .padding(.vertical, 11).padding(.leading, 20).padding(.trailing, 18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(selected ? RaphaelIdentity.gold.opacity(0.22) : .clear)
+            .overlay(alignment: .leading) {
+                if selected { Rectangle().fill(RaphaelIdentity.accent).frame(width: 3).padding(.vertical, 8) }
+            }
+            .overlay(alignment: .top) { Rectangle().fill(Surface.hairline).frame(height: 1) }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private func meta(_ record: PersonalSearchRecord) -> String {
+        record.kind == .conversation ? record.source : record.kind.rawValue + " · " + record.source
     }
 
     private func dotColor(_ record: PersonalSearchRecord) -> Color {
         record.kind == .conversation ? RaphaelIdentity.agentColor(record.source) : personalSourceColor(record.kind)
     }
 
+    /// Matched words carry a vermilion chalk band.
     private func highlighted(_ text: String) -> AttributedString {
         var attributed = AttributedString(text)
         let terms = library.query.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init).filter { $0.count > 1 }
         for term in terms {
             var cursor = attributed.startIndex
             while cursor < attributed.endIndex, let range = attributed[cursor...].range(of: term, options: .caseInsensitive) {
-                attributed[range].backgroundColor = RaphaelIdentity.accent.opacity(0.2)
-                attributed[range].foregroundColor = .primary
+                attributed[range].backgroundColor = RaphaelIdentity.accent.opacity(0.24)
                 cursor = range.upperBound
             }
         }
         return attributed
     }
 
+    // MARK: Detail
+
     private var graphDetail: some View {
         RaphaelGraphView(library: library)
             .overlay(alignment: .bottomLeading) {
                 if let record = library.selection {
                     VStack(alignment: .leading, spacing: LayoutTokens.xs) {
-                        Text(record.title).font(.headline).lineLimit(2)
-                        Label(record.source, systemImage: "circle.fill").labelStyle(AgentDotLabelStyle(color: dotColor(record)))
-                            .font(.caption).foregroundStyle(.secondary)
-                        Button("Open", systemImage: "arrow.up.forward") { library.presentation = .results }
-                            .buttonStyle(.borderless).font(.callout.weight(.medium))
+                        Text(record.title).font(RaphaelType.font(17, .medium)).foregroundStyle(Surface.ink).lineLimit(2)
+                        HStack(spacing: 6) { KindDot(color: dotColor(record)); Text(record.source) }
+                            .font(RaphaelType.font(13, .italic)).foregroundStyle(Surface.inkSoft)
+                        Button { library.presentation = .results } label: { SmallCapsLabel("Open") }.buttonStyle(.plain)
                     }
                     .padding(LayoutTokens.md)
                     .frame(maxWidth: 300, alignment: .leading)
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
-                    .shadow(color: .black.opacity(0.15), radius: 10, y: 4)
+                    .background(Surface.paper, in: RoundedRectangle(cornerRadius: 10))
+                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Surface.hairline, lineWidth: 1))
                     .padding(LayoutTokens.lg).padding(.bottom, 44)
                     .toolbar { inspectorActions(record) }
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .transition(.opacity)
                 }
             }
-            .animation(.spring(response: 0.35, dampingFraction: 0.85), value: library.selectedID)
+            .animation(.easeOut(duration: 0.2), value: library.selectedID)
     }
 
     private var inspector: some View {
         Group {
             if let record = library.selection {
                 VStack(alignment: .leading, spacing: 0) {
-                    VStack(alignment: .leading, spacing: LayoutTokens.sm) {
-                        Text(record.title).font(.title2.weight(.bold)).lineLimit(3).textSelection(.enabled)
-                        HStack(spacing: LayoutTokens.md) {
-                            Label(record.source, systemImage: "circle.fill").labelStyle(AgentDotLabelStyle(color: dotColor(record)))
-                            Text(record.modified, format: .dateTime.day().month().hour().minute())
-                            if record.isMetadataOnly { Text("Title only") }
-                        }
-                        .font(.callout).foregroundStyle(.secondary)
-                        Text(record.citation).font(.caption.monospaced()).foregroundStyle(.tertiary)
-                            .textSelection(.enabled).lineLimit(2)
-                        if let status = library.shareStatus {
-                            Label(status, systemImage: "checkmark.circle.fill").font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
-                    .padding(.horizontal, LayoutTokens.xl).padding(.vertical, LayoutTokens.lg)
+                    detailHeader(record)
+                    RaphaelLocalGraphView(library: library, record: record)
+                        .frame(height: 290)
+                        .overlay(alignment: .bottom) { Rectangle().fill(Surface.hairline).frame(height: 1) }
                     if record.kind == .conversation, !record.isMetadataOnly, let detail = conversationDetail(record) {
                         detail.frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity).clipped()
                     } else {
                         ScrollView {
                             VStack(alignment: .leading, spacing: LayoutTokens.md) {
                                 if library.isLoadingPreview { ProgressView("Reading conversation…") }
-                                if let message = library.previewError { Text(message).foregroundStyle(.orange) }
-                                Text(record.text).font(.body).lineSpacing(3).textSelection(.enabled)
+                                if let message = library.previewError { Text(message).foregroundStyle(RaphaelIdentity.accent) }
+                                Text(record.text).font(RaphaelType.font(15.5)).foregroundStyle(Surface.ink).lineSpacing(4).textSelection(.enabled)
                                     .frame(maxWidth: .infinity, alignment: .leading)
-                            }.padding(.horizontal, LayoutTokens.xl).padding(.bottom, LayoutTokens.xl)
+                            }.padding(.horizontal, 26).padding(.vertical, LayoutTokens.lg)
                         }
                     }
                 }
                 .toolbar { inspectorActions(record) }
             } else {
-                ContentUnavailableView {
-                    Label("Find your way back", systemImage: "doc.text.magnifyingglass")
-                } description: {
+                VStack(spacing: LayoutTokens.sm) {
+                    Text("Find your way back").font(RaphaelType.font(24, .medium)).foregroundStyle(Surface.ink)
                     Text("Search for a word you remember, then pick a result to read the original.")
+                        .font(RaphaelType.font(15, .italic)).foregroundStyle(Surface.inkSoft).multilineTextAlignment(.center)
                 }
+                .padding(LayoutTokens.xl)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .frame(minWidth: 320, maxWidth: .infinity, maxHeight: .infinity)
         .background(Surface.paper)
     }
 
+    private func detailHeader(_ record: PersonalSearchRecord) -> some View {
+        VStack(alignment: .leading, spacing: LayoutTokens.xs) {
+            HStack(alignment: .firstTextBaseline, spacing: LayoutTokens.lg) {
+                Text(record.title).font(RaphaelType.font(22, .medium)).foregroundStyle(Surface.ink).lineLimit(2).textSelection(.enabled)
+                Spacer(minLength: 0)
+                if canResume(record) {
+                    Button { resume(record) } label: { SmallCapsLabel("Resume") }
+                        .buttonStyle(.plain).help("Resume this session in its original CLI")
+                }
+                if record.sessionID != nil, !shareTargets.isEmpty { shareMenu(record) { SmallCapsLabel("Share with…") } }
+            }
+            HStack(spacing: 6) {
+                KindDot(color: dotColor(record))
+                Text(record.source)
+                Text("·")
+                Text(record.modified, format: .dateTime.day().month().hour().minute())
+                if record.isMetadataOnly { Text("· title only") }
+                if let status = library.shareStatus { Text("· " + status).foregroundStyle(RaphaelIdentity.accent) }
+            }
+            .font(RaphaelType.font(13, .italic)).foregroundStyle(Surface.inkSoft).lineLimit(1)
+            .help(record.citation)
+        }
+        .padding(.horizontal, 20).padding(.top, 14).padding(.bottom, LayoutTokens.xs)
+    }
+
+    private func shareMenu(_ record: PersonalSearchRecord, @ViewBuilder label: () -> some View) -> some View {
+        Menu {
+            Section("Hand this session to") {
+                ForEach(shareTargets) { target in Button(target.name) { share(record, target) } }
+            }
+        } label: { label() }
+            .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
+            .help("Copy a prompt that names this session, then open the agent. It reads the session through Raphael.")
+    }
+
     @ToolbarContentBuilder
     private func inspectorActions(_ record: PersonalSearchRecord) -> some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
+            if canResume(record) {
+                Button("Resume", systemImage: "play") { resume(record) }.help("Resume this session in its original CLI")
+            }
             Button("Reveal in Finder", systemImage: "folder") { NSWorkspace.shared.selectFile(record.path, inFileViewerRootedAtPath: "") }
                 .help("Reveal in Finder")
             Button(library.contextCopied ? "Copied" : "Copy with source", systemImage: library.contextCopied ? "checkmark" : "doc.on.doc") {
@@ -532,14 +655,7 @@ struct PersonalSearchView: View {
             .help("Copy this passage with its source")
             .disabled(library.isLoadingPreview || library.previewError != nil || record.isMetadataOnly)
             if record.sessionID != nil, !shareTargets.isEmpty {
-                Menu {
-                    Section("Hand this session to") {
-                        ForEach(shareTargets) { target in Button(target.name) { share(record, target) } }
-                    }
-                } label: {
-                    Label("Share with…", systemImage: "square.and.arrow.up")
-                }
-                .help("Copy a prompt that names this session, then open the agent. It reads the session through Raphael.")
+                shareMenu(record) { Label("Share with…", systemImage: "square.and.arrow.up") }
             }
         }
     }
@@ -604,28 +720,30 @@ struct PersonalSearchView: View {
         }.padding(LayoutTokens.xl).frame(width: 680, height: 600)
     }
 
-    private func scopeIcon(_ scope: PersonalSearchLibrary.Scope) -> String {
-        switch scope {
-        case .all: return "square.grid.2x2"
-        case .conversations: return "bubble.left.and.bubble.right"
-        case .memories: return "book.closed"
-        case .instructions: return "list.bullet.rectangle"
-        }
+}
+
+private struct KindDot: View {
+    let color: Color
+    var body: some View {
+        Circle().fill(color).overlay(Circle().strokeBorder(Surface.ink.opacity(0.3), lineWidth: 0.5)).frame(width: 7, height: 7)
     }
 }
 
-private struct AgentDotLabelStyle: LabelStyle {
-    let color: Color
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 5) {
-            Circle().fill(color).frame(width: 7, height: 7)
-            configuration.title
-        }
+/// The detail header's vermilion small-caps actions.
+private struct SmallCapsLabel: View {
+    let title: String
+    init(_ title: String) { self.title = title }
+    var body: some View {
+        Text(title.uppercased()).font(RaphaelType.font(12.5, .medium)).tracking(1.1).foregroundStyle(RaphaelIdentity.accent)
     }
 }
 
 private func personalSourceColor(_ kind: PersonalSourceKind) -> Color {
-    switch kind { case .memory: return .teal; case .instruction: return .orange; case .conversation: return .blue }
+    switch kind {
+    case .memory: return Color(nsColor: RaphaelPalette.bone)
+    case .instruction: return RaphaelIdentity.gold
+    case .conversation: return Surface.inkSoft
+    }
 }
 
 /// The compact search surface used by the notch. Retrieval remains in the same

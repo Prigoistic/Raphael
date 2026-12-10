@@ -91,6 +91,23 @@ struct RaphaelGraph: Sendable {
         let present = seeds.filter { index[$0] != nil }
         var keep = present
         for seed in present { for (other, _, _) in adjacency[seed] ?? [] { keep.insert(other) } }
+        return induced(keep)
+    }
+
+    /// One node, up to `neighbours` nodes one edge away, and up to `siblings` other
+    /// members of each project among them.
+    func neighbourhood(of id: String, neighbours: Int, siblings: Int) -> RaphaelGraph {
+        guard index[id] != nil else { return RaphaelGraph() }
+        var keep: Set<String> = [id]
+        for (other, _, _) in (adjacency[id] ?? []).prefix(neighbours) {
+            keep.insert(other)
+            guard node(other)?.kind == .project else { continue }
+            for (sibling, _, _) in (adjacency[other] ?? []).filter({ $0.0 != id }).prefix(siblings) { keep.insert(sibling) }
+        }
+        return induced(keep)
+    }
+
+    private func induced(_ keep: Set<String>) -> RaphaelGraph {
         var graph = RaphaelGraph()
         for node in nodes where keep.contains(node.id) { graph.add(node) }
         for edge in edges where keep.contains(edge.from) && keep.contains(edge.to) { graph.connect(edge) }

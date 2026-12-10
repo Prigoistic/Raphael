@@ -216,11 +216,11 @@ struct SettingsAboutHeader: View {
             Image(nsImage: NSApp.applicationIconImage)
                 .resizable()
                 .frame(width: 96, height: 96)
-            Text(verbatim: "Raphael")
-                .font(.system(size: 28, weight: .semibold, design: .serif))
+            RaphaelWordmark(ink: Surface.ink).frame(height: 48)
             if let version {
                 Text("Version \(version)")
-                    .foregroundStyle(.secondary)
+                    .font(RaphaelType.font(14, .italic))
+                    .foregroundStyle(Surface.inkSoft)
                     .textSelection(.enabled)
             }
         }

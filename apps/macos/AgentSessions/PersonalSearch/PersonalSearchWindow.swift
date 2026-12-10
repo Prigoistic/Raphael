@@ -12,6 +12,7 @@ struct PersonalSearchWindow: View {
     private let catalog: SessionProviderCatalog
     @StateObject private var transcriptFocus = WindowFocusCoordinator()
     @StateObject private var transcriptSearch = UnifiedSearchState()
+    @Environment(CodexActiveSessionsModel.self) private var activeSessions
 
     init(unified: UnifiedSessionIndexer, catalog: SessionProviderCatalog, library: PersonalSearchLibrary? = nil) {
         self.unified = unified
@@ -30,6 +31,8 @@ struct PersonalSearchWindow: View {
             searchConversations: search,
             resolveConversation: preview,
             conversationDetail: fullConversation,
+            canResume: { session(for: $0).map { SessionResume.canResume($0) } ?? false },
+            resume: resume,
             shareTargets: SessionShare.Target.allCases.filter(\.isInstalled),
             share: share)
         .onChange(of: library.selectedID) { _, _ in
@@ -52,6 +55,11 @@ struct PersonalSearchWindow: View {
             library.conversations = visibleSessions(sessions).map(Self.record)
             library.reconcileSelection()
         }
+        .onReceive(activeSessions.presenceUpdates.prepend(activeSessions.presences)) { presences in
+            library.liveAgents = Dictionary(grouping: presences, by: { Self.sourceName($0.source) })
+                .map { PersonalLiveAgent(name: $0.key, count: $0.value.count) }
+                .sorted { $0.name < $1.name }
+        }
         .onReceive(coordinator.$isRunning) { library.isSearchingConversations = $0 }
         .onReceive(coordinator.$databaseNotice) { library.conversationNotice = $0 }
         .onReceive(unified.$allSessions) { sessions in
@@ -63,7 +71,7 @@ struct PersonalSearchWindow: View {
                 let matches = sessions.filter { $0.source == source }
                 guard [.codex, .claude, .cursor, .grok].contains(source) || !matches.isEmpty else { return nil }
                 return PersonalConversationSource(id: source.rawValue,
-                    name: source == .cursor ? "Cursor / Cursor CLI" : adapter.descriptor.shortLabel,
+                    name: Self.sourceName(source),
                     count: matches.count, metadataOnlyCount: matches.filter(Self.isMetadataOnly).count,
                     enabled: allowed.contains(source))
             }
@@ -112,10 +120,14 @@ struct PersonalSearchWindow: View {
             allowed: unified.allowedSearchSources(), enableDeepScan: false, all: unified.allSessions)
     }
 
+    static func sourceName(_ source: SessionSource) -> String {
+        source == .cursor ? "Cursor / Cursor CLI" : source.descriptor.shortLabel
+    }
+
     static func record(_ session: Session) -> PersonalSearchRecord {
         var record = PersonalSearchRecord(id: "session:\(session.source.rawValue):\(session.id)", kind: .conversation,
             title: String(session.listTitle.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ").prefix(160)),
-            source: session.source == .cursor ? "Cursor / Cursor CLI" : session.source.descriptor.shortLabel, path: session.filePath,
+            source: sourceName(session.source), path: session.filePath,
             line: nil, endLine: nil, modified: session.modifiedAt,
             excerpt: session.rowRepoDisplay,
             text: "Select this conversation to read its messages and tool activity here.")
@@ -193,6 +205,10 @@ struct PersonalSearchWindow: View {
                     unified.setFocusedSession(session)
                 }
         )
+    }
+
+    private func resume(_ record: PersonalSearchRecord) {
+        if let session = session(for: record) { SessionResume.resume(session) }
     }
 
     private func share(_ record: PersonalSearchRecord, with target: SessionShare.Target) {

@@ -18,7 +18,8 @@ struct PersonalSearchRenderCheck {
 
     @MainActor
     static func checkAndRender() async throws {
-        let output = URL(fileURLWithPath: CommandLine.arguments.dropFirst().first ?? "/tmp/personal-search-preview")
+        let arguments = Array(CommandLine.arguments.dropFirst())
+        let output = URL(fileURLWithPath: arguments.first ?? "/tmp/personal-search-preview")
         let project = output.appendingPathComponent("example-project")
         let memory = project.appendingPathComponent("memory")
         try FileManager.default.createDirectory(at: memory, withIntermediateDirectories: true)
@@ -35,6 +36,7 @@ struct PersonalSearchRenderCheck {
             text: "[user · example-event-1]\nCan we search our project memories across tools?\n\n[assistant · example-event-2]\nStart by preserving the original sources and measuring retrieval quality.")]
         library.conversations[0].sessionID = "0123456789abcdef0123456789abcdef"
         library.sessionCount = 1
+        library.liveAgents = [PersonalLiveAgent(name: "Claude", count: 2), PersonalLiveAgent(name: "Codex", count: 1)]
         library.conversationSources = [
             PersonalConversationSource(id: "claude", name: "Claude", count: 1, metadataOnlyCount: 0, enabled: true),
             PersonalConversationSource(id: "cursor", name: "Cursor / Cursor CLI", count: 3, metadataOnlyCount: 1, enabled: true)
@@ -48,6 +50,9 @@ struct PersonalSearchRenderCheck {
             try require(value != nil, message)
             return value!
         }
+        let missingFaces = RaphaelType.register(fontsIn: URL(fileURLWithPath: arguments.count > 1 ? arguments[1] : "AgentSessions/Resources/Fonts"))
+        try require(missingFaces.isEmpty, "Alegreya faces must register from Resources/Fonts; missing \(missingFaces)")
+        try checkNib(require: require)
         try require(library.scope == .all, "The only workspace starts with Everything")
         try require(library.query.isEmpty, "The workspace starts with one empty query")
         try require(library.sourceFilter == "All sources", "The workspace starts with all sources")
@@ -171,6 +176,26 @@ struct PersonalSearchRenderCheck {
             .frame(width: 1280, height: 800))
         window.contentView = host
         host.frame = NSRect(x: 0, y: 0, width: 1280, height: 800)
+        for (name, appearance) in [("workshop-light", NSAppearance.Name.aqua), ("workshop-dark", .darkAqua)] {
+            library.selectScope(.all)
+            library.sourceFilter = "All sources"
+            library.query = "evidence"
+            library.presentation = .results
+            library.selectedID = conversation.id
+            window.appearance = NSAppearance(named: appearance)
+            try await Task.sleep(nanoseconds: 4_500_000_000)
+            let bitmap = try snapshot(host, to: output.appendingPathComponent("\(name).png"))
+            let dark = appearance == .darkAqua
+            try requireColour(bitmap, x: 20, y: 700, near: dark ? RaphaelPalette.darkUmber : RaphaelPalette.umber, "\(name) sidebar is umber", require)
+            try requireColour(bitmap, x: 300, y: 790, near: dark ? RaphaelPalette.darkList : RaphaelPalette.bone, "\(name) result list is bone", require)
+            try requireColour(bitmap, x: 1270, y: 790, near: dark ? RaphaelPalette.darkPaper : RaphaelPalette.parchment, "\(name) detail is parchment", require)
+            try require(pixels(bitmap, in: CGRect(x: 0, y: 0, width: 230, height: 110), near: RaphaelPalette.gold) > 150,
+                        "\(name) sidebar carries the gold written name")
+            let line = blend(dark ? RaphaelPalette.lightVermilion : RaphaelPalette.vermilion, 0.55,
+                             over: dark ? RaphaelPalette.darkPaper : RaphaelPalette.parchment)
+            try require(pixels(bitmap, in: CGRect(x: 640, y: 80, width: 640, height: 300), near: line) > 40,
+                        "\(name) detail draws the local graph's vermilion lines")
+        }
         for (name, scope, presentation, appearance) in [
             ("results-light", PersonalSearchLibrary.Scope.all, PersonalSearchLibrary.Presentation.results, NSAppearance.Name.aqua),
             ("graph-dark", .all, .graph, .darkAqua),
@@ -186,16 +211,8 @@ struct PersonalSearchRenderCheck {
             library.selectedID = (scope == .conversations || name == "everything-conversation-dark") ? conversation.id : library.memories.first?.id
             library.presentation = presentation
             window.appearance = NSAppearance(named: appearance)
-            try await Task.sleep(nanoseconds: presentation == .graph ? 4_000_000_000 : 350_000_000)
-            host.layoutSubtreeIfNeeded()
-            guard let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds) else {
-                throw PersonalMemoryIndexChecksFailure(message: "Could not allocate native render")
-            }
-            host.cacheDisplay(in: host.bounds, to: bitmap)
-            guard let png = bitmap.representation(using: .png, properties: [:]) else {
-                throw PersonalMemoryIndexChecksFailure(message: "Could not encode native render")
-            }
-            try png.write(to: output.appendingPathComponent("\(name).png"))
+            try await Task.sleep(nanoseconds: presentation == .graph ? 4_000_000_000 : 2_000_000_000)
+            try snapshot(host, to: output.appendingPathComponent("\(name).png"))
         }
         let prompt = SessionShare.prompt(sessionID: try unwrap(conversation.sessionID, "The fixture conversation carries its session id"))
         try require(prompt.contains("\"s:0123456789ab\"") && prompt.contains("session_context") && !prompt.contains("0123456789abc"),
@@ -275,7 +292,7 @@ struct PersonalSearchRenderCheck {
         library.query = "\"semantic retrieval\""
         await library.searchMemory()
         try require(library.memories.count == 1 && library.memories[0].title == "Evaluation first", "Search state must publish the matching original passage")
-        print("Personal Search: \(checkCount) view-model behavior checks passed; 10 native view renders written to \(output.path)")
+        print("Personal Search: \(checkCount) view-model behavior checks passed; 12 native view renders written to \(output.path)")
     }
 
     /// Agents record `getcwd()`, which keeps the `/private` prefix that `URL` drops.
@@ -337,7 +354,79 @@ struct PersonalSearchRenderCheck {
         let rested = simulation.positions, ticks = simulation.ticks
         try await Task.sleep(nanoseconds: 300_000_000)
         try require(simulation.positions == rested && simulation.ticks == ticks, "A resting layout does no further work")
+        let centre = RaphaelGraph.sessionID("0123456789abcdef0123456789abcdef")
+        guard let local = RaphaelLocalGraphView.layout(graph, around: centre) else {
+            throw PersonalMemoryIndexChecksFailure(message: "The selected session must have a local graph")
+        }
+        try require(local.graph.nodes.contains { $0.kind == .project } && local.graph.nodes.contains { $0.id == RaphaelGraph.sessionID("example-codex-1") },
+                    "The local graph shows the session's project and a sibling session in it")
+        try require(local.graph.nodes.count <= 1 + RaphaelLocalGraphView.neighbours + RaphaelLocalGraphView.neighbours * RaphaelLocalGraphView.siblings,
+                    "The local graph stays bounded")
+        try require(!local.graph.nodes.contains { $0.id.hasPrefix("session:example-web") }, "Sessions from other projects stay out of the local graph")
         print("Graph: \(graph.nodes.count) nodes, \(graph.edges.count) edges, at rest after \(ticks) ticks in \(String(format: "%.2f", Date().timeIntervalSince(started) - 0.3)) s")
+    }
+
+    @MainActor @discardableResult
+    static func snapshot(_ host: NSView, to url: URL) throws -> NSBitmapImageRep {
+        host.layoutSubtreeIfNeeded()
+        guard let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds) else {
+            throw PersonalMemoryIndexChecksFailure(message: "Could not allocate native render")
+        }
+        host.cacheDisplay(in: host.bounds, to: bitmap)
+        guard let png = bitmap.representation(using: .png, properties: [:]) else {
+            throw PersonalMemoryIndexChecksFailure(message: "Could not encode native render")
+        }
+        try png.write(to: url)
+        return bitmap
+    }
+
+    /// Points are in the 1280x800 window, top-left origin; the bitmap may be at 2x.
+    /// `colorAt` labels its result generically but returns the bitmap's own components,
+    /// so targets are converted into the bitmap's colour space before comparing.
+    static func colour(_ bitmap: NSBitmapImageRep, x: Int, y: Int) -> NSColor? {
+        let scale = bitmap.pixelsWide / 1280
+        return bitmap.colorAt(x: x * scale, y: y * scale)
+    }
+
+    static func blend(_ top: NSColor, _ alpha: CGFloat, over bottom: NSColor) -> NSColor {
+        let t = top.usingColorSpace(.sRGB)!, b = bottom.usingColorSpace(.sRGB)!
+        return NSColor(srgbRed: t.redComponent * alpha + b.redComponent * (1 - alpha),
+                       green: t.greenComponent * alpha + b.greenComponent * (1 - alpha),
+                       blue: t.blueComponent * alpha + b.blueComponent * (1 - alpha), alpha: 1)
+    }
+
+    static func distance(_ found: NSColor, _ target: NSColor, in bitmap: NSBitmapImageRep) -> CGFloat {
+        let t = target.usingColorSpace(bitmap.colorSpace)!
+        return max(abs(found.redComponent - t.redComponent), abs(found.greenComponent - t.greenComponent), abs(found.blueComponent - t.blueComponent))
+    }
+
+    static func requireColour(_ bitmap: NSBitmapImageRep, x: Int, y: Int, near target: NSColor, _ message: String,
+                              _ require: (Bool, String) throws -> Void) throws {
+        let found = colour(bitmap, x: x, y: y)
+        try require(found.map { distance($0, target, in: bitmap) < 0.02 } ?? false, "\(message) (found \(found.map { "\($0)" } ?? "nothing"))")
+    }
+
+    static func pixels(_ bitmap: NSBitmapImageRep, in rect: CGRect, near target: NSColor, tolerance: CGFloat = 0.08) -> Int {
+        var count = 0
+        for y in Int(rect.minY)..<Int(rect.maxY) {
+            for x in Int(rect.minX)..<Int(rect.maxX) {
+                if let found = colour(bitmap, x: x, y: y), distance(found, target, in: bitmap) < tolerance { count += 1 }
+            }
+        }
+        return count
+    }
+
+    static func checkNib(require: (Bool, String) throws -> Void) throws {
+        let name = RaphaelNib.name
+        try require(name.strokes.count == 13 && name.strokes.allSatisfy { $0.points.count > 20 }, "The name parses into 13 sampled strokes")
+        let rect = CGRect(x: 0, y: 0, width: 271, height: 100)
+        try require(name.ink(in: rect, time: 0).ribbons.isEmpty, "Nothing is written before the pen starts")
+        let half = name.ink(in: rect, time: name.duration(speed: 1300) / 2, speed: 1300).ribbons.count
+        try require(half > 2 && half < 13, "Halfway through, only some strokes are written (\(half))")
+        try require(name.ink(in: rect).ribbons.count == 13, "The finished name has every stroke")
+        let box = name.ink(in: rect).ribbons.reduce(CGRect.null) { $0.union($1.boundingBox) }
+        try require(rect.insetBy(dx: -4, dy: -4).contains(box), "The written name fits its frame (\(box))")
+        try require(RaphaelNib.initial(width: 22).strokes.count == 3, "The icon's R is the name's first three strokes")
     }
 
     struct PersonalMemoryIndexChecksFailure: Error { let message: String }
