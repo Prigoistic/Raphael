@@ -255,6 +255,7 @@ struct AgentSessionsApp: App {
     @State private var analyticsUpdateObserver: NSObjectProtocol?
 
     init() {
+        if let fonts = RaphaelType.bundledFonts { RaphaelType.register(fontsIn: fonts) }
         guard !AppRuntime.isRunningTests else { return }
         RaphaelLocalSources.configure()
         Self.migrateAnalyticsCacheIfNeeded()
