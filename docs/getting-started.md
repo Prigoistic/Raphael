@@ -52,9 +52,13 @@ filter the same workspace. Changing the type filter keeps the query, source
 picker, and display mode. Select a conversation to read it directly in the
 inspector; use **Command-F** to find text in that readable transcript.
 
-**Results**, **Map**, and **Timeline** show the same filtered records. A map edge
-means a record belongs to a source; it is not an inferred relationship. Timeline
-dates are recorded activity or file-modification dates, not decision dates.
+**Results**, **Graph**, and **Timeline** show the same filtered records. A graph
+edge is a recorded fact: a session ran in a project folder, was started by another
+session, or a file sits in that folder or links to another indexed file. Nothing is
+inferred from content. **Local** shows the results and their direct neighbours;
+**Global** shows the whole index. Scroll or drag to pan, pinch or Command-scroll to
+zoom, hover a node to trace its neighbours, and click it to open it in the inspector.
+Timeline dates are recorded activity or file-modification dates, not decision dates.
 
 For file passages, **Copy with source** includes the original location and marks the
 text as historical evidence. **Reveal file** opens its location. Check the source

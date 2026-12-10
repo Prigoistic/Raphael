@@ -21,7 +21,9 @@ From the repository root:
 
 ```bash
 make check       # Repository, native focused checks, catalogs, and website checks
-make preview     # Compile/render the actual new UI using generated fixtures
+make preview     # Compile/render the actual new UI using generated fixtures (includes preview-reader)
+make preview-reader # Render the conversation reader from the local build, light and dark
+make preview-settings # Render the real Settings window from the local build, light and dark
 make check-local-api # Isolated auth, HTTP, index-export and scope checks
 make build       # Full native Debug build, unsigned; Xcode required
 make build-local # Native development .app via SwiftPM and an installed Apple SDK

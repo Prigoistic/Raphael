@@ -6,6 +6,12 @@ All notable changes to this project will be documented in this file.
 
 ### Features
 
+- **Native conversation reader.** User turns are accent-tinted trailing bubbles, assistant turns unboxed prose with a speaker caption per turn, errors a soft red block, tool activity one collapsible line with a spring disclosure. 720 pt reading width. All reader capabilities are unchanged; role styling lives in `TranscriptReaderStyle`. `make preview-reader` renders and checks it in light and dark.
+
+- **System Settings–style Settings.** Sidebar panes with coloured icon tiles; each pane is a grouped form. Agent panes share one tool and sessions-folder layout. About is centred on the app icon and name. Reset to Defaults lives in Advanced → Repair, and the footer Close button is removed. Settings keys are unchanged.
+
+- **Graph view.** Replaces Map. Nodes are sessions, projects, memory and instruction files; edges come only from recorded facts (session folder, parent session, files inside a project, Markdown and wiki links, optionally files a session touched). Local (current results plus one step) or Global. Pan, zoom, drag, hover to highlight neighbours, click to open in the inspector. The force layout runs off the main thread and stops once at rest. The same edge rules back `raphael related`.
+
 - **One search workspace.** Remove the duplicate Search / Conversations navigation and separate query snapshots. Conversations is a type filter, and full transcripts render directly under Everything or Conversations. Activity/notch links use that same inspector, and transcript Find works from either filter.
 
 - **Notch quick search.** Hover previews a compact local search panel; click to type. Recent records and up to eight matches show source labels. Arrow keys select, Return opens the shared source reader, and Escape or an outside click closes it. Quick search is also available from the workspace and Search menu (Command-Shift-Space while Raphael is active).
@@ -23,12 +29,16 @@ All notable changes to this project will be documented in this file.
 
 ### Bug Fixes
 
+- **Lower background CPU for live sessions.** Live session detection reacts to transcript changes and agent exits instead of polling every few seconds, with a 30 s safety sweep. Raphael no longer switches to fast polling while Starling runs; the live-sessions feed itself is unchanged.
+
 - **Index-open resilience.** Keep the workspace running with a visible direct-file search fallback when the fast index cannot open. Close failed connections, install the busy timeout before WAL setup, and migrate derived caches before opening the index.
 
 - **Pressing Esc in OpenCode no longer hides its rate.** An OpenCode step you interrupt before any output used to blank that session's rate in the Quota Meter for 30 minutes, and mark its Session Info token total as incomplete. It now counts as no usage, like a refused request.
 
 <!-- Development history for this release. The release-note generator drops this heading. -->
 ### Maintenance
+
+- Presence: `PresenceChangeWatcher` (FSEvents on session roots, `DispatchSource` process-exit sources) drives `PresenceEngine` scans, coalesced to at least 1 s apart. Removed the stable-backoff and pinned-background poll intervals and `LiveSessionsPublisher.trackCompanions`. `AgentCommandLine` replaces the `ps` matcher (no `URL` path resolution, needle prefilter); `LenientISO8601` shares the ISO formatters; the Claude scanner reuses head metadata by head-byte hash, finds tail lines by scanning bytes backward instead of splitting 256 KB into Characters, and stops at the newest usable line (reparsing in full when that line is not usable at a later time). `make check-agent-command-line` pins the matcher against 548 recorded `ps` shapes. Cached process rows are trimmed with the bridged TTL, and a timed-out `ps` keeps them instead of replacing them with an empty probe.
 
 - `OpenCodeV2MessageAdapter.isFailedRequestWithoutUsage` also accepts `error.type == "aborted"` (OpenCode 2.2.0's "Step interrupted") with `finish: "error"`, no tokens and empty content. An aborted step that streamed content still makes usage unknown.
 

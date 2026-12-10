@@ -86,10 +86,43 @@ payloads and reasoning channels are not exported. Settings changes stop access a
 invalidate sessions. This optional network boundary is documented in
 [Instinct setup](instinct.md), including the limits of deterministic secret checks.
 
+## Agent access
+
+`apps/macos/tools/raphael-cli` builds `raphael`, a read-only reader of the
+session index and memory database for local agents. It compiles Raphael's own
+`PersonalMemoryIndex`, `LocalAPIExportPolicy` and `SessionDialogueRecord` sources
+instead of copying them. `raphael mcp` serves `search`, `recent_sessions`,
+`session_context`, `read_source` and `live_sessions` over stdio; the process lives
+only as long as its agent.
+
+Search ingest writes `session_dialogue`: user and assistant turns that pass
+`dialogueAllowed`, with unsafe turns replaced by a withheld marker, plus tool
+counts and touched file paths. A trigger deletes a dialogue row whenever its
+`session_search` row is deleted. Catch-up packs are cited excerpts of that record
+within a character budget; nothing is generated or summarised.
+
+"Share with" hands a session to another agent without pasting its text.
+`SessionShare.prompt` names the session's `s:` id and asks the receiver to call
+`session_context`; the search inspector copies it and opens Claude Code or Codex
+through `AgentTerminalLauncher` with the resume terminal preference. The live
+feed (`live-sessions.json`) carries each running session's indexed id, resolved
+from `session_meta` by transcript path, and its folder, so Starling builds the
+same prompt; both test suites pin its text. `RepoHandover.md` files written by
+`/handover` are instruction sources: the search window indexes the one in each
+folder its sessions ran in, and catch-up packs name the newest entry.
+
 ## Local activity and account boundary
 
-Local process/presence detection supplies the activity panel. File search and
-saved-transcript parsing require no provider account. Raphael does not activate
+Local process/presence detection supplies the activity panel and the live
+feed. `PresenceEngine` scans when `PresenceChangeWatcher` reports a change: an
+FSEvents stream on the registry and agent session roots, and a process-exit
+source for each live agent pid. A new top-level transcript or an exit also
+lifts the process-probe throttle. Scans are at least 1 s apart; a scheduled
+sweep runs every 2 s only while the app is frontmost with a live view, and
+every 30 s otherwise. Process-backed rows are kept between probes so the feed
+does not drop them.
+
+File search and saved-transcript parsing require no provider account. Raphael does not activate
 the inherited Codex/Claude usage models or automatically poll Claude cloud sessions.
 Quota authentication controls and onboarding promos are outside the active UI.
 Source files, source roots, and installed agent credentials are preserved.

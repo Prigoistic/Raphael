@@ -33,9 +33,9 @@ choose. Search and local activity tracking require no Claude or Codex sign-in.
   transcript directly in the inspector.
 - **Keep the source attached.** Inspect original passages and copy context with file,
   line, or session references. Reveal the local file when you need to check it.
-- **See the archive differently.** Results, Map, and Timeline are views of the same
-  records. Map edges show source membership; dates reflect recorded activity or
-  file modification.
+- **See the archive differently.** Results, Graph, and Timeline are views of the same
+  records. Graph edges are recorded relationships only (folder, parent session,
+  file links); dates reflect recorded activity or file modification.
 - **Return quickly.** Quick search opens a compact panel at the notch or top centre
   of your display, with recent records, keyboard selection, and a handoff to the
   main workspace.

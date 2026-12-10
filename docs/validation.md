@@ -23,6 +23,108 @@ repository-wide checks documented in [website evidence](website.md). Older
 Search / Conversations split-state checks describe an earlier UI that was replaced
 by the single-workspace change; they are not the current navigation contract.
 
+## Conversation reader redesign — 2026-12-10
+
+`make preview-reader` links `scripts/tests/TranscriptReaderRenderCheck.swift`
+against the local build's testable module and renders the real
+`TranscriptBlockListView` for a fictional session (user, assistant, tool call and
+output, long Markdown reply with a code block, error) at 980 pt light, 980 pt
+dark and 520 pt dark, with the appearance set on the window. 94 checks passed:
+collapsed tool rows are one line, expanding one reveals its output, user bubbles
+end at the column's trailing edge and shrink to short text, assistant prose
+starts at the column's leading edge, text stays within 720 pt, every body fits
+the row height the controller measured, and the paper matches the appearance.
+The first runs failed the fit check at 520 pt (body 284 pt in a 268 pt row):
+heights were measured from the table's width while the invalidation followed
+the clip view's frame. Measuring from the clip view fixed it. Not covered:
+inline images, find highlighting, cross-row selection and the live app window.
+
+## Settings redesign — 2026-12-10
+
+`make preview-settings` builds the module with `build_local_native.py --compile-only`,
+links the real `PreferencesView` from its testable objects into a headless harness, and
+renders General, Active agents, Unified Window, Advanced, Codex CLI, Kimi Code, OpenCode
+and About in light and dark, plus each overflowing pane scrolled to its end (26 PNGs).
+The harness fails if the sidebar repeats a pane, drops About or shows Droid, or if two
+renders are byte-identical. The settings keys read by the Settings files are the same
+139 before and after. Rendering limits: the sidebar's selected row draws black and
+switches draw in their inactive-window colour, because offscreen capture has no
+vibrancy and the harness cannot be the key window. Local API is included now that its
+password verifier lives in a file instead of the Keychain. Not yet done: the live
+app window, and XCTest (no full Xcode).
+
+## Live session CPU — 2026-12-10
+
+Baseline: the previous build in the background with Starling running used
+11.3–19.9 % CPU (median about 15 %) in six 60 s runs. A 30 s `sample` put about
+71 % of presence time in re-parsing Claude transcripts that were being written
+(roughly half of that creating ISO date formatters) and about 21 % in the `ps`
+command-line matcher. The new build, in the background with Starling running
+and agents writing transcripts, used 0.98, 0.48 and 0.43 % in three 60 s runs
+with the main thread free. Watching that build's feed for 4 minutes found the
+same live agents as the step-1 build. One pid row at a time shows as a `log:`
+row instead, because three Claude processes share the home folder and the
+older folder-based transcript match picks a different one each probe. An
+earlier build of this change dropped every process row between probes: the
+cache was trimmed with the 10 s base TTL and a failed `ps` emptied it. Both
+now keep the bridged rows.
+`make check-agent-command-line` compares the new matcher with results recorded
+from the old one for 548 `ps` shapes (498 real, sanitised; 50 edge cases) and
+34 basename cases against `URL(fileURLWithPath:)`. Prefilter mutations failed
+it with 35 and 1 mismatches. Outside the repository, two checks were run
+against copies of the new logic: the early-stopping tail parse against the old
+full parse on 47 real transcripts (6,966 time points, 0 mismatches; 5,021
+without the fallback), and the backward line scan against
+`split(separator: "\n")` on 3,033 texts (0 mismatches; 1,700 without the
+CR rule). XCTest was not run (no full Xcode here).
+
+## Graph view — 2026-12-10
+
+Edge rules live in one file (`RaphaelGraph.swift`) compiled into the app and,
+through a symlink, into `raphael-cli`. The CLI's Swift Testing suite ran 22 tests on fixtures,
+9 of them for the graph: project and parent edges, housekeeping and guardian
+exclusion, files in a project or in Claude's per-project memory folder (not
+the home folder), Markdown and wiki links among indexed files, touched files
+only on request, the one-hop local graph, the layout coming to rest, and `related`
+output. A mutation that dropped the guardian rule failed 2 tests. A failing
+test exposed a real bug: `standardizingPath` dropped `/private` from existing
+paths, so links between files under `/private` were lost. The fix normalises
+paths without touching the filesystem.
+`make preview` renders the graph in light and dark. In the render check, the
+fixture layout comes to rest and its positions stay the same 300 ms later.
+On the real index (277 nodes, 279 edges), the layout came to rest in 231 ticks
+and 1.30–1.31 s in 3 runs. A headless host of the real view used 7–22 % CPU for
+2 s, then 0.0 % in every later 1 s `top` sample over 20 s, in 3 runs. The only
+exception was a 2 % sample when the harness took its screenshot. Not yet done:
+the live app window (another Raphael build was running), pointer interaction
+(hover, drag, scroll zoom), and full Xcode/XCTest.
+
+## Share with another agent — 2026-12-10
+
+`raphael-cli` tests pin the share prompt text (the `s:` id and `session_context`,
+no dialogue), find a `RepoHandover.md` entry through `search --kind instructions`
+after indexing it with the real `PersonalMemoryIndex`, and check that a catch-up
+pack names that handover; reverting the instruction rule or the prompt fails them.
+Starling's suite pins the same prompt text. The prompt for a real Codex session,
+given to headless Claude Code with only the Raphael MCP tools allowed, produced one
+`session_context` call with that id and a summary naming the session's folder. The
+personal-search render shows "Share with" in the conversation inspector. Opening
+the agent in a terminal and the live feed's indexed session id were not exercised
+in the running app.
+
+## Agent access — 2026-12-10
+
+`raphael-cli` passed 10 behavior tests on fixture databases (housekeeping and
+guardian exclusion, agent/project filters, denied-path withholding, catch-up
+budget and omission marking, MCP initialize/list/call, installer commands). A
+mutation removing the guardian filter failed its test. Against the real index,
+search took 0.07–0.32 s per process and a catch-up pack for a Codex session was
+3,233 characters. A headless Claude Code session using only the MCP tools
+identified that Codex session, its request and findings in three tool calls. The
+dialogue backfill was in progress (239 of 456 sessions) when measured; sessions
+not yet re-ingested return a pointer to their transcript. Full Xcode/XCTest
+remain unverified here.
+
 ## Provider-wide sharing — 2026-12-06
 
 An explicitly selected Cursor or Grok provider-wide grant now admits eligible

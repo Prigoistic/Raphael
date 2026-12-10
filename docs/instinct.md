@@ -12,7 +12,7 @@ no server or tunnel starts automatically. Every source scope starts excluded.
 
 1. Build the updated app with `make build-local`, open the printed `Raphael.app`,
    and open **Settings → Local API**.
-2. Choose a long access password (at least 16 UTF-8 bytes) and save it to Keychain.
+2. Choose a long access password (at least 16 UTF-8 bytes) and save it.
    Do not put it in a chat, source file, shell command, or repository.
 3. Select a small, reviewed file scope. Memory and instructions are separate;
    ordinary notes exclude recognized instruction files. Conversation access can be
@@ -70,10 +70,10 @@ not replace the password, send it to the website, stop sharing, or reveal its va
 
 - **Matches the saved password and running server:** use that exact value in a
   fresh web login. Clear any older browser autofill or password-manager entry.
-- **Does not match Keychain:** the entered value differs from the saved one. If
-  you intend to replace it, choose **Save password to Keychain** yourself and then
+- **Does not match the saved password:** the entered value differs from the saved one. If
+  you intend to replace it, choose **Save password** yourself and then
   **Start sharing**. Update Instinct's secure vault to the same value.
-- **Matches Keychain, but the server has not loaded it:** stop and start sharing
+- **Matches the saved password, but the server has not loaded it:** stop and start sharing
   to reload the saved credentials.
 - **Matches the saved password; sharing is stopped:** start sharing before the
   web sign-in.
@@ -130,8 +130,9 @@ Disabling a conversation provider also prevents its cached passages from opening
 
 ## Authentication and resource limits
 
-- Salted PBKDF2-HMAC-SHA256 password verifier, 210,000 rounds, stored only in the
-  app's macOS Keychain item. Passwords are never stored in UserDefaults.
+- Salted PBKDF2-HMAC-SHA256 password verifier, 210,000 rounds, stored only in
+  `~/Library/Application Support/Raphael/local-api-credential.json` (mode 600), so
+  Raphael never prompts for the login Keychain. Passwords are never stored in UserDefaults.
 - HMAC-signed, host-bound sessions with a fresh in-memory signing key on each
   start. Cookies are `HttpOnly; Secure; SameSite=Strict; Path=/`, with a 30-minute
   expiry. HTTPS is required for external browser use; Secure is never disabled.
@@ -158,7 +159,7 @@ make build-local
 The focused script executes production authentication, HTTP parsing, export policy,
 index filtering, scoped results and passage authorization against isolated fixtures.
 It also has an explicit synthetic-only server mode for browser/tunnel QA. Tests
-never load the user's archive or Keychain password.
+never load the user's archive or saved password.
 
 See [validation](validation.md) for executed checks and remaining limits. Full
 Xcode/XCTest still requires Xcode. A successful synthetic tunnel test does not
