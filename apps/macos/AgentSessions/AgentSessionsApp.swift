@@ -216,7 +216,6 @@ struct AgentSessionsApp: App {
     @AppStorage(TranscriptTelemetryPresentation.visibilityKey) private var showSessionInfo = false
     @AppStorage("LayoutMode") private var layoutModeRaw: String = LayoutMode.vertical.rawValue
     @AppStorage("ShowUsageStrip") private var showUsageStrip: Bool = false
-    @AppStorage("AppAppearance") private var appAppearanceRaw: String = AppAppearance.system.rawValue
     @AppStorage(PreferencesKey.Unified.showTranscriptWindow) private var showTranscriptWindow: Bool = true
     @AppStorage("CodexUsageEnabled") private var codexUsageEnabledPref: Bool = false
     @AppStorage("ClaudeUsageEnabled") private var claudeUsageEnabledPref: Bool = false
@@ -255,7 +254,7 @@ struct AgentSessionsApp: App {
     @State private var analyticsUpdateObserver: NSObjectProtocol?
 
     init() {
-        if let fonts = RaphaelType.bundledFonts { RaphaelType.register(fontsIn: fonts) }
+        NSApplication.shared.appearance = NSAppearance(named: .darkAqua)
         guard !AppRuntime.isRunningTests else { return }
         RaphaelLocalSources.configure()
         Self.migrateAnalyticsCacheIfNeeded()
@@ -292,14 +291,6 @@ struct AgentSessionsApp: App {
         }
     }
 
-    private var workspaceColorScheme: ColorScheme? {
-        switch AppAppearance(rawValue: appAppearanceRaw) ?? .system {
-        case .light: return .light
-        case .dark: return .dark
-        case .system: return nil
-        }
-    }
-
     @ViewBuilder
     private func configuredUnifiedWindow(unified: UnifiedSessionIndexer) -> some View {
         return PersonalSearchWindow(unified: unified, catalog: catalog, library: personalLibrary)
@@ -316,7 +307,6 @@ struct AgentSessionsApp: App {
         }
         .tint(RaphaelIdentity.accent)
         .accentColor(RaphaelIdentity.accent)
-        .preferredColorScheme(workspaceColorScheme)
         .environmentObject(codexUsageModel)
         .environmentObject(claudeUsageModel)
         .environment(activeCodexSessions)
@@ -432,9 +422,6 @@ struct AgentSessionsApp: App {
                 Divider()
                 Toggle("Session info", isOn: $showSessionInfo)
                     .keyboardShortcut("i", modifiers: [.command, .shift])
-                Button("Toggle Dark/Light") { indexer.toggleDarkLightUsingSystemAppearance() }
-                Button("Use System Appearance") { indexer.useSystemAppearance() }
-                    .disabled((AppAppearance(rawValue: appAppearanceRaw) ?? .system) == .system)
             }
             CommandGroup(after: .help) {
                 Button("Local sources") {
@@ -1239,11 +1226,8 @@ private struct WindowOpenRegistrationView: View {
 final class OnboardingWindowPresenter: NSObject, NSWindowDelegate {
     private weak var coordinator: OnboardingCoordinator?
     private var windowController: NSWindowController?
-    private var hostingView: AppearanceHostingView?
+    private var hostingView: NSHostingView<AnyView>?
     private var window: NSWindow?
-    private var distributedObserver: NSObjectProtocol?
-    private var defaultsObserver: NSObjectProtocol?
-    private var lastAppAppearanceRaw: String = UserDefaults.standard.string(forKey: "AppAppearance") ?? AppAppearance.system.rawValue
     private var state: OnboardingWindowState?
 
     func show(
@@ -1265,19 +1249,13 @@ final class OnboardingWindowPresenter: NSObject, NSWindowDelegate {
         let wrapped = makeRootView()
         if let wc = windowController, let hv = hostingView, let win = window {
             hv.rootView = wrapped
-            applyAppearance(forceRedraw: true)
             wc.showWindow(nil)
             win.makeKeyAndOrderFront(nil)
             NSApp.activate(ignoringOtherApps: true)
             return
         }
 
-        let hv = AppearanceHostingView(rootView: wrapped)
-        hv.onAppearanceChanged = { [weak self] in
-            Task { @MainActor in
-                self?.handleEffectiveAppearanceChange()
-            }
-        }
+        let hv = NSHostingView(rootView: wrapped)
 
         let window = NSWindow(contentRect: .zero, styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         window.contentView = hv
@@ -1292,39 +1270,15 @@ final class OnboardingWindowPresenter: NSObject, NSWindowDelegate {
         self.hostingView = hv
         self.window = window
         windowController = controller
-        applyAppearance(forceRedraw: false)
         controller.showWindow(nil)
         NSApp.activate(ignoringOtherApps: true)
-
-        distributedObserver = DistributedNotificationCenter.default().addObserver(
-            forName: NSNotification.Name("AppleInterfaceThemeChangedNotification"),
-            object: nil,
-            queue: .main
-        ) { [weak self] _ in
-            Task { @MainActor in
-                self?.handleEffectiveAppearanceChange()
-            }
-        }
-
-        defaultsObserver = NotificationCenter.default.addObserver(
-            forName: UserDefaults.didChangeNotification,
-            object: nil,
-            queue: .main
-        ) { [weak self] _ in
-            Task { @MainActor in
-                self?.handleAppearancePreferenceChange()
-            }
-        }
     }
 
     func hide() {
-        teardownObservers()
         windowController?.close()
     }
 
     func windowWillClose(_ notification: Notification) {
-        teardownObservers()
-        hostingView?.onAppearanceChanged = nil
         if coordinator?.presentation != nil {
             coordinator?.skip()
         }
@@ -1347,8 +1301,6 @@ private struct OnboardingWindowState {
 
 private struct OnboardingWindowRoot: View {
     let state: OnboardingWindowState
-    @AppStorage("AppAppearance") private var appAppearanceRaw: String = AppAppearance.system.rawValue
-
     @ViewBuilder
     private var presentedContent: some View {
         switch state.presentation {
@@ -1366,61 +1318,14 @@ private struct OnboardingWindowRoot: View {
     }
 
     var body: some View {
-        let appAppearance = AppAppearance(rawValue: appAppearanceRaw) ?? .system
-        Group {
-            switch appAppearance {
-            case .light: presentedContent.preferredColorScheme(.light)
-            case .dark: presentedContent.preferredColorScheme(.dark)
-            case .system: presentedContent
-            }
-        }
+        presentedContent
     }
 }
 
 private extension OnboardingWindowPresenter {
-    func teardownObservers() {
-        if let o = distributedObserver { DistributedNotificationCenter.default().removeObserver(o) }
-        distributedObserver = nil
-        if let o = defaultsObserver { NotificationCenter.default.removeObserver(o) }
-        defaultsObserver = nil
-    }
-
     func makeRootView() -> AnyView {
         guard let state else { return AnyView(EmptyView()) }
         return AnyView(OnboardingWindowRoot(state: state))
-    }
-
-    func handleEffectiveAppearanceChange() {
-        guard window != nil, hostingView != nil else { return }
-        let raw = UserDefaults.standard.string(forKey: "AppAppearance") ?? AppAppearance.system.rawValue
-        let appAppearance = AppAppearance(rawValue: raw) ?? .system
-        guard appAppearance == .system else { return }
-        applyAppearance(forceRedraw: true)
-    }
-
-    func handleAppearancePreferenceChange() {
-        guard window != nil, hostingView != nil else { return }
-        let raw = UserDefaults.standard.string(forKey: "AppAppearance") ?? AppAppearance.system.rawValue
-        guard raw != lastAppAppearanceRaw else { return }
-        lastAppAppearanceRaw = raw
-        applyAppearance(forceRedraw: true)
-    }
-
-    func applyAppearance(forceRedraw: Bool) {
-        let raw = UserDefaults.standard.string(forKey: "AppAppearance") ?? AppAppearance.system.rawValue
-        let appAppearance = AppAppearance(rawValue: raw) ?? .system
-        switch appAppearance {
-        case .system:
-            window?.appearance = nil
-        case .light:
-            window?.appearance = NSAppearance(named: .aqua)
-        case .dark:
-            window?.appearance = NSAppearance(named: .darkAqua)
-        }
-        guard forceRedraw, let hv = hostingView else { return }
-        hv.needsLayout = true
-        hv.setNeedsDisplay(hv.bounds)
-        hv.displayIfNeeded()
     }
 }
 

@@ -24,9 +24,6 @@ struct SettingsRenderCheck {
     static func render() async throws {
         let output = URL(fileURLWithPath: CommandLine.arguments.dropFirst().first ?? "/tmp/settings-render")
         try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
-        let fonts = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../AgentSessions/Resources/Fonts")
-        let missingFaces = RaphaelType.register(fontsIn: fonts)
-        guard missingFaces.isEmpty else { throw Failure(description: "Alegreya faces missing: \(missingFaces)") }
         let sidebar = PreferencesTab.generalSidebarTabs + PreferencesTab.sidebarAgentTabs
         guard Set(sidebar).count == sidebar.count, sidebar.contains(.about), !sidebar.contains(.droidCLI) else {
             throw Failure(description: "Sidebar must list each pane once, include About, and keep Droid hidden")
@@ -38,7 +35,7 @@ struct SettingsRenderCheck {
         let updater = UpdaterController()
         let panes: [PreferencesTab] = [.general, .localAPI, .agentCockpit, .unified, .advanced, .codexCLI, .kimi, .opencode, .about]
         var rendered: [String: Data] = [:]
-        for (appearance, suffix) in [(NSAppearance.Name.aqua, "light"), (.darkAqua, "dark")] {
+        do {
             for pane in panes {
                 UserDefaults.standard.set(pane.rawValue, forKey: PreferencesKey.lastSelectedTab)
                 let host = NSHostingView(rootView: PreferencesView(initialTab: pane)
@@ -48,11 +45,12 @@ struct SettingsRenderCheck {
                     .environment(\.controlActiveState, .key))
                 let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 740, height: 520),
                                       styleMask: [.titled, .closable], backing: .buffered, defer: false)
-                window.appearance = NSAppearance(named: appearance)
+                window.appearance = NSAppearance(named: .darkAqua)
                 window.contentView = host
                 try await Task.sleep(nanoseconds: 700_000_000)
-                let name = "\(pane.rawValue)-\(suffix)"
+                let name = pane.rawValue
                 let top = try snapshot(host, pane)
+                try requireGraphite(top, name)
                 if let duplicate = rendered.first(where: { $0.value == top })?.key {
                     throw Failure(description: "\(name) rendered identically to \(duplicate)")
                 }
@@ -81,6 +79,17 @@ struct SettingsRenderCheck {
             throw Failure(description: "Could not encode \(pane)")
         }
         return png
+    }
+
+    /// The detail pane's title band is the window graphite, not a system or workshop colour.
+    static func requireGraphite(_ png: Data, _ name: String) throws {
+        guard let bitmap = NSBitmapImageRep(data: png) else { throw Failure(description: "Could not decode \(name)") }
+        let scale = bitmap.pixelsWide / 740
+        let expected = Graphite.window.usingColorSpace(bitmap.colorSpace)!
+        guard let found = bitmap.colorAt(x: 720 * scale, y: 6 * scale),
+              abs(found.redComponent - expected.redComponent) < 0.02, abs(found.blueComponent - expected.blueComponent) < 0.02 else {
+            throw Failure(description: "\(name) detail must sit on the window graphite (found \(String(describing: bitmap.colorAt(x: 720 * scale, y: 6 * scale))))")
+        }
     }
 
     @MainActor

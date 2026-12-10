@@ -160,7 +160,7 @@ struct QuotaStripWings: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            RaphaelWordmark().frame(height: 20)
+            RaphaelBrand(markSize: 16, textSize: 13)
                 .frame(width: model.wingWidth, alignment: .center)
             Spacer(minLength: model.notchWidth)
             Label("Search", systemImage: "magnifyingglass").font(.caption.weight(.medium))

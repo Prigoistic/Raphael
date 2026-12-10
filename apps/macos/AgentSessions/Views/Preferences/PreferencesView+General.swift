@@ -5,17 +5,6 @@ extension PreferencesView {
 
     var generalTab: some View {
         Form {
-            Section("Appearance") {
-                Picker("Theme", selection: Binding(
-                    get: { indexer.appAppearance },
-                    set: { indexer.setAppearance($0) }
-                )) {
-                    ForEach(AppAppearance.allCases) { option in
-                        Text(option.title).tag(option)
-                    }
-                }
-            }
-
             Section {
                 Picker("Terminal App", selection: Binding(
                     get: {
@@ -333,7 +322,7 @@ private extension PreferencesView {
                 Text(availability.statusText)
             } icon: {
                 let tab = PreferencesTab(source: source)
-                SettingsIconTile(systemName: tab.iconName, color: tab.tileColor)
+                SettingsIconTile(systemName: tab.iconName)
             }
         }
         .disabled(!(canDisable && canEnable))

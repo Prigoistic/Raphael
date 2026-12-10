@@ -723,6 +723,7 @@ enum MarkdownBodyRenderer {
                     childExtra[.link] = url
                 }
                 childExtra[.foregroundColor] = MarkdownStyle.linkColor
+                childExtra[.underlineStyle] = NSUnderlineStyle.single.rawValue
                 appendInlineChildren(link.inlineChildren.map { $0 as Markup },
                                      font: font, traits: traits, extra: childExtra)
 
@@ -901,21 +902,15 @@ private enum MarkdownStyle {
     /// prose; 0.9x stays comfortably legible while still reading smaller.
     static let inlineCodeFontScale: CGFloat = 0.9
 
-    /// Fenced-code-block card fill: parchment pressed a shade deeper, in either appearance.
-    static var codeBlockBackground: NSColor {
-        NSColor(name: nil) { appearance in
-            let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-            return isDark ? NSColor(hex: 0x2d2016) : NSColor(hex: 0xddcca9)
-        }
-    }
-    /// Code-card text is ink on the recessed parchment card.
-    static var codeBlockText: NSColor { Surface.inkNS }
-    /// Links are vermilion, like every other action.
-    static var linkColor: NSColor { RaphaelIdentity.accentNS }
+    /// Fenced code sits on the card graphite.
+    static var codeBlockBackground: NSColor { Graphite.card }
+    static var codeBlockText: NSColor { Graphite.primary }
+    /// Links read as text; the accent is kept for selection and focus.
+    static var linkColor: NSColor { Graphite.primary }
     /// Line spacing between wrapped lines of prose/list text. A comfortable
     /// reading rhythm — NSAttributedString adds no inter-line spacing by
     /// default (unlike web line-height), which reads cramped without it.
-    static let proseLineSpacing: CGFloat = 7
+    static let proseLineSpacing: CGFloat = 5
     /// Heading rhythm: gentle spacing above a heading so it reads as section
     /// hierarchy rather than just larger inline text.
     static let headingSpacingBefore: CGFloat = 11

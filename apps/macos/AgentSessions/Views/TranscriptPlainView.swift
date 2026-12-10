@@ -618,7 +618,6 @@ struct UnifiedTranscriptView<Indexer: SessionIndexerProtocol>: View {
     @AppStorage("TranscriptFontSize") private var transcriptFontSize: Double = 13
     @AppStorage("TranscriptRenderMode") private var renderModeRaw: String = TranscriptRenderMode.terminal.rawValue
     @AppStorage("SessionViewMode") private var viewModeRaw: String = SessionViewMode.blocks.rawValue
-    @AppStorage("AppAppearance") private var appAppearanceRaw: String = AppAppearance.system.rawValue
     @AppStorage("StripMonochromeMeters") private var stripMonochrome: Bool = false
 
     // Session (.blocks) role-visibility filters — parity with Terminal's role
@@ -972,7 +971,7 @@ struct UnifiedTranscriptView<Indexer: SessionIndexerProtocol>: View {
             VStack(spacing: 0) {
                 toolbar(session: session)
                     .frame(maxWidth: .infinity)
-                    .background(Surface.chrome)
+                    .background(Surface.window)
                 Divider()
                 ZStack {
                     if viewMode == .blocks {
@@ -989,13 +988,13 @@ struct UnifiedTranscriptView<Indexer: SessionIndexerProtocol>: View {
                 // The one lifted surface in the window. Stated rather than
                 // inherited: the block table draws no background of its own, so
                 // without this the transcript silently took the window's chrome.
-                .background(Surface.paper)
+                .background(Surface.window)
                 if !embeddedInLibrary {
                     Divider()
                     transcriptSessionIdentityStrip(session: session)
                         .frame(height: 24)
                         .frame(maxWidth: .infinity)
-                        .background(Surface.chrome)
+                        .background(Surface.window)
                 }
             }
             .onAppear {
@@ -1531,7 +1530,6 @@ struct UnifiedTranscriptView<Indexer: SessionIndexerProtocol>: View {
             outputRanges: roleRangesEnabled ? outputRanges : [],
             errorRanges: roleRangesEnabled ? errorRanges : [],
             isJSONMode: isJSONMode,
-            appAppearanceRaw: appAppearanceRaw,
             colorScheme: colorScheme,
             monochrome: stripMonochrome
         )
@@ -1599,27 +1597,27 @@ struct UnifiedTranscriptView<Indexer: SessionIndexerProtocol>: View {
             if isFindBarVisible {
                 findBar.padding(.horizontal, LayoutTokens.md).padding(.bottom, LayoutTokens.sm)
             }
-        }.background(Surface.chrome)
+        }.background(Surface.window)
     }
 
     private func toolbarLayout(session: Session, placeUnifiedPillInline: Bool) -> some View {
         VStack(spacing: 0) {
             toolbarTopRow(session: session, placeUnifiedPillInline: placeUnifiedPillInline)
                 .frame(height: 44)
-                .background(Surface.chrome)
+                .background(Surface.window)
 
             if isFindBarVisible {
                 findBar
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
-                    .background(Surface.chrome)
+                    .background(Surface.window)
             }
 
             if isUnifiedNavigationVisible && !placeUnifiedPillInline {
                 unifiedNavigationPill
                     .padding(.horizontal, 12)
                     .padding(.bottom, 10)
-                    .background(Surface.chrome)
+                    .background(Surface.window)
             }
         }
     }
@@ -3963,7 +3961,6 @@ private struct PlainTextScrollView: NSViewRepresentable {
     let outputRanges: [NSRange]
     let errorRanges: [NSRange]
     let isJSONMode: Bool
-    let appAppearanceRaw: String
     let colorScheme: ColorScheme
     let monochrome: Bool
 
@@ -3972,7 +3969,6 @@ private struct PlainTextScrollView: NSViewRepresentable {
         var lastPaintedHighlights: [NSRange] = []
         var lastPaintedIndex: Int = -1
         var lastFindRange: NSRange? = nil
-        var lastAppearanceRaw: String = ""
         var lastColorScheme: ColorScheme?
         var lastIsJSONMode: Bool = false
         var lastMonochrome: Bool = false
@@ -4045,20 +4041,6 @@ private struct PlainTextScrollView: NSViewRepresentable {
         // Enable non-contiguous layout for better performance on large documents
         layoutManager.allowsNonContiguousLayout = true
 
-        // Explicitly set appearance to match app preference
-        let appAppearance = AppAppearance(rawValue: appAppearanceRaw) ?? .system
-        switch appAppearance {
-        case .light:
-            scroll.appearance = NSAppearance(named: .aqua)
-            textView.appearance = NSAppearance(named: .aqua)
-        case .dark:
-            scroll.appearance = NSAppearance(named: .darkAqua)
-            textView.appearance = NSAppearance(named: .darkAqua)
-        case .system:
-            scroll.appearance = nil
-            textView.appearance = nil
-        }
-        context.coordinator.lastAppearanceRaw = appAppearanceRaw
         context.coordinator.lastColorScheme = colorScheme
         context.coordinator.lastFindRange = findCurrentRange
         context.coordinator.onBottomProximityChange = onBottomProximityChange
@@ -4115,7 +4097,6 @@ private struct PlainTextScrollView: NSViewRepresentable {
         }
 
         let textChanged = tv.string != text
-        let appearanceChanged = context.coordinator.lastAppearanceRaw != appAppearanceRaw
         let schemeChanged = context.coordinator.lastColorScheme != colorScheme
         let modeChanged = context.coordinator.lastIsJSONMode != isJSONMode
         let monochromeChanged = context.coordinator.lastMonochrome != monochrome
@@ -4129,30 +4110,13 @@ private struct PlainTextScrollView: NSViewRepresentable {
         )
         let colorsChanged = colorSignature != context.coordinator.lastColorSignature
 
-        // Explicitly set NSView appearance when app appearance changes
-        if appearanceChanged {
-            let appAppearance = AppAppearance(rawValue: appAppearanceRaw) ?? .system
-            switch appAppearance {
-            case .light:
-                nsView.appearance = NSAppearance(named: .aqua)
-                tv.appearance = NSAppearance(named: .aqua)
-            case .dark:
-                nsView.appearance = NSAppearance(named: .darkAqua)
-                tv.appearance = NSAppearance(named: .darkAqua)
-            case .system:
-                nsView.appearance = nil
-                tv.appearance = nil
-            }
-            context.coordinator.lastAppearanceRaw = appAppearanceRaw
-        }
-
         if textChanged {
             tv.string = text
             context.coordinator.lastPaintedHighlights = []
         }
 
-        // Reapply colors when text, appearance, mode, monochrome, or ranges change
-        if textChanged || appearanceChanged || schemeChanged || modeChanged || monochromeChanged || colorsChanged {
+        // Reapply colors when text, scheme, mode, monochrome, or ranges change
+        if textChanged || schemeChanged || modeChanged || monochromeChanged || colorsChanged {
             applySyntaxColors(tv)
         }
 

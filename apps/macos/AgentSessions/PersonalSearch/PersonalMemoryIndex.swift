@@ -22,6 +22,8 @@ struct PersonalSearchRecord: Identifiable, Equatable, Sendable {
     var eventID: String? = nil
     var isMetadataOnly: Bool = false
     var sessionID: String? = nil
+    /// The folder a conversation ran in.
+    var project: String? = nil
 
     var citation: String {
         if let line { return "\(path):\(line)-\(endLine ?? line)" }

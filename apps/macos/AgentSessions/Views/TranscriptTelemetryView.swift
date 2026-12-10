@@ -761,7 +761,7 @@ struct TranscriptTelemetryView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .background(Surface.chrome)
+        .background(Surface.window)
     }
 
     private var detailedTelemetryUnavailableMessage: String {

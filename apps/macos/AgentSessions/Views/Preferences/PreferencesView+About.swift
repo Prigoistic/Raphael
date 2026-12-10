@@ -26,7 +26,7 @@ extension PreferencesView {
                     Label {
                         Text("An update is available")
                     } icon: {
-                        Image(systemName: "exclamationmark.circle.fill").foregroundStyle(RaphaelIdentity.accent)
+                        Image(systemName: "exclamationmark.circle").foregroundStyle(Ink.secondary)
                     }
                 }
                 Toggle("Automatically install updates", isOn: Binding(
@@ -83,6 +83,7 @@ extension PreferencesView {
     private func aboutLink(_ title: LocalizedStringResource, _ url: String) -> some View {
         Button { UpdateCheckModel.shared.openURL(url) } label: { Text(title) }
             .buttonStyle(.plain)
-            .foregroundStyle(RaphaelIdentity.accent)
+            .foregroundStyle(Ink.primary)
+            .underline()
     }
 }

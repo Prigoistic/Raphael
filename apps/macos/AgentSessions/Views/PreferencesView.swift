@@ -351,24 +351,24 @@ struct PreferencesView: View {
                 Section {
                     ForEach(PreferencesTab.sidebarAgentTabs, id: \.self, content: sidebarRow)
                 } header: {
-                    Text("Agents").font(RaphaelType.font(13, .italic)).foregroundStyle(Surface.inkSoft)
+                    Text("Agents").font(.system(size: 12)).foregroundStyle(Ink.muted)
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(Surface.list)
+            .background(Surface.deepest)
             .navigationSplitViewColumnWidth(min: 210, ideal: 210, max: 210)
         } detail: {
             VStack(spacing: 0) {
                 Text((selectedTab ?? .general).title)
-                    .font(RaphaelType.font(22, .medium))
-                    .foregroundStyle(Surface.ink)
+                    .font(.system(size: 20, weight: .medium))
+                    .foregroundStyle(Ink.primary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 20)
                     .padding(.top, 14)
                     .padding(.bottom, 2)
                 tabBody
             }
-            .background(Surface.paper)
+            .background(Surface.window)
         }
         .frame(width: 740, height: 520)
         .accentColor(RaphaelIdentity.accent)
@@ -420,10 +420,10 @@ struct PreferencesView: View {
     private func sidebarRow(_ tab: PreferencesTab) -> some View {
         Label {
             Text(tab.title)
-                .font(RaphaelType.font(14.5))
-                .foregroundStyle(selectedTab == tab ? AnyShapeStyle(.primary) : AnyShapeStyle(Surface.ink))
+                .font(.system(size: 13))
+                .foregroundStyle(Ink.primary)
         } icon: {
-            SettingsIconTile(systemName: tab.iconName, color: tab.tileColor)
+            SettingsIconTile(systemName: tab.iconName)
         }
         .tag(tab)
     }
@@ -701,8 +701,6 @@ struct PreferencesView: View {
         codexPath = ""
         indexer.sessionsRootOverride = ""
         validateCodexPath()
-
-        indexer.setAppearance(.system)
 
         modifiedDisplay = .relative
         indexer.setModifiedDisplay(.relative)
@@ -1178,17 +1176,6 @@ enum PreferencesTab: String, CaseIterable, Identifiable {
         case .cline: return "chevron.right.2"
         case .deepseekHarness: return "fish.fill"
         case .about: return "info"
-        }
-    }
-
-    var tileColor: Color {
-        switch self {
-        case .general, .advanced: return Color(nsColor: RaphaelPalette.inkSoft)
-        case .localAPI: return Color(nsColor: RaphaelPalette.vermilion)
-        case .agentCockpit, .usageTracking, .limitAlerts, .usageProbes, .menuBar: return RaphaelIdentity.gold
-        case .unified: return Color(nsColor: RaphaelPalette.umber)
-        case .about: return Color(nsColor: RaphaelPalette.vermilion)
-        default: return RaphaelIdentity.agentColor(configuredSource?.rawValue ?? "")
         }
     }
 }

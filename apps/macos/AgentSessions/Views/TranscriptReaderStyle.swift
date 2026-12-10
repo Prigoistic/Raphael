@@ -9,9 +9,9 @@ enum TranscriptReaderStyle {
     typealias Kind = SessionTranscriptBuilder.LogicalBlock.Kind
 
     enum Treatment: Hashable {
-        /// Faint vermilion wash aligned to the trailing edge.
+        /// The user's turn: a card with a hairline, the column's full width.
         case bubble
-        /// Unboxed text on the paper.
+        /// Unboxed text on the window.
         case prose
         /// Soft neutral-tinted block (errors, review summaries).
         case callout
@@ -21,15 +21,16 @@ enum TranscriptReaderStyle {
         case separator
     }
 
-    static let measure: CGFloat = 720
-    static let gutter: CGFloat = LayoutTokens.xl
-    static let bubbleWidthFraction: CGFloat = 0.8
-    static let bubbleRadius: CGFloat = 16
+    static let measure: CGFloat = 600
+    static let gutter: CGFloat = 40
+    static let bubbleRadius: CGFloat = 12
     static let calloutRadius: CGFloat = 10
-    static let surfacePadding = CGSize(width: LayoutTokens.md, height: LayoutTokens.sm)
+    static let surfacePadding = CGSize(width: LayoutTokens.lg, height: LayoutTokens.md)
     static let captionHeight: CGFloat = 16
+    static let sourceLineHeight: CGFloat = 16
+    static let sourceLineGap: CGFloat = LayoutTokens.sm
     static let captionGap: CGFloat = LayoutTokens.xs
-    static let messageSpacing: CGFloat = LayoutTokens.lg
+    static let messageSpacing: CGFloat = LayoutTokens.xl
     static let followOnSpacing: CGFloat = LayoutTokens.sm
     static let eventHeight: CGFloat = 26
     static let eventSpacing: CGFloat = LayoutTokens.xs
@@ -69,7 +70,7 @@ enum TranscriptReaderStyle {
         if isGroup { return "square.stack.3d.up" }
         switch kind {
         case .user: return "person.fill"
-        case .assistant: return "sparkle"
+        case .assistant: return "text.bubble"
         case .toolCall: return "wrench.adjustable"
         case .toolOut: return "text.alignleft"
         case .error: return "exclamationmark.triangle.fill"
@@ -79,8 +80,8 @@ enum TranscriptReaderStyle {
 
     static func tint(_ kind: Kind) -> NSColor {
         switch kind {
-        case .user: return RaphaelIdentity.accentNS
         case .error: return .systemRed
+        case .user: return Graphite.secondary
         case .assistant, .toolCall, .toolOut, .meta: return .secondaryLabelColor
         }
     }
@@ -88,35 +89,49 @@ enum TranscriptReaderStyle {
     /// Fill behind a message's text, or nil for unboxed prose and event rows.
     static func fill(_ treatment: Treatment, kind: Kind) -> NSColor? {
         switch treatment {
-        case .bubble: return wash(RaphaelIdentity.accentNS, light: 0.07, dark: 0.14)
-        case .callout where kind == .error: return wash(.systemRed, light: 0.08, dark: 0.16)
-        case .callout: return wash(Surface.inkNS, light: 0.05, dark: 0.08)
+        case .bubble: return Graphite.card
+        case .callout where kind == .error: return NSColor.systemRed.withAlphaComponent(0.14)
+        case .callout: return Graphite.card
         case .prose, .event, .separator: return nil
         }
     }
 
-    private static func wash(_ base: NSColor, light: CGFloat, dark: CGFloat) -> NSColor {
-        NSColor(name: nil) { appearance in
-            let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-            return base.withAlphaComponent(isDark ? dark : light)
-        }
+    /// Cards carry a hairline; prose and events have none.
+    static func border(_ treatment: Treatment) -> NSColor? {
+        treatment == .bubble || treatment == .callout ? Graphite.hairline : nil
     }
 
-    /// Inline and fenced code use this face; prose is set in Alegreya.
+    /// Inline and fenced code use SF Mono.
     static func markdownBaseFont(size: CGFloat) -> NSFont { .monospacedSystemFont(ofSize: size, weight: .regular) }
 
-    /// Alegreya runs small for its size, so prose sits a step above the code face.
-    /// The user's turns are vermilion italic; everyone else writes in ink.
+    /// Prose is the system font, a step and a half above the code face.
     static func proseFont(_ kind: Kind, size: CGFloat) -> NSFont {
-        RaphaelType.nsFont((size * 1.15).rounded(), kind == .user ? .italic : .regular)
+        .systemFont(ofSize: size + 1.5)
     }
 
-    static func proseInk(_ kind: Kind) -> NSColor {
-        kind == .user ? RaphaelIdentity.accentNS : Surface.inkNS
-    }
+    static func proseInk(_ kind: Kind) -> NSColor { Graphite.primary }
 
     static func codeFont(size: CGFloat) -> NSFont { .monospacedSystemFont(ofSize: max(9, size - 1), weight: .regular) }
-    static let captionFont = NSFont.systemFont(ofSize: 11)
+    static let captionFont = NSFont.systemFont(ofSize: 12)
+    static let sourceLineFont = NSFont.monospacedSystemFont(ofSize: 11.5, weight: .regular)
+
+    /// The source line closes a turn: the last assistant row before the user speaks again.
+    static func sourceLineRowIDs(_ rows: [BlockRowModel]) -> Set<Int> {
+        var ids = Set<Int>()
+        var pending: Int?
+        for row in rows where !row.isMeta {
+            if row.isToolCard { continue }
+            switch row.primaryBlock.kind {
+            case .assistant: pending = row.id
+            case .user:
+                if let pending { ids.insert(pending) }
+                pending = nil
+            default: break
+            }
+        }
+        if let pending { ids.insert(pending) }
+        return ids
+    }
 
     /// Speaker captions mark the start of a turn: the first user row after the
     /// assistant spoke, and the first assistant/error row after the user did.
@@ -138,6 +153,7 @@ enum TranscriptReaderStyle {
         var body: CGRect = .zero
         var showAll: CGRect = .zero
         var images: CGRect = .zero
+        var sourceLine: CGRect = .zero
         var rail: CGRect = .zero
         var height: CGFloat = 0
     }
@@ -145,24 +161,24 @@ enum TranscriptReaderStyle {
     struct Content: Equatable {
         var treatment: Treatment
         var hasCaption = false
+        var hasSourceLine = false
         var isExpanded = false
         var bodySize: CGSize = .zero
         var showAllHeight: CGFloat = 0
         var imagesHeight: CGFloat = 0
     }
 
+    /// The reading column starts at the gutter, under the conversation's title.
     static func column(width: CGFloat) -> (x: CGFloat, width: CGFloat) {
         let available = max(1, width - 2 * gutter)
-        let columnWidth = min(measure, available)
-        return ((width - columnWidth) / 2, columnWidth)
+        return (gutter, min(measure, available))
     }
 
     /// Width the body text wraps at for a treatment in a row of `rowWidth`.
     static func bodyWidth(_ treatment: Treatment, rowWidth: CGFloat) -> CGFloat {
         let columnWidth = column(width: rowWidth).width
         switch treatment {
-        case .bubble: return max(1, (columnWidth * bubbleWidthFraction).rounded(.down) - 2 * surfacePadding.width)
-        case .callout: return max(1, columnWidth - 2 * surfacePadding.width)
+        case .bubble, .callout: return max(1, columnWidth - 2 * surfacePadding.width)
         case .event: return max(1, columnWidth - eventIndent)
         case .prose, .separator: return columnWidth
         }
@@ -197,10 +213,9 @@ enum TranscriptReaderStyle {
             let padded = content.treatment != .prose
             let pad = padded ? surfacePadding : .zero
             let wrapWidth = bodyWidth(content.treatment, rowWidth: rowWidth)
-            let contentWidth = content.treatment == .bubble && content.imagesHeight == 0
-                ? min(wrapWidth, ceil(body.width)) : wrapWidth
+            let contentWidth = wrapWidth
             let surfaceWidth = contentWidth + 2 * pad.width
-            let surfaceX = content.treatment == .bubble ? x + columnWidth - surfaceWidth : x
+            let surfaceX = x
             let inner = body.height + content.imagesHeight
                 + (body.height > 0 && content.imagesHeight > 0 ? LayoutTokens.sm : 0)
             g.surface = CGRect(x: surfaceX, y: y, width: surfaceWidth, height: inner + 2 * pad.height)
@@ -208,6 +223,10 @@ enum TranscriptReaderStyle {
             g.images = CGRect(x: g.body.minX, y: g.surface.maxY - pad.height - content.imagesHeight,
                               width: wrapWidth, height: content.imagesHeight)
             g.height = g.surface.maxY
+            if content.hasSourceLine {
+                g.sourceLine = CGRect(x: x, y: g.surface.maxY + sourceLineGap, width: columnWidth, height: sourceLineHeight)
+                g.height = g.sourceLine.maxY
+            }
         }
         g.height = ceil(g.height)
         return g
@@ -234,10 +253,6 @@ extension TranscriptRoleFilter {
     }
 
     var tint: Color {
-        switch self {
-        case .user: return RaphaelIdentity.accent
-        case .errors: return Color(nsColor: .systemRed)
-        case .assistant, .tools: return .secondary
-        }
+        self == .errors ? Color(nsColor: .systemRed) : Ink.secondary
     }
 }

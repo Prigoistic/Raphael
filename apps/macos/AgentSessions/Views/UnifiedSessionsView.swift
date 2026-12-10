@@ -424,7 +424,6 @@ struct UnifiedSessionsView: View {
     @State private var quotaMeterProviders = QuotaMeterProviderAvailability()
     @State private var topSlotAudienceReady = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.colorScheme) private var systemColorScheme
     @Environment(\.openWindow) private var openWindow
 
     let layoutMode: LayoutMode
@@ -485,7 +484,6 @@ struct UnifiedSessionsView: View {
     @AppStorage(PreferencesKey.Cockpit.codexActiveSessionsEnabled) private var liveSessionsFeatureEnabled: Bool = true
 	@AppStorage("StripMonochromeMeters") private var stripMonochrome: Bool = false
 	@AppStorage("ModifiedDisplay") private var modifiedDisplayRaw: String = SessionIndexer.ModifiedDisplay.relative.rawValue
-	@AppStorage("AppAppearance") private var appAppearanceRaw: String = AppAppearance.system.rawValue
 	@AppStorage(PreferencesKey.codexUsageEnabled) private var codexUsageEnabled: Bool = false
 	@AppStorage(PreferencesKey.claudeUsageEnabled) private var claudeUsageEnabled: Bool = false
 	/// Footer usage meters on/off. @AppStorage rather than a raw UserDefaults read so
@@ -581,23 +579,9 @@ struct UnifiedSessionsView: View {
         _searchCoordinator = StateObject(wrappedValue: SearchCoordinator(store: store))
     }
 
-    private var preferredColorScheme: ColorScheme? {
-        switch AppAppearance(rawValue: appAppearanceRaw) ?? .system {
-        case .system: return nil
-        case .light: return .light
-        case .dark: return .dark
-        }
-    }
-
-    private var effectiveColorScheme: ColorScheme {
-        let current = AppAppearance(rawValue: appAppearanceRaw) ?? .system
-        return current.effectiveColorScheme(systemScheme: systemColorScheme)
-    }
-
 	var body: some View {
 		let base = AnyView(
 			rootContent
-				.preferredColorScheme(preferredColorScheme)
 				.toolbar { toolbarContent }
 				.overlay(alignment: .topTrailing) { topTrailingNotices }
 				.safeAreaInset(edge: .bottom, spacing: 0) {
@@ -605,7 +589,7 @@ struct UnifiedSessionsView: View {
                         Label(notice, systemImage: "info.circle")
                             .font(.caption).foregroundStyle(.secondary)
                             .padding(LayoutTokens.sm).frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Surface.chrome)
+                            .background(Surface.window)
                     }
                 }
 				.background(
@@ -1052,7 +1036,7 @@ struct UnifiedSessionsView: View {
 	    /// Flat "sidebar" tone for the Session-list pane — the standard window/chrome
 	    /// gray, one value step off the transcript's brighter text background, so the
 	    /// panes read as distinct without depending on column widths.
-	    private static let listPaneBackground = Surface.chrome
+	    private static let listPaneBackground = Surface.window
 
 	    /// A single 1px hairline at the list/transcript boundary, in the system
 	    /// `separatorColor` so it matches every other divider in the window and
@@ -2229,10 +2213,6 @@ struct UnifiedSessionsView: View {
 
             Divider()
 
-            Button(effectiveColorScheme == .dark ? "Switch to Light Mode" : "Switch to Dark Mode") {
-                codexIndexer.toggleDarkLight(systemScheme: systemColorScheme)
-            }
-
             Button("Settings…") {
                 PreferencesWindowController.shared.show(indexer: codexIndexer,
                                                         updaterController: updaterController)
@@ -3194,7 +3174,7 @@ struct UnifiedSessionsView: View {
                 case .activeWorking:
                     return Color(hex: "30d158")
                 case .openIdle:
-                    return effectiveColorScheme == .dark ? Color(hex: "ffb340") : Color(hex: "e08600")
+                    return Color(hex: "ffb340")
                 }
             }
             if isSelected { return .white.opacity(0.95) }

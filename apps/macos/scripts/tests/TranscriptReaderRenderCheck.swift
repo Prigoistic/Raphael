@@ -69,7 +69,7 @@ struct TranscriptReaderRenderCheck {
             TranscriptBlockListView(derivedState: state, session: session, fontSize: 13,
                                     findMatchCount: .constant(0), findCurrentIndex: .constant(0),
                                     unifiedMatchCount: .constant(0), unifiedCurrentIndex: .constant(0))
-                .background(Surface.paper)
+                .background(Surface.window)
         }
     }
 
@@ -77,9 +77,6 @@ struct TranscriptReaderRenderCheck {
     static func checkAndRender() async throws {
         let output = URL(fileURLWithPath: CommandLine.arguments.dropFirst().first ?? "/tmp/transcript-reader-preview")
         try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
-        let fonts = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../AgentSessions/Resources/Fonts")
-        let missingFaces = RaphaelType.register(fontsIn: fonts)
-        guard missingFaces.isEmpty else { throw Failure(description: "Alegreya faces missing: \(missingFaces)") }
         var checks = 0
         func require(_ ok: Bool, _ message: String) throws {
             checks += 1
@@ -93,14 +90,12 @@ struct TranscriptReaderRenderCheck {
         while state.isComputing && Date() < deadline { try await Task.sleep(nanoseconds: 20_000_000) }
         try require(!state.snapshot.blocks.isEmpty, "The fixture session must produce transcript blocks")
 
-        for (name, width, appearance) in [("reader-light", 980.0, NSAppearance.Name.aqua),
-                                          ("reader-dark", 980.0, .darkAqua),
-                                          ("reader-narrow-dark", 520.0, .darkAqua)] {
+        for (name, width) in [("reader", 980.0), ("reader-narrow", 520.0)] {
             let size = NSSize(width: width, height: 1500)
             let window = NSWindow(contentRect: NSRect(origin: .zero, size: size),
                                   styleMask: [.titled], backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false
-            window.appearance = NSAppearance(named: appearance)
+            window.appearance = NSAppearance(named: .darkAqua)
             let host = NSHostingView(rootView: Harness(state: state, session: session))
             host.frame = NSRect(origin: .zero, size: size)
             window.contentView = host
@@ -121,6 +116,7 @@ struct TranscriptReaderRenderCheck {
             }
 
             let column = TranscriptReaderStyle.column(width: table.bounds.width)
+            var sourceLines: [String] = []
             for index in 0..<table.numberOfRows {
                 guard let cell = table.view(atColumn: 0, row: index, makeIfNecessary: true) as? BlockCardCellView else { continue }
                 cell.layoutSubtreeIfNeeded()
@@ -133,11 +129,16 @@ struct TranscriptReaderRenderCheck {
                 let used = manager.usedRect(for: cell.bodyText.textContainer!)
                 try require(abs(used.height - body.height) <= 1, "Row \(index) body frame must fit its text")
                 try require(body.width <= TranscriptReaderStyle.measure + 0.5, "Text must keep a readable measure")
+                if !cell.sourceLabel.isHidden {
+                    sourceLines.append(cell.sourceLabel.stringValue)
+                    try require(cell.sourceLabel.frame.minY >= body.maxY && cell.sourceLabel.frame.maxY <= cell.bounds.height + 0.5,
+                                "Row \(index) source line sits under its text, inside the row")
+                }
                 switch row.primaryBlock.kind {
                 case .user where !row.isToolCard:
-                    try require(abs(body.maxX + TranscriptReaderStyle.surfacePadding.width - (column.x + column.width)) < 1,
-                                "User bubbles align to the trailing edge")
-                    try require(body.minX > column.x + 40, "A short user bubble shrinks to its text")
+                    try require(abs(body.minX - TranscriptReaderStyle.surfacePadding.width - column.x) < 1
+                                    && abs(body.maxX + TranscriptReaderStyle.surfacePadding.width - (column.x + column.width)) < 1,
+                                "A user turn is a card spanning the reading column")
                 case .assistant where !row.isToolCard:
                     try require(abs(body.minX - column.x) < 1, "Assistant prose aligns to the leading edge of the column")
                 default:
@@ -145,14 +146,19 @@ struct TranscriptReaderRenderCheck {
                 }
             }
 
+            try require(sourceLines == ["claude/fixture.jsonl", "claude/fixture.jsonl"],
+                        "Each assistant turn ends with its source path, without a line the fixture's event IDs do not carry (\(sourceLines))")
+            try require(column.x == TranscriptReaderStyle.gutter && column.width <= TranscriptReaderStyle.measure,
+                        "The reading column starts at the gutter and keeps a 600 pt measure")
             host.layoutSubtreeIfNeeded()
             let bitmap = try unwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds), "Could not allocate render")
             host.cacheDisplay(in: host.bounds, to: bitmap)
-            let paper = try unwrap(bitmap.colorAt(x: 4, y: 4)?.usingColorSpace(.sRGB), "Could not sample paper")
-            try require(appearance == .aqua ? paper.brightnessComponent > 0.9 : paper.brightnessComponent < 0.25,
-                        "\(name) must render its own appearance (paper brightness \(paper.brightnessComponent))")
             let png = try unwrap(bitmap.representation(using: .png, properties: [:]), "Could not encode render")
             try png.write(to: output.appendingPathComponent("\(name).png"))
+            let ground = try unwrap(bitmap.colorAt(x: 4, y: 4), "Could not sample the window")
+            let graphite = Graphite.window.usingColorSpace(bitmap.colorSpace)!
+            try require(abs(ground.redComponent - graphite.redComponent) < 0.02 && abs(ground.blueComponent - graphite.blueComponent) < 0.02,
+                        "\(name) sits on the window graphite (found \(ground))")
             window.close()
         }
         print("Transcript reader render checks passed: \(checks) (\(output.path))")

@@ -284,6 +284,7 @@ struct TranscriptBlockListView: NSViewRepresentable {
             fontSize: fontSize,
             source: session.source,
             sessionID: session.id,
+            sourcePath: session.filePath,
             configurationChanges: snapshot.key?.sessionID == session.id ? configurationChanges : [],
             imagesByBlockIndex: inlineImagesEnabled ? imagesByBlockIndex : [:],
             inlineImagesEnabled: inlineImagesEnabled,
@@ -426,9 +427,14 @@ final class BlockTableController: NSObject, NSTableViewDataSource, NSTableViewDe
 
     // Current display state.
     private(set) var rows: [BlockRowModel] = [] {
-        didSet { captionRowIDs = TranscriptReaderStyle.captionRowIDs(rows) }
+        didSet {
+            captionRowIDs = TranscriptReaderStyle.captionRowIDs(rows)
+            sourceLineRowIDs = TranscriptReaderStyle.sourceLineRowIDs(rows)
+        }
     }
     private var captionRowIDs = Set<Int>()
+    private var sourceLineRowIDs = Set<Int>()
+    private var sourcePath = ""
     private var fontSize: CGFloat = 13
     private var source: SessionSource = .codex
 
@@ -800,6 +806,7 @@ final class BlockTableController: NSObject, NSTableViewDataSource, NSTableViewDe
         /// change in `apply`.
         var imageCount: Int = 0
         var hasCaption = false
+        var hasSourceLine = false
     }
 
     private enum ToolRowHeightState: Hashable {
@@ -1162,6 +1169,7 @@ final class BlockTableController: NSObject, NSTableViewDataSource, NSTableViewDe
                fontSize: CGFloat,
                source: SessionSource,
                sessionID: String,
+               sourcePath: String = "",
                configurationChanges: [ConfigurationChange] = [],
                imagesByBlockIndex: [Int: [InlineSessionImage]] = [:],
                inlineImagesEnabled: Bool = false,
@@ -1183,6 +1191,7 @@ final class BlockTableController: NSObject, NSTableViewDataSource, NSTableViewDe
         let sourceChanged = source != self.source
         self.fontSize = fontSize
         self.source = source
+        self.sourcePath = sourcePath
         self.activeRoleFilters = activeRoleFilters
 
         // Session switch: all per-row expansion state is keyed by
@@ -1669,6 +1678,7 @@ final class BlockTableController: NSObject, NSTableViewDataSource, NSTableViewDe
                        source: source,
                        rowWidth: currentRowWidth(),
                        hasCaption: captionRowIDs.contains(rowModel.id),
+                       sourceLine: sourceLineText(for: rowModel),
                        isExpanded: expandedToolRowIDs.contains(rowModel.id),
                        showAll: showAllRowIDs.contains(rowModel.id),
                        lineLimit: TranscriptReaderStyle.toolBodyLineLimit,
@@ -1807,6 +1817,14 @@ final class BlockTableController: NSObject, NSTableViewDataSource, NSTableViewDe
         return imagesByBlockIndex[row.id] ?? []
     }
 
+    /// Where the turn ending at `row` was read from, or nil when it does not end a turn.
+    private func sourceLineText(for row: BlockRowModel) -> String? {
+        guard sourceLineRowIDs.contains(row.id), !sourcePath.isEmpty else { return nil }
+        let agent = source.rawValue
+        return SourceLine.text(path: sourcePath, agent: agent, project: sessionCwd,
+                               line: SourceLine.line(eventID: row.primaryBlock.eventID, agent: agent))
+    }
+
     static func telemetryMarkerHeight(text: String, width: CGFloat) -> CGFloat {
         let rect = (text as NSString).boundingRect(
             with: NSSize(width: max(1, width), height: .greatestFiniteMagnitude),
@@ -1827,19 +1845,21 @@ final class BlockTableController: NSObject, NSTableViewDataSource, NSTableViewDe
         let toolState = toolRowHeightState(for: row)
         let imageCount = inlineImages(for: row).count
         let hasCaption = captionRowIDs.contains(row.id)
+        let hasSourceLine = sourceLineText(for: row) != nil
         let key = HeightKey(rowID: row.id,
                             widthBucket: widthBucket(rowWidth),
                             fontBucket: fontBucket(fontSize),
                             toolState: toolState,
                             imageCount: imageCount,
-                            hasCaption: hasCaption)
+                            hasCaption: hasCaption,
+                            hasSourceLine: hasSourceLine)
         if let cached = heightCache[key] { return cached }
 
         let review = reviewSummary(for: row)
         let treatment = TranscriptReaderStyle.treatment(kind: row.primaryBlock.kind, isToolRow: row.isToolCard,
                                                         isHighlighted: review != nil)
         let wrapWidth = TranscriptReaderStyle.bodyWidth(treatment, rowWidth: rowWidth)
-        var content = TranscriptReaderStyle.Content(treatment: treatment, hasCaption: hasCaption)
+        var content = TranscriptReaderStyle.Content(treatment: treatment, hasCaption: hasCaption, hasSourceLine: hasSourceLine)
         if imageCount > 0 {
             content.imagesHeight = InlineImageThumbnailGridView.height(imageCount: imageCount, width: wrapWidth)
         }
@@ -3335,6 +3355,7 @@ final class DynamicFillView: NSView {
     /// the (possibly stale) `layer` reference.
     var cornerRadius: CGFloat = 0 { didSet { needsDisplay = true } }
     var masksToBounds: Bool = false { didSet { needsDisplay = true } }
+    var borderColor: NSColor? { didSet { needsDisplay = true } }
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -3352,6 +3373,8 @@ final class DynamicFillView: NSView {
         layer?.backgroundColor = resolvedFill(alpha: fillAlpha)
         layer?.cornerRadius = cornerRadius
         layer?.masksToBounds = masksToBounds
+        layer?.borderColor = borderColor?.cgColor
+        layer?.borderWidth = borderColor == nil ? 0 : 1
     }
 
     private func resolvedFill(alpha: CGFloat) -> CGColor {
@@ -3396,6 +3419,7 @@ final class BlockCardCellView: NSTableCellView {
     private let headerHost = NSHostingView(rootView: BlockCardHeader.empty)
     private let showAllHost = NSHostingView(rootView: ShowAllRow(lineCount: 0, action: {}))
     private let telemetryLabel = NSTextField(wrappingLabelWithString: "")
+    let sourceLabel = NSTextField(labelWithString: "")
     private let imageGrid = InlineImageThumbnailGridView()
 
     private var content = TranscriptReaderStyle.Content(treatment: .separator)
@@ -3415,7 +3439,7 @@ final class BlockCardCellView: NSTableCellView {
 
     private func buildViewTree() {
         wantsLayer = true
-        flash.fillColor = NSColor(RaphaelIdentity.accent)
+        flash.fillColor = RaphaelIdentity.accentNS
         flash.fillAlpha = 0
         flash.cornerRadius = TranscriptReaderStyle.calloutRadius
         rail.fillColor = .separatorColor
@@ -3425,6 +3449,11 @@ final class BlockCardCellView: NSTableCellView {
         telemetryLabel.textColor = .tertiaryLabelColor
         telemetryLabel.alignment = .center
         telemetryLabel.isHidden = true
+
+        sourceLabel.font = TranscriptReaderStyle.sourceLineFont
+        sourceLabel.textColor = Graphite.muted
+        sourceLabel.lineBreakMode = .byTruncatingMiddle
+        sourceLabel.isHidden = true
 
         bodyText.isEditable = false
         bodyText.isSelectable = true
@@ -3439,7 +3468,7 @@ final class BlockCardCellView: NSTableCellView {
         showAllHost.isHidden = true
         imageGrid.translatesAutoresizingMaskIntoConstraints = true
         imageGrid.isHidden = true
-        for view in [flash, surface, rail, headerHost, bodyText, showAllHost, imageGrid, telemetryLabel] as [NSView] {
+        for view in [flash, surface, rail, headerHost, bodyText, showAllHost, imageGrid, telemetryLabel, sourceLabel] as [NSView] {
             addSubview(view)
         }
     }
@@ -3449,6 +3478,7 @@ final class BlockCardCellView: NSTableCellView {
                    source: SessionSource,
                    rowWidth: CGFloat,
                    hasCaption: Bool,
+                   sourceLine: String? = nil,
                    isExpanded: Bool,
                    showAll: Bool,
                    lineLimit: Int,
@@ -3473,8 +3503,12 @@ final class BlockCardCellView: NSTableCellView {
         let block = row.primaryBlock
         let treatment = TranscriptReaderStyle.treatment(kind: block.kind, isToolRow: row.isToolCard,
                                                         isHighlighted: overrideBodyText != nil)
-        content = TranscriptReaderStyle.Content(treatment: treatment, hasCaption: hasCaption)
+        let hasSourceLine = sourceLine != nil && (treatment == .prose || treatment == .callout)
+        content = TranscriptReaderStyle.Content(treatment: treatment, hasCaption: hasCaption, hasSourceLine: hasSourceLine)
+        sourceLabel.stringValue = sourceLine ?? ""
+        sourceLabel.isHidden = !hasSourceLine
         surface.fillColor = TranscriptReaderStyle.fill(treatment, kind: block.kind) ?? .clear
+        surface.borderColor = TranscriptReaderStyle.border(treatment)
         surface.fillAlpha = 1
         surface.cornerRadius = treatment == .bubble ? TranscriptReaderStyle.bubbleRadius : TranscriptReaderStyle.calloutRadius
 
@@ -3510,7 +3544,7 @@ final class BlockCardCellView: NSTableCellView {
             bodyText.textStorage?.setAttributedString(renderedBody.attributed)
         } else {
             bodyText.font = TranscriptReaderStyle.codeFont(size: fontSize)
-            bodyText.textColor = Surface.inkNS
+            bodyText.textColor = Graphite.primary
             bodyText.string = overrideBodyText ?? row.bodyText
         }
         bodyText.isHidden = bodyText.string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -3604,6 +3638,7 @@ final class BlockCardCellView: NSTableCellView {
         bodyText.frame = g.body
         showAllHost.frame = g.showAll
         imageGrid.frame = g.images
+        sourceLabel.frame = g.sourceLine
         telemetryLabel.frame = CGRect(x: g.surface.minX, y: LayoutTokens.sm, width: g.surface.width,
                                       height: max(0, bounds.height - 2 * LayoutTokens.sm))
     }
@@ -4082,8 +4117,7 @@ struct BlockCardHeader: View {
     }
 
     private var caption: some View {
-        HStack(spacing: LayoutTokens.xs + 2) {
-            if kind == .user { Spacer(minLength: 0) }
+        HStack(spacing: LayoutTokens.sm) {
             if kind == .assistant, let source {
                 Circle()
                     .fill(RaphaelIdentity.agentColor(source.rawValue))
@@ -4092,10 +4126,8 @@ struct BlockCardHeader: View {
                 Image(systemName: TranscriptReaderStyle.symbol(kind))
                     .foregroundStyle(Color(nsColor: TranscriptReaderStyle.tint(kind)))
             }
-            Text(speaker.uppercased())
-                .font(RaphaelType.font(10.5, .medium))
-                .tracking(1)
-                .foregroundStyle(kind == .error ? Color(nsColor: .systemRed) : Surface.inkSoft)
+            Text(speaker)
+                .foregroundStyle(kind == .error ? Color(nsColor: .systemRed) : Ink.muted)
             if let timestamp {
                 Text(timestamp, format: .dateTime.hour().minute())
                     .foregroundStyle(.tertiary)
@@ -4105,9 +4137,9 @@ struct BlockCardHeader: View {
                     .monospacedDigit()
                     .foregroundStyle(.tertiary)
             }
-            if kind != .user { Spacer(minLength: 0) }
+            Spacer(minLength: 0)
         }
-        .font(.caption)
+        .font(.system(size: 12))
         .lineLimit(1)
     }
 
@@ -4176,7 +4208,7 @@ struct ShowAllRow: View {
         Button(action: action) {
             Text("Show all \(lineCount) lines")
                 .font(.caption.weight(.medium))
-                .foregroundStyle(RaphaelIdentity.accent)
+                .foregroundStyle(Ink.secondary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
         }

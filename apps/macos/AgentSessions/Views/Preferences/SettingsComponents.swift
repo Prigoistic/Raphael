@@ -3,21 +3,18 @@ import AppKit
 
 struct SettingsIconTile: View {
     let systemName: String
-    let color: Color
     var size: CGFloat = 20
 
     var body: some View {
-        RoundedRectangle(cornerRadius: size * 0.27, style: .continuous)
-            .fill(color.gradient)
+        RoundedRectangle(cornerRadius: 6)
+            .fill(Surface.raised)
             .overlay {
                 Image(systemName: systemName)
-                    .font(.system(size: size * 0.55, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .font(.system(size: size * 0.55))
+                    .foregroundStyle(Ink.secondary)
             }
-            .environment(\.colorScheme, .light)
             .overlay {
-                RoundedRectangle(cornerRadius: size * 0.27, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.5)
+                RoundedRectangle(cornerRadius: 6).strokeBorder(Surface.hairline, lineWidth: 1)
             }
             .frame(width: size, height: size)
             .accessibilityHidden(true)
@@ -216,11 +213,13 @@ struct SettingsAboutHeader: View {
             Image(nsImage: NSApp.applicationIconImage)
                 .resizable()
                 .frame(width: 96, height: 96)
-            RaphaelWordmark(ink: Surface.ink).frame(height: 48)
+            Text(verbatim: "Raphael")
+                .font(.system(size: 20, weight: .medium))
+                .foregroundStyle(Ink.primary)
             if let version {
                 Text("Version \(version)")
-                    .font(RaphaelType.font(14, .italic))
-                    .foregroundStyle(Surface.inkSoft)
+                    .font(.system(size: 12, design: .monospaced))
+                    .foregroundStyle(Ink.muted)
                     .textSelection(.enabled)
             }
         }

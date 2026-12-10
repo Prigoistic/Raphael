@@ -25,14 +25,14 @@ swiftc -sdk "$sdk" -swift-version 5 -parse-as-library -module-cache-path "$scrat
   "$root/AgentSessions/PersonalSearch/RaphaelGraphLayout.swift" \
   "$root/AgentSessions/PersonalSearch/RaphaelGraphSimulation.swift" \
   "$root/AgentSessions/PersonalSearch/RaphaelGraphView.swift" \
-  "$root/AgentSessions/PersonalSearch/RaphaelLocalGraphView.swift" \
-  "$root/AgentSessions/Utilities/RaphaelNib.swift" \
-  "$root/AgentSessions/Utilities/RaphaelType.swift" \
-  "$root/AgentSessions/Views/RaphaelWordmark.swift" \
+  "$root/AgentSessions/PersonalSearch/RaphaelInspector.swift" \
+  "$root/AgentSessions/Utilities/RaphaelWing.swift" \
+  "$root/AgentSessions/Utilities/SourceLine.swift" \
+  "$root/AgentSessions/Views/RaphaelMark.swift" \
   "$root/AgentSessions/Utilities/LayoutTokens.swift" \
   "$root/AgentSessions/Utilities/SurfaceTokens.swift" \
   "$root/AgentSessions/QuotaStrip/QuotaStripGeometry.swift" \
   "$root/AgentSessions/QuotaStrip/NotchShape.swift" \
   "$scratch/NotchRoot.swift" \
   "$root/scripts/tests/PersonalSearchRenderCheck.swift" -o "$scratch/render-check"
-"$scratch/render-check" "$output" "$root/AgentSessions/Resources/Fonts"
+"$scratch/render-check" "$output"

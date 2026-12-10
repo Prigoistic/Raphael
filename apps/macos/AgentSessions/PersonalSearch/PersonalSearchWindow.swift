@@ -56,16 +56,20 @@ struct PersonalSearchWindow: View {
             library.reconcileSelection()
         }
         .onReceive(activeSessions.presenceUpdates.prepend(activeSessions.presences)) { presences in
-            library.liveAgents = Dictionary(grouping: presences, by: { Self.sourceName($0.source) })
-                .map { PersonalLiveAgent(name: $0.key, count: $0.value.count) }
-                .sorted { $0.name < $1.name }
+            library.liveAgents = presences.enumerated().map { index, presence in
+                PersonalLiveAgent(id: presence.sessionId ?? presence.sessionLogPath ?? "\(presence.source.rawValue)-\(presence.pid ?? index)",
+                                  name: Self.sourceName(presence.source),
+                                  project: presence.workspaceRoot.map { URL(fileURLWithPath: $0).lastPathComponent })
+            }
+            .sorted { ($0.name, $0.project ?? "") < ($1.name, $1.project ?? "") }
         }
         .onReceive(coordinator.$isRunning) { library.isSearchingConversations = $0 }
         .onReceive(coordinator.$databaseNotice) { library.conversationNotice = $0 }
         .onReceive(unified.$allSessions) { sessions in
             let allowed = unified.allowedSearchSources()
-            let available = sessions.filter { allowed.contains($0.source) }
-            library.sessionCount = visibleSessions(available).count
+            let available = visibleSessions(sessions.filter { allowed.contains($0.source) })
+            library.sessionCount = available.count
+            library.projects = Self.projects(available)
             library.conversationSources = SessionSourceRegistry.ordered.compactMap { adapter in
                 let source = adapter.descriptor.source
                 let matches = sessions.filter { $0.source == source }
@@ -133,7 +137,15 @@ struct PersonalSearchWindow: View {
             text: "Select this conversation to read its messages and tool activity here.")
         record.isMetadataOnly = isMetadataOnly(session)
         record.sessionID = session.id
+        record.project = session.cwd
         return record
+    }
+
+    static func projects(_ sessions: [Session], limit: Int = 8) -> [PersonalProject] {
+        Dictionary(grouping: sessions.compactMap(\.cwd).filter { $0.hasPrefix("/") && $0 != "/" && $0 != NSHomeDirectory() }, by: { $0 })
+            .map { PersonalProject(path: $0.key, name: URL(fileURLWithPath: $0.key).lastPathComponent, count: $0.value.count) }
+            .sorted { ($1.count, $0.name) < ($0.count, $1.name) }
+            .prefix(limit).map { $0 }
     }
 
     private func session(for record: PersonalSearchRecord) -> Session? {

@@ -1,56 +1,37 @@
 import SwiftUI
 
-/// The name written with the broad nib. With `writes`, it writes itself once when it
-/// appears (instantly under Reduce Motion) and is static afterwards.
-struct RaphaelWordmark: View {
-    var ink: Color = RaphaelIdentity.gold
-    var writes = false
-
-    static let speed: CGFloat = 1300
+/// The gold wing on its graphite tile, drawn from `RaphaelWing` at any size.
+struct RaphaelMark: View {
+    var size: CGFloat = 20
 
     var body: some View {
-        Group {
-            if writes {
-                DrawIn(duration: RaphaelNib.name.duration(speed: Self.speed)) { canvas(time: $0) }
-            } else {
-                canvas(time: .infinity)
-            }
+        let radius = size * RaphaelWing.tileCornerRatio
+        let wing = Path(RaphaelWing.path(in: CGRect(x: 0, y: 0, width: size, height: size), pixels: size))
+        ZStack {
+            RoundedRectangle(cornerRadius: radius).fill(Self.colour(RaphaelWing.tile))
+            RoundedRectangle(cornerRadius: radius).strokeBorder(.white.opacity(RaphaelWing.hairlineAlpha), lineWidth: 1)
+            wing.fill(Self.colour(RaphaelWing.gold))
         }
-        .aspectRatio(RaphaelNib.name.box.width / RaphaelNib.name.box.height, contentMode: .fit)
-        .accessibilityElement()
-        .accessibilityLabel(Text(verbatim: "Raphael"))
-        .accessibilityAddTraits(.isHeader)
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
 
-    private func canvas(time: Double) -> some View {
-        Canvas { context, size in
-            let written = RaphaelNib.name.ink(in: CGRect(origin: .zero, size: size), time: time, speed: Self.speed)
-            for ribbon in written.ribbons { context.fill(Path(ribbon), with: .color(ink)) }
-            context.stroke(Path(written.spine), with: .color(ink),
-                           style: StrokeStyle(lineWidth: written.spineWidth, lineCap: .round, lineJoin: .round))
-        }
+    private static func colour(_ rgb: (red: CGFloat, green: CGFloat, blue: CGFloat)) -> Color {
+        Color(.sRGB, red: rgb.red, green: rgb.green, blue: rgb.blue)
     }
 }
 
-/// A one-time draw-in clock: `content` receives the seconds since `trigger` last
-/// changed until `duration` passes, then the view stops updating.
-struct DrawIn<Content: View>: View {
-    var trigger: AnyHashable = 0
-    let duration: Double
-    @ViewBuilder var content: (Double) -> Content
-    @State private var elapsed = 0.0
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+/// The mark and the name in the system font.
+struct RaphaelBrand: View {
+    var markSize: CGFloat = 20
+    var textSize: CGFloat = 16
 
     var body: some View {
-        content(elapsed)
-            .task(id: trigger) {
-                guard !reduceMotion else { elapsed = .infinity; return }
-                let start = ContinuousClock.now
-                elapsed = 0
-                while elapsed < duration {
-                    do { try await Task.sleep(for: .milliseconds(16)) } catch { return }
-                    elapsed = (ContinuousClock.now - start) / .seconds(1)
-                }
-            }
+        HStack(spacing: LayoutTokens.sm) {
+            RaphaelMark(size: markSize)
+            Text(verbatim: "Raphael").font(.system(size: textSize, weight: .medium))
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 }

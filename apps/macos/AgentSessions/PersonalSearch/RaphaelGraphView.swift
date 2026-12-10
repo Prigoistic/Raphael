@@ -1,39 +1,34 @@
 import SwiftUI
 import AppKit
 
-/// The sinopia drawing: vermilion underdrawing lines, ink-outlined nodes, italic labels.
+/// Quiet edges, nodes coloured by agent, white projects, and the accent ring only
+/// around the current item.
 struct RaphaelGraphStyle {
-    var edge = RaphaelIdentity.accent.opacity(0.55)
-    var edgeFocus = RaphaelIdentity.accent
+    var edge = Ink.primary.opacity(0.12)
+    var edgeFocus = Ink.primary.opacity(0.42)
     var dimmed = 0.12
     var selection = RaphaelIdentity.accent
-    var outline = Surface.ink
-    var label = Surface.ink
-    var nodeRadius: CGFloat = 3.5
-    var radiusPerLink: CGFloat = 1.4
-    var edgeWidth: CGFloat = 1.1
-    var bend: CGFloat = 0.08
+    var label = Ink.secondary
+    var labelFocus = Ink.primary
+    var nodeRadius: CGFloat = 3
+    var radiusPerLink: CGFloat = 1.2
+    var edgeWidth: CGFloat = 0.75
+    var focusWidth: CGFloat = 1
+    var bend: CGFloat = 0.12
     var labelScale: CGFloat = 1.5
     var hubLabelScale: CGFloat = 0.35
     var hubMinimumLinks = 3
     var zoomRange: ClosedRange<CGFloat> = 0.1...6
 
-    func labelFont(_ size: CGFloat, emphasised: Bool) -> Font {
-        RaphaelType.font(size, emphasised ? .medium : .italic)
-    }
+    func labelFont(_ size: CGFloat) -> Font { .system(size: size) }
 
     func color(_ node: RaphaelGraph.Node) -> Color {
         switch node.kind {
-        case .project: Surface.list
-        case .memory: Color(nsColor: RaphaelPalette.bone)
-        case .instruction: RaphaelIdentity.gold
-        case .file: Surface.inkSoft
+        case .project: Ink.primary
+        case .memory, .instruction: Ink.secondary
+        case .file: Color(nsColor: NSColor(hex: 0x5f5f64))
         case .session: agentColor(node.agent ?? "")
         }
-    }
-
-    func outlineWidth(_ kind: RaphaelGraph.NodeKind) -> CGFloat {
-        kind == .project ? 2.2 : 1
     }
 
     func agentColor(_ agent: String) -> Color {
@@ -41,14 +36,24 @@ struct RaphaelGraphStyle {
     }
 
     func agentName(_ agent: String) -> String {
-        ["claude": "Claude", "codex": "Codex", "cursor": "Cursor", "opencode": "OpenCode"][agent] ?? agent.capitalized
+        ["claude": "Claude Code", "codex": "Codex", "cursor": "Cursor", "opencode": "OpenCode", "grok": "Grok"][agent] ?? agent.capitalized
+    }
+
+    /// The legend's names for the kinds that are not sessions.
+    func kindName(_ kind: RaphaelGraph.NodeKind) -> String {
+        switch kind {
+        case .project: "Project"
+        case .memory, .instruction: "Notes"
+        case .file: "Files"
+        case .session: "Sessions"
+        }
     }
 
     func radius(degree: Int, kind: RaphaelGraph.NodeKind) -> CGFloat {
         nodeRadius * (kind == .file ? 0.7 : 1) + radiusPerLink * CGFloat(degree).squareRoot()
     }
 
-    /// A slightly bowed line, as if pulled by hand, drawn up to `progress`.
+    /// A slightly bowed line, drawn up to `progress`.
     func edgePath(from a: CGPoint, to b: CGPoint, progress: CGFloat = 1) -> Path {
         var path = Path()
         path.move(to: a)
@@ -57,13 +62,7 @@ struct RaphaelGraphStyle {
         return progress < 1 ? path.trimmedPath(from: 0, to: progress) : path
     }
 
-    /// Files are small squares; everything else is a circle.
-    func nodePath(_ kind: RaphaelGraph.NodeKind, at point: CGPoint, radius: CGFloat) -> Path {
-        let rect = CGRect(x: point.x - radius, y: point.y - radius, width: radius * 2, height: radius * 2)
-        return kind == .file ? Path(rect) : Path(ellipseIn: rect)
-    }
-
-    func ring(at point: CGPoint, radius: CGFloat) -> Path {
+    func circle(at point: CGPoint, radius: CGFloat) -> Path {
         Path(ellipseIn: CGRect(x: point.x - radius, y: point.y - radius, width: radius * 2, height: radius * 2))
     }
 }
@@ -105,6 +104,7 @@ struct RaphaelGraphFacts: Sendable {
                 modified: session.lastActivity ?? .distantPast, excerpt: session.repo ?? session.cwd ?? "",
                 text: "Select this conversation to read its messages and tool activity here.")
             record.sessionID = session.id
+            record.project = session.cwd
             return record
         case .memory, .instruction:
             guard let path = node.path, let document = documents[path] else { return nil }
@@ -180,12 +180,12 @@ struct RaphaelGraphView: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack {
-                Surface.paper
+                Surface.deepest
                 if simulation.graph.nodes.isEmpty {
                     VStack(spacing: LayoutTokens.sm) {
                         Text(facts == nil ? "Reading relationships" : "No recorded relationships")
-                            .font(RaphaelType.font(20, .medium)).foregroundStyle(Surface.ink)
-                        if let loadError { Text(loadError).font(RaphaelType.font(14, .italic)).foregroundStyle(Surface.inkSoft) }
+                            .font(.system(size: 14, weight: .medium)).foregroundStyle(Ink.primary)
+                        if let loadError { Text(loadError).font(.system(size: 13)).foregroundStyle(Ink.secondary) }
                     }
                 } else {
                     GraphCanvas(scale: scale, offset: offset, graph: simulation.graph, positions: simulation.positions,
@@ -242,28 +242,12 @@ struct RaphaelGraphView: View {
 
     private var legend: some View {
         let nodes = simulation.graph.nodes
-        let agents = Set(nodes.compactMap(\.agent)).sorted()
-        let kinds = RaphaelGraph.NodeKind.allCases.filter { kind in kind != .session && nodes.contains { $0.kind == kind } }
-        return HStack(spacing: LayoutTokens.md) {
-            ForEach(agents, id: \.self) { agent in key(style.agentColor(agent), style.agentName(agent)) }
-            ForEach(kinds, id: \.self) { kind in
-                key(style.color(RaphaelGraph.Node(id: "", kind: kind, title: "", agent: nil, path: nil)), kind.rawValue.capitalized)
-            }
-        }
-        .font(RaphaelType.font(12.5, .italic))
-        .foregroundStyle(Surface.inkSoft)
-        .padding(.horizontal, LayoutTokens.md)
-        .padding(.vertical, LayoutTokens.xs + 2)
-        .background(Surface.paper, in: Capsule())
-        .overlay(Capsule().strokeBorder(Surface.hairline, lineWidth: 1))
-        .opacity(nodes.isEmpty ? 0 : 1)
-    }
-
-    private func key(_ color: Color, _ name: String) -> some View {
-        HStack(spacing: LayoutTokens.xs) {
-            Circle().fill(color).overlay(Circle().strokeBorder(style.outline, lineWidth: 0.75)).frame(width: 8, height: 8)
-            Text(name)
-        }
+        return RaphaelGraphLegend(nodes: nodes, style: style)
+            .padding(.horizontal, LayoutTokens.md)
+            .frame(height: 32)
+            .background(Surface.card, in: RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Surface.hairline, lineWidth: 1))
+            .opacity(nodes.isEmpty ? 0 : 1)
     }
 
     private var controls: some View {
@@ -273,8 +257,7 @@ struct RaphaelGraphView: View {
             }
             .pickerStyle(.segmented).labelsHidden().fixedSize()
             .help("Local shows the current results and their direct relationships")
-            Divider().frame(height: 16)
-            Toggle(isOn: $includeFiles) { Image(systemName: "doc.text") }
+            Toggle(isOn: $includeFiles) { Image(systemName: "doc") }
                 .toggleStyle(.button)
                 .help(includeFiles ? "Hide files touched by sessions" : "Show files touched by sessions")
             Button { animateZoom(1 / 1.4) } label: { Image(systemName: "minus.magnifyingglass") }.help("Zoom out")
@@ -286,11 +269,11 @@ struct RaphaelGraphView: View {
         }
         .buttonStyle(.borderless)
         .controlSize(.small)
-        .foregroundStyle(Surface.ink)
+        .foregroundStyle(Ink.secondary)
         .padding(.horizontal, LayoutTokens.sm)
-        .padding(.vertical, LayoutTokens.xs + 2)
-        .background(Surface.paper, in: Capsule())
-        .overlay(Capsule().strokeBorder(Surface.hairline, lineWidth: 1))
+        .frame(height: 32)
+        .background(Surface.card, in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Surface.hairline, lineWidth: 1))
     }
 
     private var dragGesture: some Gesture {
@@ -433,15 +416,15 @@ private struct GraphCanvas: View, Animatable {
             for (i, node) in graph.nodes.enumerated() { order[node.id] = i }
 
             var plain = Path(), lit = Path()
+            let lead = hovered ?? selected
             for edge in graph.edges {
                 guard let a = order[edge.from], let b = order[edge.to] else { continue }
-                let isLit = focus.map { $0.contains(a) && $0.contains(b) && (a == hovered || b == hovered) } ?? false
                 let curve = style.edgePath(from: screen(a), to: screen(b))
-                if isLit { lit.addPath(curve) } else { plain.addPath(curve) }
+                if a == lead || b == lead { lit.addPath(curve) } else { plain.addPath(curve) }
             }
-            let width = style.edgeWidth * min(max(scale, 0.6), 1.6)
-            context.stroke(plain, with: .color(style.edge.opacity(focus == nil ? 1 : style.dimmed * 2)), style: StrokeStyle(lineWidth: width, lineCap: .round))
-            context.stroke(lit, with: .color(style.edgeFocus), style: StrokeStyle(lineWidth: width * 1.6, lineCap: .round))
+            let zoom = min(max(scale, 0.6), 1.6)
+            context.stroke(plain, with: .color(style.edge.opacity(focus == nil ? 1 : 0.5)), style: StrokeStyle(lineWidth: style.edgeWidth * zoom, lineCap: .round))
+            context.stroke(lit, with: .color(style.edgeFocus), style: StrokeStyle(lineWidth: style.focusWidth * zoom, lineCap: .round))
 
             let labelFade = min(max((scale - style.labelScale * 0.75) / (style.labelScale * 0.25), 0), 1)
             let hubFade = min(max((scale - style.hubLabelScale * 0.75) / (style.hubLabelScale * 0.25), 0), 1)
@@ -451,16 +434,14 @@ private struct GraphCanvas: View, Animatable {
                 guard point.x > -radius - 120, point.x < size.width + radius + 120,
                       point.y > -radius - 40, point.y < size.height + radius + 40 else { continue }
                 let dimmed = focus.map { !$0.contains(i) } ?? false
-                let shape = style.nodePath(node.kind, at: point, radius: radius)
                 var layer = context
                 layer.opacity = dimmed ? style.dimmed : 1
-                layer.fill(shape, with: .color(style.color(node)))
-                layer.stroke(shape, with: .color(style.outline), lineWidth: style.outlineWidth(node.kind))
+                layer.fill(style.circle(at: point, radius: radius), with: .color(style.color(node)))
                 if i == selected {
-                    layer.stroke(style.ring(at: point, radius: radius * 1.6 + 3), with: .color(style.selection), lineWidth: 1.6)
+                    layer.stroke(style.circle(at: point, radius: radius + 5), with: .color(style.selection), lineWidth: 1.5)
                 }
-                if i == hovered {
-                    layer.stroke(style.ring(at: point, radius: radius + 3), with: .color(style.edge), lineWidth: 2.5)
+                if i == hovered, i != selected {
+                    layer.stroke(style.circle(at: point, radius: radius + 4), with: .color(style.edgeFocus), lineWidth: 1)
                 }
 
                 let emphasised = i == hovered || i == selected || (focus?.contains(i) ?? false)
@@ -471,11 +452,37 @@ private struct GraphCanvas: View, Animatable {
                 let title = node.title.count > 40 ? String(node.title.prefix(39)) + "…" : node.title
                 var text = layer
                 text.opacity = fade
-                text.draw(Text(title).font(style.labelFont(node.kind == .project ? 12.5 : 12, emphasised: node.kind == .project))
-                            .foregroundStyle(style.label),
-                          at: CGPoint(x: point.x, y: point.y + radius + 3), anchor: .top)
+                text.draw(Text(title).font(style.labelFont(11)).foregroundStyle(i == selected ? style.labelFocus : style.label),
+                          at: CGPoint(x: point.x, y: point.y + radius + (i == selected ? 8 : 4)), anchor: .top)
             }
         }
+    }
+}
+
+/// Agents present, then notes, projects and files, each as a dot and a name.
+struct RaphaelGraphLegend: View {
+    let nodes: [RaphaelGraph.Node]
+    let style: RaphaelGraphStyle
+    var kinds: [RaphaelGraph.NodeKind] = [.memory, .project, .file]
+
+    var body: some View {
+        let agents = Set(nodes.compactMap(\.agent)).sorted()
+        let kinds = kinds.filter { kind in
+            nodes.contains { $0.kind == kind || (kind == .memory && $0.kind == .instruction) }
+        }
+        HStack(spacing: LayoutTokens.md) {
+            ForEach(agents, id: \.self) { agent in key(style.agentColor(agent), style.agentName(agent)) }
+            ForEach(kinds, id: \.self) { kind in
+                key(style.color(RaphaelGraph.Node(id: "", kind: kind, title: "", agent: nil, path: nil)), style.kindName(kind))
+            }
+        }
+        .font(.system(size: 11.5))
+        .foregroundStyle(Ink.muted)
+        .lineLimit(1)
+    }
+
+    private func key(_ color: Color, _ name: String) -> some View {
+        HStack(spacing: 6) { AgentDot(color: color); Text(name) }
     }
 }
 
@@ -490,6 +497,7 @@ extension PersonalSearchLibrary {
         if !results.contains(where: { $0.id == record.id }) {
             scope = .all
             sourceFilter = "All sources"
+            projectFilter = nil
         }
         selectedID = record.id
     }
