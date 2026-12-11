@@ -2,6 +2,7 @@
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 scratch="$(mktemp -d "${TMPDIR:-/tmp}/raphael-local-sources.XXXXXX")"
+trap 'rm -rf "$scratch"' EXIT
 # Execute the actual activation methods with spies at the service boundary.
 # Full model dependencies are covered by the native app build; no CLI is run.
 python3 - "$root" "$scratch" <<'PYCODE'
