@@ -30,6 +30,7 @@ struct PersonalConversationSource: Identifiable, Equatable {
 final class PersonalSearchLibrary: ObservableObject {
     enum Scope: String, CaseIterable { case all = "Everything", conversations = "Conversations", memories = "Memories & notes", instructions = "Instructions" }
     enum Presentation: String, CaseIterable { case results = "Results", graph = "Graph", timeline = "Timeline" }
+    enum SidebarItem: Hashable { case scope(Scope), graph, project(String), agent(String) }
     private var selectionAwaitingResults: String?
     @Published var query = ""
     @Published var scope: Scope = .all
@@ -118,6 +119,28 @@ final class PersonalSearchLibrary: ObservableObject {
         var names = Set((memories + conversations).map(\.source))
         if sourceFilter != "All sources" { names.insert(sourceFilter) }
         return names.sorted()
+    }
+
+    var sidebarSelection: SidebarItem? {
+        get {
+            if presentation == .graph { return .graph }
+            if let projectFilter { return .project(projectFilter) }
+            if sourceFilter != "All sources", liveAgents.contains(where: { $0.name == sourceFilter }) { return .agent(sourceFilter) }
+            return .scope(scope)
+        }
+        set {
+            guard let newValue else { return }
+            switch newValue {
+            case .graph:
+                presentation = .graph
+            case .scope(let newScope):
+                presentation = .results; projectFilter = nil; sourceFilter = "All sources"; selectScope(newScope)
+            case .project(let path):
+                presentation = .results; sourceFilter = "All sources"; projectFilter = path
+            case .agent(let name):
+                presentation = .results; projectFilter = nil; sourceFilter = name
+            }
+        }
     }
 
     /// Types narrow one search; they never replace its query or browsing state.
@@ -314,48 +337,55 @@ struct PersonalSearchView: View {
     // MARK: Sidebar
 
     private var sidebar: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                RaphaelBrand().foregroundStyle(Ink.primary)
-                    .padding(.horizontal, LayoutTokens.sm).padding(.bottom, LayoutTokens.lg)
-                searchField.padding(.bottom, LayoutTokens.lg)
-                VStack(spacing: 2) {
-                    navRow("Results", icon: "magnifyingglass", count: library.presentation == .graph ? nil : library.results.count,
-                           selected: isShowing([.all])) { show(.all) }
-                    navRow("Conversations", icon: "bubble.left", count: library.sessionCount, selected: isShowing([.conversations])) { show(.conversations) }
-                    navRow("Memory", icon: "doc", count: count(.memories), selected: isShowing([.memories])) { show(.memories) }
-                    navRow("Instructions", icon: "text.book.closed", count: count(.instructions), selected: isShowing([.instructions])) { show(.instructions) }
-                    navRow("Graph", icon: "point.3.connected.trianglepath.dotted", count: nil,
-                           selected: library.presentation == .graph) { library.presentation = .graph }
+        VStack(alignment: .leading, spacing: 0) {
+            RaphaelBrand().foregroundStyle(Ink.primary)
+                .padding(.horizontal, LayoutTokens.lg).padding(.top, LayoutTokens.sm).padding(.bottom, LayoutTokens.md)
+            searchField.padding(.horizontal, LayoutTokens.md).padding(.bottom, LayoutTokens.sm)
+            List(selection: $library.sidebarSelection) {
+                Section {
+                    sidebarRow("Results", icon: "magnifyingglass", count: library.results.count).tag(SidebarItem.scope(.all))
+                    sidebarRow("Conversations", icon: "bubble.left", count: library.sessionCount).tag(SidebarItem.scope(.conversations))
+                    sidebarRow("Memory", icon: "doc", count: count(.memories)).tag(SidebarItem.scope(.memories))
+                    sidebarRow("Instructions", icon: "text.book.closed", count: count(.instructions)).tag(SidebarItem.scope(.instructions))
+                    sidebarRow("Graph", icon: "point.3.connected.trianglepath.dotted").tag(SidebarItem.graph)
                 }
                 if !library.projects.isEmpty {
-                    sidebarHeading("Projects")
-                    VStack(spacing: 2) {
+                    Section("Projects") {
                         ForEach(library.projects) { project in
-                            navRow(project.name, count: project.count, selected: library.projectFilter == project.path) {
-                                library.projectFilter = library.projectFilter == project.path ? nil : project.path
-                            }
-                            .help(project.path)
+                            sidebarRow(project.name, icon: "folder", count: project.count)
+                                .help(project.path)
+                                .tag(SidebarItem.project(project.path))
                         }
                     }
                 }
                 if !library.liveAgents.isEmpty {
-                    sidebarHeading("Running now")
-                    VStack(spacing: 2) {
+                    Section("Running now") {
                         ForEach(library.liveAgents) { agent in
-                            navRow(agent.name, dot: RaphaelIdentity.agentColor(agent.name), trailing: agent.project,
-                                   selected: library.sourceFilter == agent.name) {
-                                library.sourceFilter = library.sourceFilter == agent.name ? "All sources" : agent.name
+                            HStack(spacing: LayoutTokens.sm) {
+                                AgentDot(color: RaphaelIdentity.agentColor(agent.name)).frame(width: 16)
+                                Text(agent.name).lineLimit(1).foregroundStyle(Ink.primary)
+                                Spacer(minLength: LayoutTokens.sm)
+                                if let project = agent.project {
+                                    Text(project).font(.system(size: 12, design: .monospaced)).foregroundStyle(Ink.muted).lineLimit(1)
+                                }
                             }
+                            .tag(SidebarItem.agent(agent.name))
                         }
                     }
                 }
             }
-            .padding(.horizontal, LayoutTokens.md).padding(.top, LayoutTokens.lg).padding(.bottom, LayoutTokens.xl)
+            .listStyle(.sidebar)
+            .scrollContentBackground(.hidden)
+            sidebarFooter
         }
-        .scrollIndicators(.never)
-        .safeAreaInset(edge: .bottom) { sidebarFooter }
         .background(Surface.deepest.ignoresSafeArea())
+    }
+
+    private typealias SidebarItem = PersonalSearchLibrary.SidebarItem
+
+    private func sidebarRow(_ title: String, icon: String, count: Int? = nil) -> some View {
+        Label { Text(title).lineLimit(1).foregroundStyle(Ink.primary) } icon: { Image(systemName: icon).foregroundStyle(Ink.muted) }
+            .badge(count ?? 0)
     }
 
     private var searchField: some View {
@@ -389,52 +419,6 @@ struct PersonalSearchView: View {
                 .hidden()
         }
         .onAppear { searchFocused = true }
-    }
-
-    private func isShowing(_ scopes: Set<PersonalSearchLibrary.Scope>) -> Bool {
-        library.presentation != .graph && scopes.contains(library.scope)
-    }
-
-    private func show(_ scope: PersonalSearchLibrary.Scope) {
-        library.presentation = .results
-        library.selectScope(scope)
-    }
-
-    private func sidebarHeading(_ title: String) -> some View {
-        Text(title)
-            .font(.system(size: 12))
-            .foregroundStyle(Ink.muted)
-            .padding(.horizontal, LayoutTokens.sm).padding(.top, LayoutTokens.xl).padding(.bottom, LayoutTokens.sm)
-    }
-
-    private func navRow(_ title: String, icon: String? = nil, dot: Color? = nil, count: Int? = nil, trailing: String? = nil,
-                        selected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: LayoutTokens.sm) {
-                if let icon {
-                    Image(systemName: icon).font(.system(size: 13)).foregroundStyle(Ink.muted).frame(width: 16)
-                } else if let dot {
-                    AgentDot(color: dot).frame(width: 16)
-                }
-                Text(title).lineLimit(1)
-                Spacer(minLength: LayoutTokens.sm)
-                if let count { Text("\(count)").font(.system(size: 12, design: .monospaced)).monospacedDigit().foregroundStyle(Ink.muted) }
-                if let trailing { Text(trailing).font(.system(size: 12, design: .monospaced)).foregroundStyle(Ink.muted).lineLimit(1) }
-            }
-            .font(.system(size: 13))
-            .foregroundStyle(Ink.primary)
-            .padding(.horizontal, LayoutTokens.sm)
-            .frame(height: 32)
-            .background {
-                if selected {
-                    RoundedRectangle(cornerRadius: 8).fill(Surface.raised)
-                        .overlay(alignment: .top) { Rectangle().fill(.white.opacity(0.06)).frame(height: 1).padding(.horizontal, 6) }
-                }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private func count(_ scope: PersonalSearchLibrary.Scope) -> Int {
