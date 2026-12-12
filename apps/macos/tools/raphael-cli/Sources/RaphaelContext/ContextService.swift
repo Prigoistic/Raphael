@@ -40,11 +40,29 @@ public final class ContextService {
 
     public func search(_ query: String, kind: Kind = .all, agent: String? = nil, project: String? = nil,
                        limit: Int = defaultSearchLimit) async throws -> String {
+        let (sessions, records) = try await matches(query, kind: kind, agent: agent, project: project, limit: limit)
+        let lines = sessions.map { Self.line(for: $0) } + records.map(Self.line(for:))
+        guard !lines.isEmpty else { return "No matches for \"\(query)\"." }
+        return lines.joined(separator: "\n") + "\n\nUse session_context(id) or read_source(id) for detail."
+    }
+
+    public func searchJSON(_ query: String, kind: Kind = .all, agent: String? = nil, project: String? = nil,
+                           limit: Int = defaultSearchLimit) async throws -> String {
+        let (sessions, records) = try await matches(query, kind: kind, agent: agent, project: project, limit: limit)
+        let hits = sessions.map(SearchHit.init(session:)) + records.map(SearchHit.init(record:))
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        encoder.dateEncodingStrategy = .iso8601
+        return String(decoding: try encoder.encode(hits), as: UTF8.self)
+    }
+
+    private func matches(_ query: String, kind: Kind, agent: String?, project: String?,
+                         limit: Int) async throws -> ([SessionSummary], [PersonalSearchRecord]) {
         let bound = min(max(limit, 1), 30)
-        var lines: [String] = []
+        var sessionHits: [SessionSummary] = []
+        var recordHits: [PersonalSearchRecord] = []
         if kind == .all || kind == .conversations {
-            let hits = try sessions.get().search(query, agent: agent, project: project, limit: bound)
-            lines += hits.map { Self.line(for: $0) }
+            sessionHits = try sessions.get().search(query, agent: agent, project: project, limit: bound)
         }
         if kind != .conversations {
             let wanted: Set<String> = switch kind {
@@ -52,14 +70,12 @@ public final class ContextService {
             case .instructions: ["Instruction"]
             default: ["Memory", "Instruction"]
             }
-            let hits = try await memories.get().search(query, limit: bound * 3)
+            recordHits = Array(try await memories.get().search(query, limit: bound * 3)
                 .filter { wanted.contains($0.kind.rawValue) && LocalAPIExportPolicy.safeRecord($0) }
                 .filter { record in project.map { record.path.hasPrefix($0 + "/") } ?? true }
-                .prefix(bound)
-            lines += hits.map(Self.line(for:))
+                .prefix(bound))
         }
-        guard !lines.isEmpty else { return "No matches for \"\(query)\"." }
-        return lines.joined(separator: "\n") + "\n\nUse session_context(id) or read_source(id) for detail."
+        return (sessionHits, recordHits)
     }
 
     public func recent(agent: String? = nil, project: String? = nil, limit: Int = defaultSearchLimit) throws -> String {
@@ -72,7 +88,13 @@ public final class ContextService {
         let matches = try store.session(matching: id)
         guard let session = matches.first else { throw ContextError("No session \(id).") }
         guard matches.count == 1 else { throw ContextError("\(id) matches several sessions; give more characters.") }
-        return ContextPack.render(session: session, dialogue: try store.dialogue(for: session.id),
+        let indexed = try store.dialogue(for: session.id)
+        let cutoff = indexed?.turns.compactMap(\.at).max() ?? (indexed == nil ? nil : session.end)
+        let fresh = TranscriptTail.turns(at: session.path, agent: session.agent, after: cutoff)
+        let dialogue = fresh.isEmpty ? indexed : SessionDialogueRecord(
+            turns: (indexed?.turns ?? []) + fresh, omittedTurns: indexed?.omittedTurns ?? 0,
+            tools: indexed?.tools ?? [:], files: indexed?.files ?? [])
+        return ContextPack.render(session: session, dialogue: dialogue, freshTurns: fresh.count,
                                   children: try store.children(of: session.id), handover: try handover(in: session.cwd),
                                   budget: min(max(budget, 1_000), 40_000))
     }

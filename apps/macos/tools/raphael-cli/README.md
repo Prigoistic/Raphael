@@ -7,11 +7,18 @@ Read-only access to Raphael's index for you and your agents.
     raphael uninstall               # remove the registrations and the /raphael command
     ./scripts/test.sh
 
-Install also adds a `/raphael` command (`~/.claude/commands/raphael.md` for Claude Code,
-`~/.codex/prompts/raphael.md` for Codex) that finds an earlier conversation, loads its
-context and continues it here:
+Install also adds a way to pick up an earlier conversation in another agent: it finds the
+conversation, loads its context and continues it here.
+
+- Claude Code: `/raphael …` (`~/.claude/commands/raphael.md`)
+- Codex: `$raphael …` or plain "continue my Claude chat about …" (`~/.codex/skills/raphael/SKILL.md`),
+  and `/prompts:raphael …` (`~/.codex/prompts/raphael.md`)
 
     /raphael continue the codex chat about the feed parser and finish the importer fix
+
+Context packs end with the session's newest turns read straight from its transcript, so a
+chat is current even when the Raphael app has not re-indexed it. The MCP tools are marked
+read-only, so agents that honour tool hints do not ask before each call.
 
 | Command | MCP tool | Returns |
 | --- | --- | --- |
@@ -21,6 +28,20 @@ context and continues it here:
 | `raphael source <path:line>` | `read_source` | one memory or instruction passage |
 | `raphael related <id> [--files]` | `related` | one line per graph neighbour: kind, id, title, relation |
 | `raphael live` | `live_sessions` | agents running now, while Raphael publishes them |
+
+`raphael search <query> --json` prints one JSON array instead of text, for apps
+such as Starling:
+
+    [{"kind":"conversation","id":"<full session id>","title":"…","snippet":"…",
+      "agent":"codex","project":"/path/to/folder","date":"2026-12-10T09:00:00Z",
+      "open":"raphael://session/<full session id>"},
+     {"kind":"memory","id":"/path/CLAUDE.md:12","title":"…","snippet":"…",
+      "date":"…","open":"raphael://source?path=/path/CLAUDE.md&line=12"}]
+
+`kind` is `conversation`, `memory` or `instruction`; `agent`, `project` and `date`
+(ISO 8601) appear only when known. `open` is the URL that shows the hit in Raphael,
+so clients never build URLs. Raphael also opens `raphael://search?q=<query>`.
+`RaphaelLink` builds and parses all three, and `make check-links` pins them.
 
 Catch-up packs need the `session_dialogue` record that Raphael writes during
 search ingest. When the session's folder has an indexed `RepoHandover.md`, the

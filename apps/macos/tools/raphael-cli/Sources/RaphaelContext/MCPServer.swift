@@ -101,7 +101,8 @@ public final class MCPServer {
         case "tools/list":
             result = ["tools": Self.tools.map { tool in
                 ["name": tool.name, "description": tool.description,
-                 "inputSchema": ["type": "object", "properties": tool.properties, "required": tool.required]]
+                 "inputSchema": ["type": "object", "properties": tool.properties, "required": tool.required],
+                 "annotations": ["readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false]]
             }]
         case "tools/call":
             guard let name = params["name"] as? String, let tool = Self.tools.first(where: { $0.name == name }) else {

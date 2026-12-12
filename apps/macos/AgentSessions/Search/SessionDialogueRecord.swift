@@ -9,6 +9,7 @@ struct SessionDialogueRecord: Codable, Equatable, Sendable {
     }
 
     static let withheld = "[withheld: matched Raphael's export policy]"
+    static let maxTurnCharacters = 4_000
 
     let turns: [Turn]
     let omittedTurns: Int

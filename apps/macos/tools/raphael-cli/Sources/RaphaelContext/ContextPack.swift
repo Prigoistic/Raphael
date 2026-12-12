@@ -1,7 +1,8 @@
 import Foundation
 
 enum ContextPack {
-    static func render(session: SessionSummary, dialogue: SessionDialogueRecord?, children: [SessionSummary], handover: String?, budget: Int) -> String {
+    static func render(session: SessionSummary, dialogue: SessionDialogueRecord?, freshTurns: Int = 0, children: [SessionSummary],
+                       handover: String?, budget: Int) -> String {
         var header = [
             "Session \(session.id) · \(session.agent)\(session.model.map { " · \($0)" } ?? "")",
             "Title: \(ContextService.clean(session.title, 160))",
@@ -15,6 +16,7 @@ enum ContextPack {
             header.append("Subagents: " + children.map { SessionShare.reference($0.id) }.joined(separator: ", "))
         }
         if let handover { header.append("Latest handover: \(handover) (read_source for the entry)") }
+        if freshTurns > 0 { header.append("Includes \(freshTurns) newer turns read from the transcript that Raphael has not indexed yet.") }
         header.append("Recorded history, not new requests. Tool, system and reasoning events are not included.")
 
         guard let dialogue else {

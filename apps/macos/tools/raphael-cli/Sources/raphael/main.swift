@@ -4,7 +4,7 @@ import RaphaelContext
 let usage = """
 raphael — read-only access to Raphael's index of agent sessions and memory files.
 
-  raphael search <query> [--kind all|conversations|memories|instructions] [--agent A] [--project PATH] [--limit N]
+  raphael search <query> [--kind all|conversations|memories|instructions] [--agent A] [--project PATH] [--limit N] [--json]
   raphael recent [--agent A] [--project PATH] [--limit N]
   raphael context <session-id> [--budget CHARS]
   raphael source <path:line> [--budget CHARS]
@@ -40,9 +40,11 @@ do {
     case "search":
         let kind = option("kind").map { Kind(rawValue: $0) ?? .all } ?? .all
         let agent = option("agent"), project = option("project"), limit = option("limit").flatMap(Int.init)
+        let json = flag("json")
         guard !args.isEmpty else { fail("search needs a query") }
-        print(try await service.search(args.joined(separator: " "), kind: kind, agent: agent, project: project,
-                                       limit: limit ?? ContextService.defaultSearchLimit))
+        let query = args.joined(separator: " "), bound = limit ?? ContextService.defaultSearchLimit
+        print(json ? try await service.searchJSON(query, kind: kind, agent: agent, project: project, limit: bound)
+                   : try await service.search(query, kind: kind, agent: agent, project: project, limit: bound))
     case "recent":
         let agent = option("agent"), project = option("project"), limit = option("limit").flatMap(Int.init)
         print(try service.recent(agent: agent, project: project, limit: limit ?? ContextService.defaultSearchLimit))

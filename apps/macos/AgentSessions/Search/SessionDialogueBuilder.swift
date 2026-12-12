@@ -2,7 +2,6 @@ import Foundation
 
 enum SessionDialogueBuilder {
     static let maxCharacters = 48_000
-    static let maxTurnCharacters = 4_000
     static let openingTurns = 4
     static let maxFiles = 40
 
@@ -18,7 +17,7 @@ enum SessionDialogueBuilder {
             let text = event.text ?? ""
             let safe = LocalAPIExportPolicy.safeText(text)
             return .init(id: event.id, role: event.kind.rawValue,
-                         text: safe ? String(text.prefix(maxTurnCharacters)) : SessionDialogueRecord.withheld,
+                         text: safe ? String(text.prefix(SessionDialogueRecord.maxTurnCharacters)) : SessionDialogueRecord.withheld,
                          at: event.timestamp)
         }
         let kept = bounded(turns)

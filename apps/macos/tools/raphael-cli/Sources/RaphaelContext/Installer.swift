@@ -47,19 +47,25 @@ public struct Installer {
     }
 
     func writeSlashCommand(_ target: String) throws -> String {
-        let url = try SlashCommand.path(for: target, home: home)
-        guard !dryRun else { return "would write: \(url.path)" }
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try SlashCommand.markdown.write(to: url, atomically: true, encoding: .utf8)
-        return "wrote: \(url.path)"
+        try SlashCommand.files(for: target, home: home).map { file in
+            guard !dryRun else { return "would write: \(file.url.path)" }
+            try FileManager.default.createDirectory(at: file.url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try file.text.write(to: file.url, atomically: true, encoding: .utf8)
+            return "wrote: \(file.url.path)"
+        }.joined(separator: "\n")
     }
 
     func removeSlashCommand(_ target: String) throws -> String {
-        let url = try SlashCommand.path(for: target, home: home)
-        guard !dryRun else { return "would remove: \(url.path)" }
-        guard FileManager.default.fileExists(atPath: url.path) else { return "absent: \(url.path)" }
-        try FileManager.default.removeItem(at: url)
-        return "removed: \(url.path)"
+        try SlashCommand.files(for: target, home: home).map { file in
+            guard !dryRun else { return "would remove: \(file.url.path)" }
+            guard FileManager.default.fileExists(atPath: file.url.path) else { return "absent: \(file.url.path)" }
+            try FileManager.default.removeItem(at: file.url)
+            let folder = file.url.deletingLastPathComponent()
+            if folder.lastPathComponent == "raphael", (try? FileManager.default.contentsOfDirectory(atPath: folder.path))?.isEmpty == true {
+                try FileManager.default.removeItem(at: folder)
+            }
+            return "removed: \(file.url.path)"
+        }.joined(separator: "\n")
     }
 
     private func isRegistered(_ target: String) throws -> Bool {

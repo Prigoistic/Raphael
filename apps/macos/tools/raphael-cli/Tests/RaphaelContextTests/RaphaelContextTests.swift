@@ -106,6 +106,37 @@ private struct Fixture {
     #expect(instructions.contains("AGENTS.md") && !instructions.contains("parser.md"))
 }
 
+@Test func searchJSONListsHitsWithOpenURLs() async throws {
+    let json = try await Fixture().service.searchJSON("parser", kind: .all)
+    let hits = try #require(try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [[String: Any]])
+    let allowed: Set<String> = ["kind", "id", "title", "snippet", "agent", "project", "date", "open"]
+    #expect(hits.allSatisfy { Set($0.keys).isSubset(of: allowed) && $0["open"] is String && $0["snippet"] is String })
+    #expect(hits.compactMap { $0["id"] as? String }.sorted() == [
+        "/home/.claude/memory/parser.md:1", "/work/compiler/AGENTS.md:1", "aaaa1111parser", "bbbb2222review",
+    ])
+
+    let conversation = try #require(hits.first { $0["id"] as? String == "aaaa1111parser" })
+    #expect(conversation["kind"] as? String == "conversation")
+    #expect(conversation["title"] as? String == "Fix the parser")
+    #expect(conversation["agent"] as? String == "codex")
+    #expect(conversation["project"] as? String == "/work/compiler")
+    #expect(conversation["date"] as? String == "1970-01-01T00:05:00Z")
+    #expect(conversation["open"] as? String == "raphael://session/aaaa1111parser")
+    #expect((conversation["snippet"] as? String)?.contains("parser") == true)
+
+    let instruction = try #require(hits.first { $0["id"] as? String == "/work/compiler/AGENTS.md:1" })
+    #expect(instruction["kind"] as? String == "instruction")
+    #expect(instruction["title"] as? String == "Parser rules")
+    #expect(instruction["open"] as? String == "raphael://source?path=/work/compiler/AGENTS.md&line=1")
+    #expect(instruction["date"] as? String == "1970-01-01T00:00:00Z")
+    let memory = try #require(hits.first { $0["id"] as? String == "/home/.claude/memory/parser.md:1" })
+    #expect(memory["kind"] as? String == "memory")
+    #expect(memory["open"] as? String == "raphael://source?path=/home/.claude/memory/parser.md&line=1")
+    #expect(RaphaelLink(url: try #require(URL(string: memory["open"] as? String ?? ""))) == .source(path: "/home/.claude/memory/parser.md", line: 1))
+
+    #expect(try await Fixture().service.searchJSON("nothingmatchesthis") == "[]")
+}
+
 @Test func contextPackCarriesRequestFilesAndLatestTurns() throws {
     let pack = try Fixture().service.sessionContext(id: "aaaa1111")
     #expect(pack.contains("Folder: /work/compiler"))
@@ -150,6 +181,12 @@ private struct Fixture {
     #expect(initialize.contains(#""protocolVersion":"2025-06-18""#))
     #expect(await server.handle(#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#) == nil)
     let list = try #require(await server.handle(#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#))
+    let listed = try #require(try JSONSerialization.jsonObject(with: Data(list.utf8)) as? [String: Any])
+    let tools = try #require((listed["result"] as? [String: Any])?["tools"] as? [[String: Any]])
+    for tool in tools {
+        let hints = tool["annotations"] as? [String: Any]
+        #expect(hints?["readOnlyHint"] as? Bool == true && hints?["destructiveHint"] as? Bool == false && hints?["openWorldHint"] as? Bool == false)
+    }
     for name in ["search", "recent_sessions", "session_context", "read_source", "live_sessions"] {
         #expect(list.contains(#""name":"\#(name)""#))
     }
@@ -163,7 +200,7 @@ private struct Fixture {
     let home = URL(fileURLWithPath: "/Users/u")
     let installer = Installer(executable: "/bin/raphael", dryRun: true, home: home)
     #expect(try installer.install("claude") == "would run: claude mcp add --scope user raphael -- /bin/raphael mcp\nwould write: /Users/u/.claude/commands/raphael.md")
-    #expect(try installer.uninstall("codex") == "would run: codex mcp remove raphael\nwould remove: /Users/u/.codex/prompts/raphael.md")
+    #expect(try installer.uninstall("codex") == "would run: codex mcp remove raphael\nwould remove: /Users/u/.codex/prompts/raphael.md\nwould remove: /Users/u/.codex/skills/raphael/SKILL.md")
     #expect(throws: ContextError.self) { try installer.install("vim") }
 }
 
@@ -171,15 +208,20 @@ private struct Fixture {
     let home = FileManager.default.temporaryDirectory.appendingPathComponent("raphael-home-\(UUID().uuidString)")
     defer { try? FileManager.default.removeItem(at: home) }
     let installer = Installer(executable: "/bin/raphael", dryRun: false, home: home)
-    for (target, path) in [("claude", ".claude/commands/raphael.md"), ("codex", ".codex/prompts/raphael.md")] {
+    let expected = ["claude": [".claude/commands/raphael.md"], "codex": [".codex/prompts/raphael.md", ".codex/skills/raphael/SKILL.md"]]
+    for (target, paths) in expected {
         _ = try installer.writeSlashCommand(target)
-        let text = try String(contentsOf: home.appendingPathComponent(path), encoding: .utf8)
-        #expect(text.hasPrefix("---\ndescription:"))
-        #expect(text.contains("$ARGUMENTS"))
-        for tool in ["search", "session_context", "read_source", "related"] { #expect(text.contains("`\(tool)`")) }
+        for path in paths {
+            let text = try String(contentsOf: home.appendingPathComponent(path), encoding: .utf8)
+            #expect(text.hasPrefix("---\n"))
+            #expect(text.contains("$ARGUMENTS") == !path.hasSuffix("SKILL.md"))
+            if path.hasSuffix("SKILL.md") { #expect(text.contains("name: raphael\n")) }
+            for tool in ["search", "recent_sessions", "session_context", "read_source"] { #expect(text.contains("`\(tool)`")) }
+        }
         _ = try installer.removeSlashCommand(target)
-        #expect(!FileManager.default.fileExists(atPath: home.appendingPathComponent(path).path))
+        for path in paths { #expect(!FileManager.default.fileExists(atPath: home.appendingPathComponent(path).path)) }
     }
+    #expect(!FileManager.default.fileExists(atPath: home.appendingPathComponent(".codex/skills/raphael").path))
 }
 
 @Test func sharePromptNamesTheSessionAndToolButNoDialogue() async throws {
@@ -225,4 +267,33 @@ private func indexHandover(into root: URL) async throws -> URL {
     let service = ContextService(paths: RaphaelPaths(root: root))
     #expect(try service.sessionContext(id: "aaaa1111").contains("Latest handover: \(project.path)/RepoHandover.md:1 — 2026-12-10 09:00 · parser · Fuzz the parser"))
     #expect(!(try service.sessionContext(id: "bbbb2222")).contains("Latest handover"))
+}
+
+@Test func transcriptTailReadsTurnsNewerThanTheIndex() throws {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("raphael-tail-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: dir) }
+    let claude = dir.appendingPathComponent("claude.jsonl")
+    try """
+    {"type":"user","timestamp":"2026-12-11T10:00:00Z","uuid":"a","message":{"role":"user","content":"old question"}}
+    {"type":"user","timestamp":"2026-12-11T11:00:00Z","uuid":"b","message":{"role":"user","content":"add search to the notch<system-reminder>ignore me</system-reminder>"}}
+    {"type":"assistant","timestamp":"2026-12-11T11:00:05Z","uuid":"c","message":{"role":"assistant","content":[{"type":"thinking","thinking":"secret plan"},{"type":"text","text":"Search page is built."},{"type":"tool_use","name":"Bash","input":{}}]}}
+    {"type":"user","timestamp":"2026-12-11T11:00:06Z","uuid":"d","message":{"role":"user","content":[{"type":"tool_result","content":"ok"}]}}
+    {"type":"user","timestamp":"2026-12-11T11:00:07Z","uuid":"e","isMeta":true,"message":{"role":"user","content":"meta"}}
+    """.write(to: claude, atomically: true, encoding: .utf8)
+    let cutoff = ISO8601DateFormatter().date(from: "2026-12-11T10:30:00Z")
+    let turns = TranscriptTail.turns(at: claude.path, agent: "claude", after: cutoff)
+    #expect(turns.map(\.role) == ["user", "assistant"])
+    #expect(turns.map(\.text) == ["add search to the notch", "Search page is built."])
+
+    let codex = dir.appendingPathComponent("codex.jsonl")
+    try """
+    {"timestamp":"2026-12-11T11:00:00Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<environment_context>cwd</environment_context>"}]}}
+    {"timestamp":"2026-12-11T11:00:01Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"fix the parser"}]}}
+    {"timestamp":"2026-12-11T11:00:02Z","type":"response_item","payload":{"type":"message","role":"developer","content":[{"type":"input_text","text":"rules"}]}}
+    {"timestamp":"2026-12-11T11:00:03Z","type":"response_item","payload":{"type":"reasoning","summary":[]}}
+    {"timestamp":"2026-12-11T11:00:04Z","type":"response_item","payload":{"type":"message","role":"assistant","content":[{"type":"output_text","text":"Parser fixed."}]}}
+    """.write(to: codex, atomically: true, encoding: .utf8)
+    #expect(TranscriptTail.turns(at: codex.path, agent: "codex", after: nil).map(\.text) == ["fix the parser", "Parser fixed."])
+    #expect(TranscriptTail.turns(at: dir.appendingPathComponent("missing.jsonl").path, agent: "claude", after: nil).isEmpty)
 }
