@@ -74,14 +74,3 @@ enum RaphaelIdentity {
         return Graphite.secondary
     }
 }
-
-private struct QuickSearchFocusRequestKey: EnvironmentKey {
-    static let defaultValue: UInt64 = 0
-}
-
-extension EnvironmentValues {
-    var quickSearchFocusRequest: UInt64 {
-        get { self[QuickSearchFocusRequestKey.self] }
-        set { self[QuickSearchFocusRequestKey.self] = newValue }
-    }
-}

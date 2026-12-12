@@ -64,15 +64,12 @@ For file passages, **Copy with source** includes the original location and marks
 text as historical evidence. **Reveal file** opens its location. Check the source
 before treating an older instruction or assistant suggestion as current truth.
 
-## Quick search and the notch
+## Open Raphael from other apps
 
-Use **Quick search** or **Shift-Command-Space** while Raphael is active. The compact
-panel opens at the camera notch, or top centre on other displays. Start from recent
-records or type to search, select with Up/Down, and press Return to open a result
-in the main workspace. Escape dismisses the panel.
-
-Turn **Notch** on to show its launcher. Hover previews the panel; click to type.
-This shortcut is scoped to Raphael rather than registered as a system-wide hotkey.
+Command-Shift-K brings the search window back while Raphael is active. Other apps
+open it with `raphael://` links: Starling's notch search runs
+`raphael search <query> --json` and opens each hit's `open` link in Raphael.
+See [links into Raphael](native-ux.md#links-into-raphael).
 
 ## When something is missing
 
@@ -82,7 +79,6 @@ This shortcut is scoped to Raphael rather than registered as a system-wide hotke
 | No conversations from a tool | Check source enablement and whether that tool saved a supported local history. Remote-only history is outside the current search boundary. |
 | A Cursor result says **Title only** | Raphael found metadata but cannot read messages in that format. Reveal the file or explicitly resume it in Cursor CLI; message copying is disabled. |
 | Extra internal agent chats | Sources can include agent sub-sessions; these are excluded by default. |
-| No notch launcher | Turn Notch on in the workspace; Quick search also opens without hovering. |
 | SDK or SwiftUI macro build errors | Use the SDK guidance in the development guide. A generic CLT install is not sufficient for every SDK/toolchain combination. |
 
 Search does not require provider authentication. Explicitly resuming an installed

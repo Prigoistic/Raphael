@@ -1,7 +1,7 @@
-.PHONY: check check-repo check-memory check-runtime check-cursor check-local-sources check-local-api check-agent-command-line check-presence check-catalogs preview preview-reader preview-settings build build-local test web-check web-build web-preview
+.PHONY: check check-repo check-memory check-runtime check-cursor check-local-sources check-local-api check-agent-command-line check-links check-presence check-catalogs preview preview-reader preview-settings build build-local test web-check web-build web-preview
 APP_DIR := apps/macos
 
-check: check-repo check-memory check-runtime check-cursor check-local-sources check-local-api check-agent-command-line check-presence check-catalogs web-check
+check: check-repo check-memory check-runtime check-cursor check-local-sources check-local-api check-agent-command-line check-links check-presence check-catalogs web-check
 
 check-repo:
 	python3 scripts/check_repository.py
@@ -23,6 +23,9 @@ check-local-api:
 
 check-agent-command-line:
 	cd $(APP_DIR) && bash scripts/agent_command_line_checks.sh
+
+check-links:
+	cd $(APP_DIR) && bash scripts/raphael_link_checks.sh
 
 build-local:
 	cd $(APP_DIR) && python3 scripts/build_local_native.py

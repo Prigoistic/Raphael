@@ -24,9 +24,11 @@ flowchart LR
   Conversations is a type filter alongside memory and instructions. Every readable
   conversation uses `TranscriptHostView` in that same inspector, including under
   Everything; provider reload capabilities hydrate lightweight selections.
-- `RaphaelQuickSearchController` owns transient notch query state and reuses the
-  same local memory index and conversation-search adapters. Results route into the
-  existing workspace; it does not create a second full search window.
+- `RaphaelLink` builds and parses the `raphael://` URLs (`session/<id>`,
+  `source?path=&line=`, `search?q=`). The `raphael` CLI prints them in
+  `search --json`; the app delegate routes them into the same workspace through
+  `CockpitNavigationBridge` or `PersonalSearchLibrary`. Raphael draws nothing in the
+  notch: Starling owns the notch and calls `raphael search --json`.
 - Source files remain read-only; derived memory indexes are separate from provider-owned stores.
 
 Memory and conversation results are separate retrieval populations. No calibrated
@@ -79,7 +81,7 @@ sessions and opaque passage capabilities. A caller must choose allowed scopes on
 each nonempty query. A tunnel's exact HTTPS origin must be configured separately.
 
 `LocalAPIRetrieval` reuses `PersonalMemoryIndex` and the provider search composition
-without mutating the main workspace or notch query. A fresh filtered file index
+without mutating the main workspace query. A fresh filtered file index
 excludes rejected content before search; conversation candidates are project-scoped, or bounded to an explicitly selected Cursor/Grok
 provider root, before using the coordinator, then checked against eligible dialogue. System/tool
 payloads and reasoning channels are not exported. Settings changes stop access and

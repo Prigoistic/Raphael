@@ -3,7 +3,7 @@
 ## Current summary
 
 The current native product has one search workspace, conversation type filtering,
-an original-source inspector, local file indexing, and notch quick search. A local
+an original-source inspector, local file indexing, and `raphael://` links. A local
 SwiftPM development app has been built and exercised. The website is publicly
 hosted and its preview uses fictional data.
 

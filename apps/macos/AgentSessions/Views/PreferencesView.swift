@@ -95,7 +95,6 @@ struct PreferencesView: View {
     @AppStorage(ClinePreferencesKey.enabled) var clineAgentEnabled: Bool = AgentEnablement.isEnabled(.cline)
     @AppStorage(DeepSeekHarnessSettings.Keys.enabled) var deepSeekHarnessAgentEnabled: Bool = AgentEnablement.isEnabled(.deepseekHarness)
     // Menu bar prefs
-    @AppStorage(PreferencesKey.menuBarEnabled) var menuBarEnabled: Bool = false
     @AppStorage(PreferencesKey.menuBarScope) var menuBarScopeRaw: String = MenuBarScope.both.rawValue
     @AppStorage(PreferencesKey.menuBarStyle) var menuBarStyleRaw: String = MenuBarStyleKind.bars.rawValue
     /// Defaults ON so existing users see no change until they choose otherwise.
@@ -116,8 +115,6 @@ struct PreferencesView: View {
     @AppStorage(PreferencesKey.usageLimitCockpitProjectionEnabled) var usageLimitCockpitProjectionEnabled: Bool = true
     @AppStorage(PreferencesKey.quotaMeterEnlarged) var quotaMeterEnlarged: Bool = false
     @AppStorage(PreferencesKey.quotaMeterChrome) var quotaMeterChromeRaw: String = QuotaMeterChrome.onDemand.rawValue
-    @AppStorage(PreferencesKey.quotaMeterPlacement) var quotaMeterPlacementRaw: String = QuotaMeterPlacement.floating.rawValue
-    @AppStorage(PreferencesKey.quotaMeterNotchStyle) var quotaMeterNotchStyleRaw: String = QuotaMeterNotchStyle.wings.rawValue
     @AppStorage(PreferencesKey.usageLimitNotificationExhaustedEnabled) var usageLimitNotificationExhaustedEnabled: Bool = true
     @AppStorage(PreferencesKey.usageLimitNotificationFiveHourResetEnabled) var usageLimitNotificationFiveHourResetEnabled: Bool = true
     @AppStorage(PreferencesKey.usageLimitDiagnosticsCodexSource) var usageLimitDiagnosticsCodexSource: String = ""

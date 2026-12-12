@@ -251,8 +251,8 @@ final class CodexActiveSessionsModel {
     // `pushEnvironment` through its own path). So a get-only computed
     // property over `UserDefaults` — the same pattern already used
     // elsewhere in the codebase for non-`View` reads of these same keys
-    // (see `AgentSessionsApp.swift`, `ActivationPolicyDecider.swift`,
-    // `StatusItemController.swift`) — is a byte-for-byte behavior match,
+    // (see `AgentSessionsApp.swift`, `ActivationPolicyDecider.swift`)
+    // — is a byte-for-byte behavior match,
     // not just a "close enough" substitute. `@ObservationIgnored` because
     // these values, when read from a view via the facade, are not meant to
     // be Observation-tracked (they were never tracked before either — they

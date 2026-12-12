@@ -117,7 +117,7 @@ enum WhatsNewCatalog {
         "5.5": "DeepSeek joins the lineup, with local browse and search for supported v0–v3 plain or Zstandard histories.",
         "5.6": "Session Info now opens for every agent, with quick facts up front and deeper telemetry where the source records it.",
         "5.7": "Codex sessions stay in the list after Codex compresses them, and Session Info prices eight more agents.",
-        "6.0": "The Quota Meter moves into the notch, and OpenCode 2.x sessions join the list.",
+        "6.0": "OpenCode 2.x sessions join the list.",
         "6.1": "Running OpenCode sessions now appear in the Quota Meter.",
         "6.2": "OpenCode sessions in the Quota Meter now show their own burn rate."
     ]
@@ -156,12 +156,6 @@ enum WhatsNewCatalog {
             )
         ],
         "6.0": [
-            WhatsNewItem(
-                kind: .highlight,
-                iconSystemName: "macbook",
-                title: "Quota Meter in the notch",
-                body: "Codex and Claude limits sit beside the camera. Hover to open the full Quota Meter with live session burn; move away and it folds back. Choose Notch, Desktop or Automatic in Settings."
-            ),
             WhatsNewItem(
                 kind: .highlight,
                 iconSystemName: "square.stack.3d.up",

@@ -222,6 +222,18 @@ actor PersonalMemoryIndex {
         """
         let statement = try prepare(sql, empty ? [] : [Self.matchExpression(query)!])
         defer { sqlite3_finalize(statement) }
+        return try records(statement, limit: bound)
+    }
+
+    func passage(path: String, line: Int) throws -> PersonalSearchRecord? {
+        let statement = try prepare("""
+        SELECT p.*, substr(p.body,1,240) FROM personal_passages p WHERE p.path = ? AND p.first_line = ? LIMIT 1
+        """, [path, String(line)])
+        defer { sqlite3_finalize(statement) }
+        return try records(statement, limit: 1).first
+    }
+
+    private func records(_ statement: OpaquePointer, limit: Int) throws -> [PersonalSearchRecord] {
         var result: [PersonalSearchRecord] = []
         var seen = Set<String>()
         var step = sqlite3_step(statement)
@@ -234,7 +246,7 @@ actor PersonalMemoryIndex {
                     title: string(5), source: string(8), path: path, line: first, endLine: last,
                     modified: Date(timeIntervalSince1970: sqlite3_column_double(statement, 9)), excerpt: string(10), text: string(6)))
             }
-            if result.count >= bound { break }
+            if result.count >= limit { break }
             step = sqlite3_step(statement)
         }
         guard step == SQLITE_DONE || step == SQLITE_ROW else { throw failure() }

@@ -244,7 +244,7 @@ struct PersonalSearchWindow: View {
         library.revealConversation(record)
     }
 
-    /// Notch/deep-link navigation uses the same list and detail panes as search.
+    /// Activity rows and raphael:// links use the same list and detail panes as search.
     private func consumePendingConversation() {
         guard let pending = CockpitNavigationBridge.load(),
               let session = unified.allSessions.first(where: {
@@ -263,116 +263,6 @@ struct OpenPersonalSearchWindowButton: View {
             AppWindowRouter.showAgentSessionsWindow()
         }
             .keyboardShortcut("k", modifiers: [.command, .shift])
-    }
-}
-
-/// A separate query state for the transient panel, sharing the existing local
-/// retrieval implementations and source configuration with the main workspace.
-@MainActor
-final class RaphaelQuickSearchController {
-    let library = PersonalSearchLibrary()
-    private let unified: UnifiedSessionIndexer
-    private let workspace: PersonalSearchLibrary
-    private let coordinator: SearchCoordinator
-    private var subscriptions = Set<AnyCancellable>()
-    private var queryTask: Task<Void, Never>?
-    private var refreshTask: Task<Void, Never>?
-    private var visible = false
-    private var activeQuery = ""
-    private var lastRefresh: Date?
-
-    init(unified: UnifiedSessionIndexer, catalog: SessionProviderCatalog, workspace: PersonalSearchLibrary) {
-        self.unified = unified
-        self.workspace = workspace
-        let adapters = Dictionary(uniqueKeysWithValues: SessionSourceRegistry.ordered.map {
-            ($0.descriptor.source, catalog[$0.descriptor.source].searchAdapter)
-        })
-        coordinator = SearchCoordinator(store: SearchSessionStore(adapters: adapters))
-        library.$query.dropFirst().sink { [weak self] query in self?.scheduleSearch(query) }.store(in: &subscriptions)
-        coordinator.$results.sink { [weak self] sessions in
-            guard let self, self.visible, self.library.query == self.activeQuery,
-                  !self.activeQuery.isEmpty else { return }
-            self.library.conversations = self.visibleSessions(sessions).map(PersonalSearchWindow.record)
-            self.library.reconcileQuickSelection()
-        }.store(in: &subscriptions)
-        coordinator.$isRunning.sink { [weak self] in self?.library.isSearchingConversations = $0 }.store(in: &subscriptions)
-        unified.$allSessions.debounce(for: .milliseconds(100), scheduler: RunLoop.main).sink { [weak self] sessions in
-            guard let self, self.visible else { return }
-            self.library.sessionCount = self.visibleSessions(sessions).count
-            if self.library.query.isEmpty { self.showRecent() }
-        }.store(in: &subscriptions)
-    }
-
-    func setVisible(_ visible: Bool) {
-        self.visible = visible
-        if !visible {
-            queryTask?.cancel()
-            coordinator.cancel()
-            return
-        }
-        let rootsChanged = library.roots != workspace.roots || library.handoverRoots != workspace.handoverRoots
-        library.roots = workspace.roots
-        library.handoverRoots = workspace.handoverRoots
-        library.includeSubagents = workspace.includeSubagents
-        if rootsChanged || lastRefresh == nil || Date().timeIntervalSince(lastRefresh!) > 30 {
-            lastRefresh = Date()
-            refreshTask?.cancel()
-            refreshTask = Task { [weak self] in
-                guard let self else { return }
-                await self.library.refresh()
-                self.library.reconcileQuickSelection()
-            }
-        }
-        scheduleSearch(library.query)
-    }
-
-    func open(_ record: PersonalSearchRecord) {
-        workspace.revealEvidence(record, query: library.query)
-        AppWindowRouter.showAgentSessionsWindow()
-    }
-
-    func openLibrary(sources: Bool = false) {
-        workspace.scope = .all
-        workspace.sourceFilter = "All sources"
-        workspace.query = library.query
-        workspace.showSources = sources
-        AppWindowRouter.showAgentSessionsWindow()
-    }
-
-    private func visibleSessions(_ sessions: [Session]) -> [Session] {
-        let allowed = unified.allowedSearchSources()
-        return sessions.filter { allowed.contains($0.source) && !$0.isHousekeeping && (library.includeSubagents || !$0.isSubagent) }
-    }
-
-    private func showRecent() {
-        library.conversations = visibleSessions(unified.allSessions)
-            .sorted { $0.modifiedAt > $1.modifiedAt }.prefix(100).map(PersonalSearchWindow.record)
-        library.reconcileQuickSelection()
-    }
-
-    private func scheduleSearch(_ query: String) {
-        queryTask?.cancel()
-        coordinator.cancel()
-        guard visible else { return }
-        activeQuery = query
-        library.memories = []
-        library.conversations = []
-        library.selectedID = nil
-        if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { showRecent() }
-        else { library.isSearchingConversations = true; library.isSearchingMemories = true }
-        queryTask = Task { [weak self] in
-            guard let self else { return }
-            if !query.isEmpty {
-                do { try await Task.sleep(nanoseconds: 180_000_000) } catch { return }
-            }
-            guard !Task.isCancelled, self.visible, self.library.query == query else { return }
-            if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                self.coordinator.start(query: query, filters: Filters(query: query), allowed: self.unified.allowedSearchSources(),
-                                       enableDeepScan: false, all: self.unified.allSessions)
-            }
-            await self.library.searchMemory()
-            self.library.reconcileQuickSelection()
-        }
     }
 }
 

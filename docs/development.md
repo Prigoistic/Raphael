@@ -76,8 +76,8 @@ packaging does not compile asset catalogs; catalog-only chart colours may differ
 Signing for public distribution, notarization, and the full Xcode tests remain
 separate qualification steps. The script does not launch or replace a running app.
 
-See [native UX and source coverage](native-ux.md) for the main workspace, notch,
-and Cursor CLI boundaries.
+See [native UX and source coverage](native-ux.md) for the main workspace,
+`raphael://` links, and Cursor CLI boundaries.
 
 The optional native browser server lives in `AgentSessions/LocalAPI`; see
 [Instinct setup](instinct.md) for source grants, HTTPS origins, authentication,

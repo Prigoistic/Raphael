@@ -36,9 +36,9 @@ choose. Search and local activity tracking require no Claude or Codex sign-in.
 - **See the archive differently.** Results, Graph, and Timeline are views of the same
   records. Graph edges are recorded relationships only (folder, parent session,
   file links); dates reflect recorded activity or file modification.
-- **Return quickly.** Quick search opens a compact panel at the notch or top centre
-  of your display, with recent records, keyboard selection, and a handoff to the
-  main workspace.
+- **Open from anywhere.** `raphael search --json` returns hits with a `raphael://`
+  link that opens each one in the main workspace. Starling uses it for search in
+  the notch.
 - **Keep source files intact.** The memory index is derived storage. Refreshing it
   updates changed passages without rewriting your files.
 
@@ -66,8 +66,8 @@ and do not offer copied message evidence. Cursor User Rules and cloud memories
 are not automatically imported.
 
 Use **Sources → Add project** for project memory and rules, or **Add notes** for
-ordinary notes. See [source coverage](docs/native-ux.md) for default roots,
-unsupported formats, and the notch controls.
+ordinary notes. See [source coverage](docs/native-ux.md) for default roots
+and unsupported formats.
 
 ## Quick start
 
@@ -93,7 +93,7 @@ creates a fresh development bundle; it does not replace or launch a running app.
    filter or source picker.
 3. Select a result to read its evidence. Use **Copy with source** for file passages or
    the conversation reader's copy controls to carry it forward.
-4. Try **Quick search** or **Shift-Command-Space** while Raphael is active.
+4. Press **Shift-Command-K** to bring the search window back from anywhere in Raphael.
 
 [First-run guide](docs/getting-started.md) · [SDK and build details](docs/development.md)
 

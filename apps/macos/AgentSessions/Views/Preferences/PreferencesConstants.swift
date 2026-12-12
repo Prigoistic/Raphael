@@ -38,9 +38,6 @@ enum PreferencesKey {
     static let quotaMeterEnlarged = "QuotaMeterEnlarged"
     static let quotaMeterOnTrackGlyph = "QuotaMeterOnTrackGlyph"
     static let quotaMeterChrome = "QuotaMeterChrome"
-    static let quotaMeterPlacement = "QuotaMeterPlacement"
-    static let quotaMeterStripHidden = "QuotaMeterStripHidden"
-    static let quotaMeterNotchStyle = "QuotaMeterNotchStyle"
     static let usageLimitNotificationExhaustedEnabled = "UsageLimitNotificationExhaustedEnabled"
     static let usageLimitNotificationFiveHourResetEnabled = "UsageLimitNotificationFiveHourResetEnabled"
     static let usageLimitDiagnosticsCodexSource = "UsageLimitDiagnosticsCodexSource"
@@ -71,7 +68,6 @@ enum PreferencesKey {
     static let codexLimitNotificationThresholdPercent = "CodexLimitNotificationThresholdPercent"
 
     // Menu bar + strips
-    static let menuBarEnabled = "MenuBarEnabled"
     static let menuBarScope = "MenuBarScope"
     static let menuBarStyle = "MenuBarStyle"
     // NOTE: no `stripShowResetTime` here any more. Reset times are essential context for

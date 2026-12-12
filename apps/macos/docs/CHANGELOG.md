@@ -6,6 +6,8 @@ All notable changes to this project will be documented in this file.
 
 ### Features
 
+- **One notch: Starling's.** Raphael's notch strip, notch quick search (⌘⇧Space), Notch toolbar switch, notch intro and placement setting are removed; Active agents is the desktop panel. `raphael search --json` returns hits with a `raphael://` link, and Raphael opens `raphael://session/<id>`, `raphael://source?path=&line=` and `raphael://search?q=`. `make check-links` pins the link format.
+
 - **Native conversation reader.** User turns are accent-tinted trailing bubbles, assistant turns unboxed prose with a speaker caption per turn, errors a soft red block, tool activity one collapsible line with a spring disclosure. 720 pt reading width. All reader capabilities are unchanged; role styling lives in `TranscriptReaderStyle`. `make preview-reader` renders and checks it in light and dark.
 
 - **System Settings–style Settings.** Sidebar panes with coloured icon tiles; each pane is a grouped form. Agent panes share one tool and sessions-folder layout. About is centred on the app icon and name. Reset to Defaults lives in Advanced → Repair, and the footer Close button is removed. Settings keys are unchanged.

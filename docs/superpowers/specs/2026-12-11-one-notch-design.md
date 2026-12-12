@@ -22,7 +22,7 @@ gains a search page backed by Raphael's index.
 
 ## Starling
 
-- Search page in the notch: open with a hotkey (⌥Space) or the search button on hover.
+- Search page in the notch: open with a hotkey (⇧⌘Space) or the search button on hover.
 - Types into a field, runs `raphael search --json` (debounced, cancelled on the next key),
   shows up to 6 hits; arrow keys move, Return opens `open`, Escape closes.
 - If the `raphael` CLI is missing the page says how to install it.

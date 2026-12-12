@@ -74,51 +74,8 @@ struct OnboardingListTopSlot: View {
             }
         )
         .onPreferenceChange(SlotWidthKey.self) { paneWidth = $0 }
-        // The intro is evaluated before the card on purpose: shown at audience-ready, it keeps
-        // the Quota Meter card out of this launch.
-        .onAppear {
-            evaluateNotchIntro()
-            chooseTopSlotCardIfNeeded()
-        }
-        .onChange(of: audienceReady) { _, _ in
-            evaluateNotchIntro()
-            chooseTopSlotCardIfNeeded()
-        }
-        // The setup window or the What's New panel closing lets a waiting intro appear.
-        .onChange(of: coordinator.presentation) { _, _ in evaluateNotchIntro() }
-        .onChange(of: coordinator.isWhatsNewPanelPresented) { _, _ in evaluateNotchIntro() }
-        // Codex or Claude sessions can land in an index update after the audience is ready.
-        .onChange(of: providers) { _, _ in evaluateNotchIntro() }
-    }
-
-    private func evaluateNotchIntro() {
-        guard coordinator.notchIntroVariant == nil, !coordinator.notchIntroSettledThisLaunch,
-              TopSlotDebugOverride.current == nil else { return }
-        let input = NotchIntroInput(
-            alreadyShown: UserDefaults.standard.bool(forKey: QuotaMeterNotchIntro.shownKey),
-            audienceReady: audienceReady,
-            hasCodex: providers.hasCodex,
-            hasClaude: providers.hasClaude,
-            codexTracking: codexUsageEnabled,
-            claudeTracking: claudeUsageEnabled,
-            resolvesToNotch: QuotaMeterPresentationCoordinator.shared.resolvesToStrip(),
-            notchHidden: UserDefaults.standard.bool(forKey: PreferencesKey.quotaMeterStripHidden),
-            blockingSurfaceOpen: coordinator.presentation != nil || coordinator.isWhatsNewPanelPresented,
-            quotaMeterCardOnScreen: selectedCard == .quotaMeter || coordinator.quotaMeterCardShownThisLaunch
-        )
-        if input.audienceReady, !input.blockingSurfaceOpen, coordinator.notchIntroAudienceReadyAt == nil {
-            coordinator.notchIntroAudienceReadyAt = Date()
-        }
-        let elapsed = coordinator.notchIntroAudienceReadyAt.map { Date().timeIntervalSince($0) }
-        switch QuotaMeterNotchIntro.decision(for: input, secondsSinceAudienceReady: elapsed) {
-        case .show(let variant):
-            coordinator.notchIntroSettledThisLaunch = true
-            coordinator.presentNotchIntro(variant)
-        case .settle:
-            coordinator.notchIntroSettledThisLaunch = true
-        case .wait:
-            break
-        }
+        .onAppear { chooseTopSlotCardIfNeeded() }
+        .onChange(of: audienceReady) { _, _ in chooseTopSlotCardIfNeeded() }
     }
 
     private func chooseTopSlotCardIfNeeded() {
@@ -761,12 +718,6 @@ extension View {
             )) {
                 QuotaMeterPromoActivator(coordinator: coordinator, providers: quotaMeterProviders)
             }
-            .sheet(isPresented: Binding(
-                get: { coordinator.notchIntroVariant != nil },
-                set: { if !$0 { coordinator.completeNotchIntro(activated: false) } }
-            )) {
-                NotchIntroActivator(coordinator: coordinator, providers: quotaMeterProviders)
-            }
     }
 }
 
@@ -812,12 +763,11 @@ private struct QuotaMeterPromoActivator: View {
         // otherwise, which would make the promo deliver an empty box.
         QuotaMeterActivation.enableTracking(for: providers)
         coordinator.recordQuotaMeterActivated()
-        QuotaMeterPresentationCoordinator.shared.showQuotaMeter()
+        AppWindowRouter.showAgentCockpitWindow()
     }
 }
 
-/// The one consented step both Quota Meter invitations share (the list card's promo and
-/// the notch intro's Turn On).
+/// The one consented step of the Quota Meter invitation: the list card's promo.
 enum QuotaMeterActivation {
     /// Only the providers the user has sessions for, and only ever switching on — never
     /// off, so an existing preference for the other provider survives untouched.
@@ -829,41 +779,6 @@ enum QuotaMeterActivation {
         }
         if providers.hasClaude {
             defaults.set(true, forKey: PreferencesKey.claudeUsageEnabled)
-        }
-    }
-}
-
-/// Hosts the notch intro dialog and carries out its buttons. Kept beside
-/// `QuotaMeterPromoActivator` for the same reason: the list pane's sheet host is always
-/// mounted, and the dialog view stays presentation-only.
-private struct NotchIntroActivator: View {
-    @ObservedObject var coordinator: OnboardingCoordinator
-    let providers: QuotaMeterProviderAvailability
-    /// The variant stays drawn while the sheet animates away; `notchIntroVariant` turns nil
-    /// as soon as a button is pressed, and an empty sheet would shrink mid-dismissal.
-    @State private var shownVariant: NotchIntroVariant?
-
-    var body: some View {
-        if let variant = coordinator.notchIntroVariant ?? shownVariant {
-            NotchIntroView(variant: variant,
-                           onPrimary: { primary(variant) },
-                           onSecondary: { coordinator.completeNotchIntro(activated: false) })
-                .onAppear { shownVariant = variant }
-        }
-    }
-
-    private func primary(_ variant: NotchIntroVariant) {
-        switch variant {
-        case .alreadyInNotch:
-            coordinator.completeNotchIntro(activated: false)
-        case .moveToNotch, .unhideNotch, .turnOnTracking:
-            if variant == .turnOnTracking {
-                QuotaMeterActivation.enableTracking(for: providers)
-            }
-            QuotaMeterPresentationCoordinator.shared.moveToNotch()
-            coordinator.completeNotchIntro(activated: true)
-            // Show where it went, with the user's own data.
-            QuotaMeterPresentationCoordinator.shared.peekStrip()
         }
     }
 }

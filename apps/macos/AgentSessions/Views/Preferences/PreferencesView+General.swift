@@ -79,13 +79,9 @@ extension PreferencesView {
             }
 
             Section {
-                Picker("Show activity in", selection: $quotaMeterPlacementRaw) {
-                    ForEach(QuotaMeterPlacement.allCases) { Text($0.title).tag($0.rawValue) }
-                }
-                .pickerStyle(.segmented)
                 Toggle("Reduce transparency", isOn: $cockpitReduceTransparency)
             } footer: {
-                Text("The notch opens quick local search: hover to preview, click to type. The desktop panel shows running agents.")
+                Text("The Active agents panel shows running agents on the desktop.")
             }
 
             Section {
@@ -138,7 +134,7 @@ extension PreferencesView {
                     set: { DockIconPreferenceController.setDockIconHidden($0) }
                 ))
             } footer: {
-                Text("The notch or a pinned activity panel keeps Raphael reachable. Without either, the panel moves to the notch.")
+                Text("Takes effect while the Active agents panel is pinned, which keeps Raphael reachable without the Dock icon.")
             }
 
             Section {

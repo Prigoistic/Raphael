@@ -32,7 +32,7 @@ make test     # Both XCTest targets; Xcode required
 
 - [Product overview](../../README.md)
 - [First-run guide](../../docs/getting-started.md)
-- [Native workspace, notch, and Cursor CLI coverage](../../docs/native-ux.md)
+- [Native workspace, links, and Cursor CLI coverage](../../docs/native-ux.md)
 - [Development and SDK selection](../../docs/development.md)
 - [Architecture](../../docs/architecture.md) and [validation](../../docs/validation.md)
 - [Attribution](../../NOTICE) and [provenance](../../docs/provenance.md)

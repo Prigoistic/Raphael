@@ -1548,23 +1548,6 @@
         }
       }
     },
-    "Codex and Claude limits sit beside the camera. Hover to open the full Quota Meter with live session burn; move away and it folds back. Choose Notch, Desktop or Automatic in Settings.": {
-      "comment": "Body for the Agent Sessions 6.0 What's New highlight about the Quota Meter in the notch. Notch, Desktop and Automatic are the placement options in Settings.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Codex and Claude limits sit beside the camera. Hover to open the full Quota Meter with live session burn; move away and it folds back. Choose Notch, Desktop or Automatic in Settings."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Codex 和 Claude 的额度显示在摄像头旁。悬停即可打开完整的额度监视器，查看实时会话消耗；移开指针后它会收起。可在设置中选择刘海、桌面或自动。"
-          }
-        }
-      }
-    },
     "OpenCode 2.x sessions": {
       "comment": "Title for the Agent Sessions 6.0 What's New highlight about reading sessions from OpenCode 2.0 and later.",
       "localizations": {
@@ -1599,19 +1582,19 @@
         }
       }
     },
-    "The Quota Meter moves into the notch, and OpenCode 2.x sessions join the list.": {
+    "OpenCode 2.x sessions join the list.": {
       "comment": "One-line teaser for the Agent Sessions 6.0 What's New card.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The Quota Meter moves into the notch, and OpenCode 2.x sessions join the list."
+            "value": "OpenCode 2.x sessions join the list."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "额度监视器移入刘海，OpenCode 2.x 会话也加入了列表。"
+            "value": "OpenCode 2.x 会话加入了列表。"
           }
         }
       }
@@ -13834,22 +13817,6 @@
         }
       }
     },
-    "Notch": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Notch"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "刘海"
-          }
-        }
-      }
-    },
     "Menu Bar": {
       "localizations": {
         "en": {
@@ -13862,22 +13829,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "菜单栏"
-          }
-        }
-      }
-    },
-    "In the notch on the MacBook display, on the desktop on external monitors.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In the notch on the MacBook display, on the desktop on external monitors."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在 MacBook 显示屏上显示于刘海，在外接显示器上显示于桌面。"
           }
         }
       }
@@ -13926,22 +13877,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "消息"
-          }
-        }
-      }
-    },
-    "Minimal": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Minimal"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "极简"
           }
         }
       }
@@ -14140,38 +14075,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "在匹配项之间跳转"
-          }
-        }
-      }
-    },
-    "Move Quota Meter to Desktop": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Move Quota Meter to Desktop"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "将额度监视器移至桌面"
-          }
-        }
-      }
-    },
-    "Move Quota Meter to Notch": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Move Quota Meter to Notch"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "将额度监视器移至刘海"
           }
         }
       }
@@ -16039,22 +15942,6 @@
         }
       }
     },
-    "Percentages and run-out times beside the notch.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Percentages and run-out times beside the notch."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在刘海旁显示百分比和耗尽时间。"
-          }
-        }
-      }
-    },
     "Pi CLI Binary": {
       "localizations": {
         "en": {
@@ -17169,70 +17056,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "额度监视器"
-          }
-        }
-      }
-    },
-    "Quota Meter in the notch": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quota Meter in the notch"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "刘海中的额度监视器"
-          }
-        }
-      }
-    },
-    "See your live burn rate and when your quota runs out, at the top of the screen. Hover to open it; click for the menu.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "See your live burn rate and when your quota runs out, at the top of the screen. Hover to open it; click for the menu."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在屏幕顶部查看实时消耗速度以及额度何时用完。悬停可展开；点击可打开菜单。"
-          }
-        }
-      }
-    },
-    "Move to Notch": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Move to Notch"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "移至刘海"
-          }
-        }
-      }
-    },
-    "Keep on Desktop": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keep on Desktop"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "留在桌面"
           }
         }
       }
@@ -22616,38 +22439,6 @@
         }
       }
     },
-    "Quota Meter stays on the desktop, where you can place it anywhere.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quota Meter stays on the desktop, where you can place it anywhere."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "额度监视器停留在桌面上，可放在任意位置。"
-          }
-        }
-      }
-    },
-    "The Quota Meter sits in the notch at the top of the screen. Hover to expand it; click for the menu.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The Quota Meter sits in the notch at the top of the screen. Hover to expand it; click for the menu."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "额度监视器位于屏幕顶部的刘海中。悬停可展开；点击可打开菜单。"
-          }
-        }
-      }
-    },
     "The account is signed in, but it does not currently have access to %@ usage. Check the account plan, or hide this provider from Quota Meter while tracking remains enabled.": {
       "comment": "User-visible copy from UsageAuthStatus. Preserve runtime placeholders and allow value reordering for grammar.",
       "localizations": {
@@ -23650,22 +23441,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "新增两个智能体：Devin CLI 和 fx。"
-          }
-        }
-      }
-    },
-    "Two thin bars under the notch. The menu bar beside it stays free; hover the notch to expand.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Two thin bars under the notch. The menu bar beside it stays free; hover the notch to expand."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "刘海下方显示两条细条，旁边的菜单栏保持空闲；将指针悬停在刘海上即可展开。"
           }
         }
       }
@@ -25439,22 +25214,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "校准数据来自哪个账户周期。"
-          }
-        }
-      }
-    },
-    "Wings": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wings"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "两翼"
           }
         }
       }

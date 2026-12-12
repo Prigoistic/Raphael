@@ -207,21 +207,6 @@ final class OnboardingCoordinator: ObservableObject {
     /// Hides the Quota Meter card for the rest of this launch.
     @Published var quotaMeterCardSuppressedThisLaunch: Bool = false
 
-    /// The one-time notch intro dialog on screen, with its buttons. nil when not shown.
-    @Published var notchIntroVariant: NotchIntroVariant?
-
-    /// The intro has been decided for this launch (shown or ruled out); later triggers are
-    /// ignored so it never interrupts work. Launch-scoped here because the list pane remounts.
-    var notchIntroSettledThisLaunch = false
-    /// First evaluation with a ready audience and nothing blocking; starts the short window
-    /// in which late-arriving sessions may still bring the intro up.
-    var notchIntroAudienceReadyAt: Date?
-
-    /// The Quota Meter card appeared this launch. Kept here, not in the top slot's view
-    /// state, because the list pane remounts (layout and transcript toggles) and would
-    /// forget it, letting the notch intro show in the same launch as the card.
-    @Published private(set) var quotaMeterCardShownThisLaunch: Bool = false
-
     /// Hides the star card for the rest of this launch. In-memory only; the
     /// persistent decision lives in `UserDefaults.onboardingStarAskState`.
     @Published var starCardSuppressedThisLaunch: Bool = false
@@ -610,7 +595,6 @@ final class OnboardingCoordinator: ObservableObject {
     /// Caps an ignored Quota Meter invitation to three launches per release.
     /// Its second release-round ends the campaign permanently.
     func noteQuotaMeterCardShown() {
-        quotaMeterCardShownThisLaunch = true
         guard !didCountQuotaMeterImpressionThisLaunch else { return }
         guard let current = currentMajorMinorProvider() else { return }
         didCountQuotaMeterImpressionThisLaunch = true
@@ -636,25 +620,6 @@ final class OnboardingCoordinator: ObservableObject {
         didConsumeTopSlotAskThisLaunch = true
         defaults.onboardingQuotaMeterAskState = .dismissedForever
         isQuotaMeterPromoPresented = false
-    }
-
-    /// Shows the notch intro. It counts as shown from this moment, so quitting or ignoring
-    /// it never brings it back, and the Quota Meter card stays away for this launch.
-    func presentNotchIntro(_ variant: NotchIntroVariant) {
-        defaults.set(true, forKey: QuotaMeterNotchIntro.shownKey)
-        quotaMeterCardSuppressedThisLaunch = true
-        notchIntroVariant = variant
-    }
-
-    /// Closes the notch intro. `activated` (Move to Notch, Turn On) also retires the Quota
-    /// Meter card's ask and marks the Quota Meter as opened. Unlike
-    /// `recordQuotaMeterActivated()`, it does not consume this launch's top-slot card.
-    func completeNotchIntro(activated: Bool) {
-        if activated {
-            defaults.onboardingQuotaMeterAskState = .activated
-            noteCockpitOpened()
-        }
-        notchIntroVariant = nil
     }
 
     /// The user opened the Quota Meter — never ask again. Also spends the

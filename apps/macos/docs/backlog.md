@@ -1753,13 +1753,12 @@ the latter is tracked separately above until its lifecycle semantics are known.
 - **To close:** tests cover simultaneous canonical/legacy roots, an environment override,
   and a transcript outside `agents/<id>/sessions`.
 
-### Two Release-build concurrency warnings remain
-> **open** · sev: low · urg: low · verified 2026-10-22
+### A Release-build concurrency warning remains
+> **open** · sev: low · urg: low · verified 2026-12-11
 
 - **What:** the `UnifiedSessionIndexer` and `OpenClawSessionIndexer` warnings are fixed
-  (see CHANGELOG `[Unreleased]`). Left: a non-Sendable `UserDefaults` capture at
-  `AgentSessionsApp.swift:941` and an `NSEvent` Sendable conformance at
-  `QuotaStripController.swift:238`. The second becomes an error in Swift 6 mode.
+  (see CHANGELOG `[Unreleased]`), and the `NSEvent` one left with the notch strip. Left: a
+  non-Sendable `UserDefaults` capture in `AgentSessionsApp.setupDockDefaultsObserverIfNeeded`.
 - **Why deferred:** not in the 2026-10-22 batch; each needs its isolation decided, not an
   annotation.
 - **To close:** a Release build emits no concurrency warnings.
@@ -2420,63 +2419,6 @@ this. The entry sat `verified —` and read as open work for two weeks.
 - **Why deferred:** all Minor by effect; the owner accepted the feature with the two
   data rulings in the plan's Spec amendment.
 - **To close:** fix 7 first (unbounded cache); the others as they are touched.
-
-### Notch wings show only Codex and Claude, so OpenCode is invisible in the collapsed strip
-> **open** · sev: med · urg: low · verified 2026-10-22
-
-- **What:** running OpenCode sessions show in the expanded drawer (the OpenCode group,
-  `5d542c9b`), but not in the collapsed notch. The wings have two slots, filled only from
-  the Codex and Claude quota models. Two setups are not covered:
-  - **OpenCode only:** both wings are empty (`(nil, nil)`), so the collapsed strip shows
-    no sign that sessions are running.
-  - **OpenCode + Claude:** Claude takes both wings (5h left, weekly right), and the
-    OpenCode sessions have no mark.
-  Owner reported 2026-10-22.
-- **Where:** [QuotaStripView.swift](../AgentSessions/QuotaStrip/QuotaStripView.swift)
-  `QuotaStripWings.cells` (switches on Codex/Claude `QuotaData` only) and
-  `sessionActivity` (counts presences per quota provider);
-  [QuotaStripCell.swift](../AgentSessions/QuotaStrip/QuotaStripCell.swift)
-  `QuotaStripWingCell` (names only Codex or Claude);
-  [AgentCockpitHUDView.swift](../AgentSessions/Views/AgentCockpitHUDView.swift)
-  `OpenCodeHUDGroup.make` (the drawer's filter to reuse).
-- **Fix shape:** OpenCode has no quota windows, so it needs a wing cell of its own kind:
-  OpenCode logo, running count, and the same working dot / your-turn ring as the other
-  wings. Slot rules to decide: OpenCode only → one wing or both; OpenCode + one quota
-  provider → provider keeps one wing (which window?), OpenCode takes the other; all three
-  → OpenCode adds its mark to a wing or stays drawer-only.
-- **Why deferred:** needs a layout decision from the owner; the drawer group shipped first.
-- **Risk if wrong:** a wing that shows OpenCode when no session runs looks broken.
-  Gate it the same way as the drawer (detection on, agent on, at least one row).
-- **To close:** with only OpenCode enabled and a session running, the collapsed strip
-  shows it; with OpenCode + Claude, both are visible; with no OpenCode session, the wings
-  look as they do now.
-
-### Menu bar strip cannot tell "waiting on a permission prompt" from "finished its turn"
-> **open** · sev: med · urg: low · verified 2026-10-19
-
-- **What:** the menu bar strip's wing shows one agent-level mark: a dim dot while a
-  session works, a blue ring when a session stopped working within the last 10 minutes
-  ("your turn"). A session blocked on a tool-approval or permission prompt needs the user
-  *now*, but it looks the same as one that simply finished, and after 10 minutes it shows
-  nothing at all. The owner asked for this signal on 2026-10-19.
-- **Where:** [QuotaStripView.swift](../AgentSessions/QuotaStrip/QuotaStripView.swift)
-  `sessionActivity` (derives working/finished from presence state over time);
-  [QuotaStripCell.swift](../AgentSessions/QuotaStrip/QuotaStripCell.swift)
-  `StripCell.Activity`; [CodexActiveSessionsModel.swift](../AgentSessions/Services/CodexActiveSessionsModel.swift)
-  `CodexLiveState` has only `activeWorking` and `openIdle`.
-- **Fix shape:** add an "awaiting approval" live state per agent from approval-specific
-  records, not from timing: for Claude, a pending tool call whose permission prompt is
-  open (see *Claude reports thinking time and permission decisions* for the
-  `permissionDecision` records written after a decision); for Codex, the rollout's
-  approval request events without a matching response (exact event names to confirm with
-  the format-check skill). Then a distinct, stronger mark in the wing that wins over the
-  ring and dot, and a label on the session row in the panel.
-- **Why deferred:** needs per-agent format research; the strip shipped with the
-  timing-based ring (`9fb13f95`).
-- **Risk if wrong:** a false "needs you" is worse than none. A long-running tool call
-  also has no result yet, so a missing result alone must never count as a prompt.
-- **To close:** a session sitting at an approval prompt shows the new mark within one
-  presence poll, for Claude and Codex, and a long tool run does not.
 
 ### Headless Codex and OpenCode CLI sessions disappear from live presence discovery
 > **done** 2026-10-02 (`b7893c77`)

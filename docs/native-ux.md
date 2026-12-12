@@ -12,7 +12,7 @@ Conversations, without a second Full conversation step. The reader has Messages,
 Find, and More controls; Command-F searches the selected readable conversation.
 Copy/export/view-format actions remain available there. Provider reload
 capabilities hydrate selected local transcripts, and focused file monitoring
-keeps an open conversation current. Activity links and notch results use this
+keeps an open conversation current. Activity rows and `raphael://` links use this
 same list and inspector.
 
 The initial source inspector shows short starting steps. A source is opened after
@@ -43,32 +43,20 @@ root, skips deeper directories, and limits a file to 2 MiB. Narrower source fold
 help when a scan reaches its limit. Refresh updates changed context files;
 continuous watching of every memory root is planned rather than implemented.
 
-## Notch
+## Links into Raphael
 
-The main workspace has **Quick search** and **Notch** controls. Quick search opens
-a compact search panel below the camera notch (top centre on a display without one).
-The collapsed launcher reads **Raphael / Search** instead of an unlabelled hairline.
-Hover previews the panel without taking keyboard focus; click the launcher or the
-search field to type. Search → Quick search and Command-Shift-Space also open it
-while Raphael is active. This is an app shortcut, not a system-wide hotkey.
+Raphael draws nothing in the notch. Starling owns the notch and searches Raphael's
+index through `raphael search <query> --json`. Each hit carries an `open` URL:
 
-The panel shows recent local records before typing and up to eight matches after
-typing. Source labels distinguish memories/instructions from conversations and
-identify title-only Cursor records. Up/Down selects, Return opens the original
-record in the existing main workspace, and Escape or an outside click dismisses.
-Empty and searching states have explicit guidance. **Open Raphael** continues the
-query in the full workspace; **Add sources** opens source management when no
-records match. Turning Notch off hides the launcher. The optional desktop activity
-panel still shows running local agents independently of this search panel.
+| URL | Opens |
+| :--- | :--- |
+| `raphael://session/<session id>` | The main window on that conversation. |
+| `raphael://source?path=<absolute path>&line=<n>` | The main window on the indexed passage that starts at that line. |
+| `raphael://search?q=<query>` | The main window with the query typed under Everything. |
 
-The panel reuses SQLite FTS5 memory retrieval and the provider conversation search
-coordinator, with a 180 ms typing debounce, cancellation, and deep scanning off.
-It performs no provider sign-in or remote agent query. The panel has separate
-query state, so merely previewing it does not replace the main workspace query.
-
-![Compact quick search rendered with generated records](images/quick-search.png)
-
-<sub>Generated native fixture, not a private archive or a screenshot of provider account data.</sub>
+Unknown links are ignored. A source link to a line that starts no indexed passage
+says so in the workspace. The optional desktop activity panel still shows running
+local agents.
 
 ## Local files, without provider accounts
 
@@ -81,8 +69,8 @@ The inherited usage monitor caused the reported authentication warnings. Its mod
 activation methods now refuse account-monitoring activation, including from retained
 legacy callers. Startup retires usage/cloud/probe preferences, without changing
 credentials, local source paths, or agent-source enablement. Automatic cloud poll
-entry points and probe cleanup launches were removed. The active notch, footer,
-menu, settings, and conversation-list flow no longer expose quota/auth controls.
+entry points and probe cleanup launches were removed. The footer, menu, settings,
+and conversation-list flow no longer expose quota/auth controls.
 Legacy code and identifiers remain for upstream compatibility, with no new
 product feature flag. Explicitly resuming an agent remains a separate user action.
 
@@ -119,12 +107,12 @@ for the password, exact HTTPS origin, query-scoping rules and fixed export exclu
 The isolated checks cover original-source indexing, Cursor project rules, default
 single-workspace state, initial selection, source counts, filters, chronology,
 and cited context. Cursor executable-name checks use temporary mock executables.
-The current render harness passes 39 view-state checks and writes nine generated
+The current render harness passes 63 view-state checks and writes six generated
 views, including the same conversation reader under Everything and Conversations.
 The focused native checks include 40 memory-index cases and 2 CLI-name cases.
 The full local app built, passed code-signature verification, and was exercised
-for same-window conversation handoff, query preservation, Sources, and notch
-visibility. Physical hover was not automated.
+for same-window conversation handoff, query preservation, and Sources.
+`make check-links` pins how `raphael://` links are built and parsed.
 Native views are rendered with generated fixtures; live private data is not saved
 in the repository. Full Xcode/XCTest qualification remains separate. See
 [validation](validation.md) and [development](development.md).

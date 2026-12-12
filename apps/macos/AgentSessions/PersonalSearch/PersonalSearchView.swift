@@ -155,18 +155,6 @@ final class PersonalSearchLibrary: ObservableObject {
         revealEvidence(record, query: "")
     }
 
-    var quickResults: [PersonalSearchRecord] { Array(results.prefix(8)) }
-
-    func reconcileQuickSelection() {
-        if !quickResults.contains(where: { $0.id == selectedID }) {
-            selectedID = quickResults.first?.id
-        }
-    }
-
-    func moveQuickSelection(_ direction: Int) {
-        moveSelection(direction, among: quickResults)
-    }
-
     func moveSelection(_ direction: Int, among records: [PersonalSearchRecord]) {
         guard !records.isEmpty else { selectedID = nil; return }
         let current = records.firstIndex { $0.id == selectedID }
@@ -189,6 +177,32 @@ final class PersonalSearchLibrary: ObservableObject {
         selectedPreview = record
     }
 
+    func revealSource(path: String, line: Int) async {
+        do {
+            guard let record = try await openEngine().passage(path: path, line: line) else {
+                error = "Raphael has no indexed passage at \(path):\(line)."
+                return
+            }
+            revealEvidence(record, query: "")
+        } catch { self.error = error.localizedDescription }
+    }
+
+    func revealSearch(_ query: String) {
+        self.query = query
+        scope = .all
+        sourceFilter = "All sources"
+        projectFilter = nil
+        presentation = .results
+        selectedID = nil
+    }
+
+    private func openEngine() throws -> PersonalMemoryIndex {
+        if let engine { return engine }
+        let opened = try PersonalMemoryIndex(url: indexURL)
+        engine = opened
+        return opened
+    }
+
     func refresh() async {
         guard !isRefreshing else { refreshAgain = true; return }
         addNewGrokDefaults()
@@ -198,8 +212,7 @@ final class PersonalSearchLibrary: ObservableObject {
         repeat {
             refreshAgain = false
             do {
-                if engine == nil { engine = try PersonalMemoryIndex(url: indexURL) }
-                if let engine { report = try await engine.refresh(roots: roots + handoverRoots) }
+                report = try await openEngine().refresh(roots: roots + handoverRoots)
                 await searchMemory()
             } catch is CancellationError { return }
             catch { self.error = error.localizedDescription }
@@ -906,100 +919,5 @@ struct RaphaelButtonStyle: ButtonStyle {
             .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.4)
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
-    }
-}
-
-/// The compact search surface used by the notch. Retrieval remains in the same
-/// local memory index and provider search coordinator as the main workspace.
-struct RaphaelQuickSearchView: View {
-    @ObservedObject var library: PersonalSearchLibrary
-    var onOpen: (PersonalSearchRecord) -> Void
-    var onOpenLibrary: () -> Void
-    var onSources: () -> Void
-    var onDismiss: () -> Void
-    @Environment(\.quickSearchFocusRequest) private var focusRequest
-    @FocusState private var fieldFocused: Bool
-
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: LayoutTokens.md) {
-                Image(systemName: "magnifyingglass").font(.title2).foregroundStyle(.secondary)
-                TextField("Search memories, files, and conversations", text: $library.query)
-                    .font(.title3).textFieldStyle(.plain).focused($fieldFocused)
-                    .accessibilityLabel("Quick search your local memory")
-                    .onSubmit { openSelection() }
-                    .onExitCommand { onDismiss() }
-                if !library.query.isEmpty {
-                    Button { library.query = "" } label: { Image(systemName: "xmark.circle.fill") }
-                        .buttonStyle(.plain).help("Clear quick search")
-                }
-                Button(action: onDismiss) { Image(systemName: "escape") }
-                    .buttonStyle(.plain).help("Close quick search")
-            }.padding(LayoutTokens.lg).frame(height: 64)
-            Divider()
-            if library.quickResults.isEmpty {
-                VStack(alignment: .leading, spacing: LayoutTokens.sm) {
-                    if library.isRefreshing || library.isSearchingMemories || library.isSearchingConversations {
-                        ProgressView("Searching this Mac…").controlSize(.small)
-                    } else {
-                        Text(library.query.isEmpty ? "Your memory, a few words away" : "No matching local records")
-                            .font(.headline)
-                        Text(library.query.isEmpty ? "Type something you remember. Raphael searches local memories, project instructions, notes, and saved chats." : "Try a name, a project, or a short phrase. You can add more folders from Sources.")
-                            .font(.callout).foregroundStyle(.secondary)
-                        Button("Add sources…", action: onSources).buttonStyle(.link)
-                    }
-                    if let error = library.error { Text(error).font(.caption).foregroundStyle(.secondary) }
-                }.frame(maxWidth: .infinity, minHeight: 130, alignment: .leading).padding(LayoutTokens.lg)
-            } else {
-                VStack(spacing: 0) {
-                    HStack {
-                        Text(library.query.isEmpty ? "Recently updated" : "Matches")
-                            .font(.system(size: 12)).foregroundStyle(Ink.muted)
-                        Spacer()
-                        if library.isSearchingMemories || library.isSearchingConversations {
-                            ProgressView().controlSize(.mini)
-                        }
-                    }.padding(.horizontal, LayoutTokens.md).padding(.vertical, LayoutTokens.sm)
-                    ForEach(library.quickResults) { record in
-                        Button { onOpen(record) } label: {
-                            HStack(spacing: LayoutTokens.md) {
-                                Image(systemName: record.kind == .conversation ? "bubble.left.and.bubble.right" : "doc.text")
-                                    .foregroundStyle(.secondary).frame(width: 20)
-                                VStack(alignment: .leading, spacing: LayoutTokens.xs) {
-                                    Text(record.title).font(.callout.weight(.medium)).lineLimit(1)
-                                    Text("\(record.source) · \(record.isMetadataOnly ? "Title only" : record.kind.rawValue)")
-                                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                                }
-                                Spacer(minLength: LayoutTokens.sm)
-                                if library.selectedID == record.id {
-                                    Image(systemName: "return").font(.caption).foregroundStyle(.secondary)
-                                }
-                            }.padding(.horizontal, LayoutTokens.md).frame(height: 50)
-                                .contentShape(Rectangle())
-                                .background(library.selectedID == record.id ? Surface.raised : Color.clear,
-                                            in: RoundedRectangle(cornerRadius: LayoutTokens.sm))
-                        }.buttonStyle(.plain).accessibilityLabel("Open \(record.title), \(record.source)")
-                    }
-                }.padding(.horizontal, LayoutTokens.sm).padding(.bottom, LayoutTokens.sm)
-            }
-            Divider()
-            HStack(spacing: LayoutTokens.md) {
-                Text("↑↓ Select   ↵ Open   esc Close").font(.caption).foregroundStyle(.secondary)
-                Spacer()
-                Button("Open Raphael", action: onOpenLibrary).buttonStyle(.link).font(.caption)
-            }.padding(LayoutTokens.md)
-        }
-        .frame(width: 620)
-        .tint(RaphaelIdentity.accent)
-        .onChange(of: focusRequest, initial: true) { _, request in
-            if request > 0 { fieldFocused = true }
-        }
-        .onChange(of: library.quickResults.map(\.id)) { _, _ in library.reconcileQuickSelection() }
-    }
-
-    private func openSelection() {
-        if let record = library.quickResults.first(where: { $0.id == library.selectedID }) ?? library.quickResults.first {
-            onOpen(record)
-        }
     }
 }

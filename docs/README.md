@@ -6,7 +6,7 @@ current status. The native app and the public website are separate deliverables.
 | I want to… | Read |
 | :--- | :--- |
 | Build the app and run my first search | [Getting started](getting-started.md) |
-| Understand sources, Cursor CLI, filters, or the notch | [Native workspace and source coverage](native-ux.md) |
+| Understand sources, Cursor CLI, filters, or `raphael://` links | [Native workspace and source coverage](native-ux.md) |
 | Understand indexing, ranking, and map relationships | [Architecture](architecture.md) |
 | Work on the native app or choose an Apple SDK | [Development](development.md) |
 | Connect Instinct through scoped browser search | [Local API and Instinct setup](instinct.md) |

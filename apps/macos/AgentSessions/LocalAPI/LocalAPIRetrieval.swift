@@ -1,7 +1,7 @@
 import Combine
 import Foundation
 
-/// Isolated retrieval composition. It never changes the workspace/notch query.
+/// Isolated retrieval composition. It never changes the workspace query.
 @MainActor
 final class LocalAPIRetrieval {
     private let unified: UnifiedSessionIndexer

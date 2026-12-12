@@ -2,8 +2,8 @@
 
 The current engine is local keyword retrieval: SQLite FTS5 for file passages
 and the existing provider search pipeline for conversations. One workspace,
-citations, source-membership maps, recorded-activity timelines, and notch quick
-search are implemented. The returning-arch website and fictional product preview
+citations, source-membership maps, recorded-activity timelines, and `raphael://`
+links for other apps are implemented. The returning-arch website and fictional product preview
 are deployed. The work below is planned, not a claim of current capability.
 
 ## First: qualify the native integration

@@ -2068,7 +2068,7 @@ struct UnifiedSessionsView: View {
             ) { _ in
                 ToolbarIcon(systemName: "rectangle.3.group")
             } action: {
-                QuotaMeterPresentationCoordinator.shared.showQuotaMeter()
+                AppWindowRouter.showAgentCockpitWindow()
             }
             .disabled(!liveSessionsFeatureEnabled)
             .accessibilityLabel(Text("Active agents"))

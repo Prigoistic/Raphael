@@ -39,10 +39,10 @@ EXPECTED_INFO_PLIST_KEYS = {
 }
 PLANNED_TRANSLATION_LOCALES = {"zh-Hans"}
 REQUIRED_INFO_COMMENT_KEYS = {"CFBundleDisplayName", "CFBundleName"}
-# Raphael identity and Local API additions. All prior keys and translations retained.
-EXPECTED_LOCALIZABLE_KEY_COUNT = 1641
+# Raphael identity and Local API additions, less the notch strings removed with the notch.
+EXPECTED_LOCALIZABLE_KEY_COUNT = 1626
 EXPECTED_LOCALIZABLE_KEY_SHA256 = (
-    "2de66968cf435543cc0e343db556f0cd3241b6d1411e67559ee240a66e3a84f2"
+    "fb524ce6d7c7e61cede2ececba756c2dd1eb3424af0ec1aac26ecc0ce45df764"
 )
 PRESERVED_TERMS = (
     "Raphael",

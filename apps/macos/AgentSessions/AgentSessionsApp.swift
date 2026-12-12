@@ -108,8 +108,6 @@ enum AppWindowRouter {
         guard !AppRuntime.isRunningTests else { return }
         guard shouldRestorePinnedCockpitOnLaunch() else { return }
         guard existingWindow(identifier: cockpitWindowIdentifier) == nil else { return }
-        // In the menu bar placement the strip is the Quota Meter; no window to restore.
-        guard !QuotaMeterPresentationCoordinator.shared.resolvesToStrip() else { return }
         openWindow()
     }
 }
@@ -202,14 +200,12 @@ struct AgentSessionsApp: App {
     @StateObject private var personalLibrary = PersonalSearchLibrary()
     @State private var analyticsToggleObserver: NSObjectProtocol?
     @State private var mainWindowCloseObserver: NSObjectProtocol?
-    @State private var menuBarDefaultsObserver: NSObjectProtocol?
-    @State private var lastObservedMenuBarEnabled: Bool?
+    @State private var dockDefaultsObserver: NSObjectProtocol?
     @State private var lastObservedHideDockIcon: Bool?
     @State private var lastObservedPinnedCockpitAvailable: Bool?
     @State private var didRunStartupTasks: Bool = false
     @State private var isDockRecentCleanupScheduled: Bool = false
     private let onboardingWindowPresenter = OnboardingWindowPresenter()
-    @AppStorage("MenuBarEnabled") private var menuBarEnabled: Bool = false
     @AppStorage("MenuBarScope") private var menuBarScopeRaw: String = MenuBarScope.both.rawValue
     @AppStorage("MenuBarStyle") private var menuBarStyleRaw: String = MenuBarStyleKind.bars.rawValue
     @AppStorage("TranscriptFontSize") private var transcriptFontSize: Double = 13
@@ -258,7 +254,6 @@ struct AgentSessionsApp: App {
         guard !AppRuntime.isRunningTests else { return }
         RaphaelLocalSources.configure()
         Self.migrateAnalyticsCacheIfNeeded()
-        Self.applyQuotaMeterPlacementDefaults()
 #if DEBUG
         // Beachball watchdog for the "make every action instant" perf pass (lever #0).
         DispatchQueue.main.async { MainThreadStallMonitor.shared.start() }
@@ -268,13 +263,8 @@ struct AgentSessionsApp: App {
         let defaults = UserDefaults.standard
         DockIconPreferenceController.reconcileReachability(defaults: defaults)
         let hideDockIcon = defaults.object(forKey: PreferencesKey.Advanced.hideDockIcon) as? Bool ?? false
-        let menuBarEnabled = defaults.object(forKey: PreferencesKey.menuBarEnabled) as? Bool ?? false
         let pinnedCockpitAvailable = DockIconPreferenceController.isPinnedCockpitAvailable(defaults: defaults)
-        Self.applyActivationPolicy(
-            hideDockIcon: hideDockIcon,
-            menuBarEnabled: menuBarEnabled,
-            pinnedCockpitAvailable: pinnedCockpitAvailable
-        )
+        Self.applyActivationPolicy(hideDockIcon: hideDockIcon, pinnedCockpitAvailable: pinnedCockpitAvailable)
 
         // Fallback: if no window appears within 3 seconds, open the gate anyway
         // so startup tasks are never blocked indefinitely in a windowless launch.
@@ -296,10 +286,6 @@ struct AgentSessionsApp: App {
         return PersonalSearchWindow(unified: unified, catalog: catalog, library: personalLibrary)
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
-                RaphaelNotchControl()
-                Button { QuotaMeterPresentationCoordinator.shared.openQuickSearch() } label: {
-                    Label("Quick search", systemImage: "magnifyingglass")
-                }.help("Open notch search (⌘⇧Space while Raphael is active)")
                 Button {
                     PreferencesWindowController.shared.show(indexer: indexer, updaterController: updaterController)
                 } label: { Label("Settings", systemImage: "gearshape") }.help("Settings")
@@ -319,6 +305,7 @@ struct AgentSessionsApp: App {
         .onAppear {
             runSharedLaunchBootstrap(windowLabel: "Unified main window")
             LocalAPIController.shared.configure(unified: unified, catalog: catalog)
+            appDelegate.library = personalLibrary
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             handleAppDidBecomeActive()
@@ -335,15 +322,12 @@ struct AgentSessionsApp: App {
         .onChange(of: claudeUsageEnabledPref) { _, _ in
             updateUsageModels()
         }
-        .onChange(of: menuBarEnabled) { _, newValue in
-            handleMenuBarEnabledChange(newValue)
-        }
         .onChange(of: liveSessionsEnabled) { _, _ in
             DockIconPreferenceController.reconcileReachability()
             updateUsageModels()
         }
         .onChange(of: hideDockIcon) { _, newValue in
-            applyActivationPolicyAndCleanupIfNeeded(hideDockIcon: newValue, menuBarEnabled: menuBarEnabled)
+            applyActivationPolicyAndCleanupIfNeeded(hideDockIcon: newValue)
             updateUsageModels()
         }
         // Derived from SessionSource.allCases rather than one .onChange per
@@ -353,7 +337,7 @@ struct AgentSessionsApp: App {
         .onReceive(agentEnablementObserver.mainPublisher) { handleAgentEnablementChange() }
         .onAppear {
             guard !AppRuntime.isRunningTests else { return }
-            applyActivationPolicyAndCleanupIfNeeded(hideDockIcon: hideDockIcon, menuBarEnabled: menuBarEnabled)
+            applyActivationPolicyAndCleanupIfNeeded(hideDockIcon: hideDockIcon)
         }
         .onReceive(NotificationCenter.default.publisher(for: .showOnboardingFromMenu)) { _ in
             onboardingCoordinator.presentManually()
@@ -405,8 +389,6 @@ struct AgentSessionsApp: App {
             }
             CommandGroup(replacing: .appSettings) { Button("Settings…") { PreferencesWindowController.shared.show(indexer: indexer, updaterController: updaterController) }.keyboardShortcut(",", modifiers: .command) }
             CommandMenu("Search") {
-                Button("Quick search") { QuotaMeterPresentationCoordinator.shared.openQuickSearch() }
-                    .keyboardShortcut(" ", modifiers: [.command, .shift])
                 OpenPersonalSearchWindowButton()
                 Divider()
                 Button("Find in Transcript…") {
@@ -501,29 +483,6 @@ final class _UnifiedHolder: ObservableObject {
     }
 }
 
-/// Keep the notch's visibility next to the primary navigation. The floating
-/// usage window and the notch are placement alternatives, not a search error.
-private struct RaphaelNotchControl: View {
-    @ObservedObject private var presentation = QuotaMeterPresentationCoordinator.shared
-
-    var body: some View {
-        Toggle("Notch", isOn: Binding(
-            get: { presentation.isStripPresented },
-            set: { enabled in
-                if enabled {
-                    presentation.moveToNotch()
-                    presentation.showQuotaMeter()
-                    presentation.peekStrip(duration: 6)
-                } else {
-                    presentation.setQuotaMeterVisible(false)
-                }
-            }
-        ))
-        .toggleStyle(.switch).controlSize(.small)
-        .help("Hover to preview local search; click to type. No sign-in is needed.")
-    }
-}
-
 // MARK: - View Menu Toggle Wrapper
 private struct FavoritesOnlyToggle: View {
     @AppStorage("ShowFavoritesOnly") private var favsOnly: Bool = false
@@ -576,7 +535,6 @@ final class CockpitWindowVisibility: ObservableObject {
 
     func refresh() {
         isVisible = AppWindowRouter.isAgentCockpitWindowVisible
-            || QuotaMeterPresentationCoordinator.shared.isStripPresented
     }
 }
 
@@ -607,7 +565,11 @@ private struct AgentCockpitMenu: View {
         Toggle("Active agents", isOn: Binding(
             get: { visibility.isVisible },
             set: { shouldShow in
-                QuotaMeterPresentationCoordinator.shared.setQuotaMeterVisible(shouldShow)
+                if shouldShow {
+                    AppWindowRouter.showAgentCockpitWindow()
+                } else {
+                    AppWindowRouter.closeAgentCockpitWindow()
+                }
                 visibility.refresh()
             }
         ))
@@ -618,19 +580,7 @@ private struct AgentCockpitMenu: View {
                 ? "Show or hide local agent activity."
                 : "Enable local session detection in Settings → Active agents."
         )
-
-        Picker("Show activity in", selection: Binding(
-            get: { QuotaMeterPlacement.current(raw: placementRaw) },
-            set: { placementRaw = $0.rawValue }
-        )) {
-            ForEach(QuotaMeterPlacement.allCases) { placement in
-                Text(placement.title).tag(placement)
-            }
-        }
-        .disabled(!liveSessionsFeatureEnabled)
     }
-
-    @AppStorage(PreferencesKey.quotaMeterPlacement) private var placementRaw: String = QuotaMeterPlacement.floating.rawValue
 }
 
 private struct OpenPinnedSessionsWindowButton: View {
@@ -660,7 +610,45 @@ final class AgentSessionsApplicationDelegate: NSObject, NSApplicationDelegate {
         SessionInfoMetrics.shared.emitSnapshot(label: "application_terminate")
     }
 
+    /// The main window's search state. Source and search links wait for it on a cold launch.
+    var library: PersonalSearchLibrary? {
+        didSet {
+            let waiting = pendingLinks
+            pendingLinks = []
+            waiting.forEach(open)
+        }
+    }
+    private var pendingLinks: [RaphaelLink] = []
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        urls.compactMap(RaphaelLink.init(url:)).forEach(open)
+    }
+
+    private func open(_ link: RaphaelLink) {
+        AppWindowRouter.showAgentSessionsWindow()
+        switch link {
+        case .session(let id):
+            CockpitNavigationBridge.store(PendingCockpitNavigationRequest(
+                unifiedSessionID: id, sourceRawValue: nil, runtimeSessionID: nil,
+                logPath: nil, workingDirectory: nil, createdAt: Date()))
+            NotificationCenter.default.post(name: .navigateToSessionFromCockpit, object: nil)
+        case .source(let path, let line):
+            withLibrary(link) { library in Task { await library.revealSource(path: path, line: line) } }
+        case .search(let query):
+            withLibrary(link) { $0.revealSearch(query) }
+        }
+    }
+
+    private func withLibrary(_ link: RaphaelLink, _ body: (PersonalSearchLibrary) -> Void) {
+        guard let library else {
+            pendingLinks.append(link)
+            return
+        }
+        body(library)
+    }
+
     func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
+        guard DockIconPreferenceController.hasDockHiddenReachability() else { return nil }
         let menu = NSMenu()
         let item = NSMenuItem(
             title: String(
@@ -686,13 +674,11 @@ extension AgentSessionsApp {
 
     private static func applyActivationPolicy(
         hideDockIcon: Bool,
-        menuBarEnabled: Bool,
         pinnedCockpitAvailable: Bool = DockIconPreferenceController.isPinnedCockpitAvailable()
     ) {
         let apply: () -> Void = {
             let policy = ActivationPolicyDecider.policy(
                 hideDockIcon: hideDockIcon,
-                menuBarEnabled: menuBarEnabled,
                 pinnedCockpitAvailable: pinnedCockpitAvailable
             )
             NSApplication.shared.setActivationPolicy(policy)
@@ -705,16 +691,11 @@ extension AgentSessionsApp {
     }
 
     @MainActor
-    private func applyActivationPolicyAndCleanupIfNeeded(hideDockIcon: Bool, menuBarEnabled: Bool) {
+    private func applyActivationPolicyAndCleanupIfNeeded(hideDockIcon: Bool) {
         let pinnedCockpitAvailable = DockIconPreferenceController.isPinnedCockpitAvailable()
-        Self.applyActivationPolicy(
-            hideDockIcon: hideDockIcon,
-            menuBarEnabled: menuBarEnabled,
-            pinnedCockpitAvailable: pinnedCockpitAvailable
-        )
+        Self.applyActivationPolicy(hideDockIcon: hideDockIcon, pinnedCockpitAvailable: pinnedCockpitAvailable)
         let policy = ActivationPolicyDecider.policy(
             hideDockIcon: hideDockIcon,
-            menuBarEnabled: menuBarEnabled,
             pinnedCockpitAvailable: pinnedCockpitAvailable
         )
         if policy == .accessory {
@@ -745,9 +726,8 @@ extension AgentSessionsApp {
             UpdaterController.shared = updaterController
         }
         DeprecatedCockpitDefaultsCleanup.run()
-        setupMenuBarDefaultsObserverIfNeeded()
+        setupDockDefaultsObserverIfNeeded()
         updateUsageModels()
-        startQuotaMeterPresentation()
         // NOTE: the runway $-burn price list is deliberately NOT fetched here. It
         // refreshes lazily, only once the $ presentation is actually used, so the
         // app makes no network call for a feature you never open — which is what
@@ -895,101 +875,40 @@ extension AgentSessionsApp {
         updateUsageModels()
     }
 
-    private func handleMenuBarEnabledChange(_ enabled: Bool) {
-        guard !AppRuntime.isRunningTests else { return }
-        // `MenuBarEnabled` follows the strip (written by the placement coordinator). Losing it
-        // changes only the effective policy below, never the stored "Hide Dock icon" choice.
-        let pinnedCockpitAvailable = DockIconPreferenceController.isPinnedCockpitAvailable()
-        let effectiveHideDockIcon = (enabled || pinnedCockpitAvailable) ? hideDockIcon : false
-        lastObservedMenuBarEnabled = enabled
-        lastObservedHideDockIcon = effectiveHideDockIcon
-        lastObservedPinnedCockpitAvailable = pinnedCockpitAvailable
-        updateUsageModels(menuBarEnabledOverride: enabled)
-        applyActivationPolicyAndCleanupIfNeeded(hideDockIcon: effectiveHideDockIcon, menuBarEnabled: enabled)
-    }
-
     @MainActor
-    private func setupMenuBarDefaultsObserverIfNeeded() {
+    private func setupDockDefaultsObserverIfNeeded() {
         guard !AppRuntime.isRunningTests else { return }
-        guard menuBarDefaultsObserver == nil else { return }
+        guard dockDefaultsObserver == nil else { return }
         let defaults = UserDefaults.standard
-        lastObservedMenuBarEnabled = defaults.object(forKey: PreferencesKey.menuBarEnabled) as? Bool ?? false
         lastObservedHideDockIcon = defaults.object(forKey: PreferencesKey.Advanced.hideDockIcon) as? Bool ?? false
         lastObservedPinnedCockpitAvailable = DockIconPreferenceController.isPinnedCockpitAvailable(defaults: defaults)
 
-        menuBarDefaultsObserver = NotificationCenter.default.addObserver(
+        dockDefaultsObserver = NotificationCenter.default.addObserver(
             forName: UserDefaults.didChangeNotification,
             object: nil,
             queue: .main
         ) { [self] _ in
-            let nextMenuBarEnabled = defaults.object(forKey: PreferencesKey.menuBarEnabled) as? Bool ?? false
-            // Effective, not stored: without the strip or a pinned window the Dock icon shows,
-            // but the user's choice is kept for when the strip returns (e.g. lid reopened).
             let nextHideDockIcon = (defaults.object(forKey: PreferencesKey.Advanced.hideDockIcon) as? Bool ?? false)
                 && DockIconPreferenceController.hasDockHiddenReachability(defaults: defaults)
             let nextPinnedCockpitAvailable = DockIconPreferenceController.isPinnedCockpitAvailable(defaults: defaults)
 
-            guard nextMenuBarEnabled != self.lastObservedMenuBarEnabled
-                || nextHideDockIcon != self.lastObservedHideDockIcon
+            guard nextHideDockIcon != self.lastObservedHideDockIcon
                 || nextPinnedCockpitAvailable != self.lastObservedPinnedCockpitAvailable else { return }
 
-            self.lastObservedMenuBarEnabled = nextMenuBarEnabled
             self.lastObservedHideDockIcon = nextHideDockIcon
             self.lastObservedPinnedCockpitAvailable = nextPinnedCockpitAvailable
-            self.updateUsageModels(menuBarEnabledOverride: nextMenuBarEnabled)
+            self.updateUsageModels()
             Task { @MainActor in
-                self.applyActivationPolicyAndCleanupIfNeeded(
-                    hideDockIcon: nextHideDockIcon,
-                    menuBarEnabled: nextMenuBarEnabled
-                )
+                self.applyActivationPolicyAndCleanupIfNeeded(hideDockIcon: nextHideDockIcon)
             }
         }
     }
 
-    private func updateUsageModels(menuBarEnabledOverride: Bool? = nil) {
+    private func updateUsageModels() {
         guard !AppRuntime.isRunningTests else { return }
         RaphaelLocalSources.configure()
         codexUsageModel.setEnabled(false)
         claudeUsageModel.setEnabled(false)
-    }
-
-    /// Creates the menu bar strip and hands it to the placement coordinator (idempotent).
-    private func startQuotaMeterPresentation() {
-        guard !AppRuntime.isRunningTests else { return }
-        let coordinator = QuotaMeterPresentationCoordinator.shared
-        guard !coordinator.isStarted else { return }
-        let strip = QuotaStripController(codexIndexer: indexer,
-                                         claudeIndexer: claudeIndexer,
-                                         opencodeIndexer: opencodeIndexer,
-                                         activeCodex: activeCodexSessions,
-                                         codexUsage: codexUsageModel,
-                                         claudeUsage: claudeUsageModel,
-                                         unified: unifiedIndexer(), catalog: catalog, workspace: personalLibrary)
-        // The old status item's menu, now opened by clicking the strip (held by the closure).
-        let menuController = StatusItemController(indexer: indexer,
-                                                  claudeIndexer: claudeIndexer,
-                                                  opencodeIndexer: opencodeIndexer,
-                                                  activeSessions: activeCodexSessions,
-                                                  codexStatus: codexUsageModel,
-                                                  claudeStatus: claudeUsageModel)
-        strip.menuProvider = { menuController.makeMenu() }
-        coordinator.onDecisionChange = { [weak coordinator] userInitiated in
-            // `MenuBarEnabled` now means "the strip is on screen": the app's existing
-            // activation-policy logic reads it as menu bar reachability.
-            let presented = coordinator?.isStripPresented ?? false
-            if UserDefaults.standard.bool(forKey: PreferencesKey.menuBarEnabled) != presented {
-                UserDefaults.standard.set(presented, forKey: PreferencesKey.menuBarEnabled)
-            }
-            // Only a user's own change may clear their stored "Hide Dock icon" choice. A display
-            // or lid change only changes the effective policy, so the Dock icon hides again
-            // when the strip comes back.
-            if userInitiated {
-                DockIconPreferenceController.reconcileReachability()
-            }
-        }
-        coordinator.start(stripController: strip, openWindow: {
-            AppWindowRouter.openAgentCockpitWindow?()
-        })
     }
 
     private func setupAnalytics() {
@@ -1326,23 +1245,5 @@ private extension OnboardingWindowPresenter {
     func makeRootView() -> AnyView {
         guard let state else { return AnyView(EmptyView()) }
         return AnyView(OnboardingWindowRoot(state: state))
-    }
-}
-
-// MARK: - Quota Meter placement defaults
-
-extension AgentSessionsApp {
-    /// Runs once per launch, before Sparkle starts (Sparkle writes `SUHasLaunchedBefore`).
-    /// Fresh installs get `automatic`; old menu bar item users get `menuBar`; other existing
-    /// installs keep `floating`.
-    static func applyQuotaMeterPlacementDefaults(defaults: UserDefaults = .standard) {
-        let isFreshInstall = defaults.object(forKey: "SUHasLaunchedBefore") == nil
-            && defaults.object(forKey: "OnboardingFirstLaunchDate") == nil
-        guard let value = QuotaMeterPlacementDefaults.valueToWrite(
-            storedRaw: defaults.string(forKey: PreferencesKey.quotaMeterPlacement),
-            menuBarEnabled: defaults.bool(forKey: PreferencesKey.menuBarEnabled),
-            isFreshInstall: isFreshInstall
-        ) else { return }
-        defaults.set(value.rawValue, forKey: PreferencesKey.quotaMeterPlacement)
     }
 }

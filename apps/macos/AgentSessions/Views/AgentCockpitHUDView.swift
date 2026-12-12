@@ -343,10 +343,9 @@ enum OpenCodeHUDGroup {
         providersShown || openCodeGroupVisible
     }
 
-    /// Rates appear only where the runway would: not when it is set to Always Off,
-    /// and not in a collapsed strip.
-    static func showsRates(visibility: QuotaMeterRunwayVisibility, isStrip: Bool, stripExpanded: Bool) -> Bool {
-        visibility != .alwaysOff && (!isStrip || stripExpanded)
+    /// Rates appear only where the runway would: not when it is set to Always Off.
+    static func showsRates(visibility: QuotaMeterRunwayVisibility) -> Bool {
+        visibility != .alwaysOff
     }
 
     /// The values a view may draw: none when rates are hidden, and none from a
@@ -768,10 +767,7 @@ private final class AgentCockpitHUDDerivedStateModel: ObservableObject {
 
     /// Moved from `AgentCockpitHUDView` (T3) -- the only real callers are this
     /// model's `init` and `rebuildLookupIndexes()`; `AgentCockpitHUDView` keeps
-    /// a thin static forwarder only because `liveSessionSummary(activeCodex:
-    /// codexIndexer:...)` (used by `StatusItemController`/`UsageMenuBar`,
-    /// outside this model entirely) needs a lookup-index build independent of
-    /// any model instance.
+    /// a thin static forwarder for tests that build lookup indexes without a model.
     static func buildSessionLookupIndexes(codexSessions: [Session],
                                           claudeSessions: [Session],
                                           opencodeSessions: [Session] = []) -> SessionLookupIndexes {
@@ -809,27 +805,24 @@ private final class AgentCockpitHUDDerivedStateModel: ObservableObject {
     }
 }
 
-/// Where the Quota Meter view is hosted: the floating window, or the expanded menu bar strip.
-enum QuotaMeterSurface {
-    case window
-    /// Content only: no toolbar, window chrome or right-click controls; always dark;
-    /// counts as pinned for usage polling because the strip stays on screen.
-    case strip
-}
-
 /// The single owner of the usage models' cockpit signal and `Cockpit.hudOpen`. Every Quota
-/// Meter surface on screen registers under its own ID, so a rebuild, a handoff or a second
-/// surface can never clear or overwrite another surface's signal. Applies on the next
-/// run-loop turn, so a handoff (old surface out, new surface in) does not flash "hidden".
+/// Meter window on screen registers under its own ID with its pin state, so a rebuild or a
+/// second window can never clear or overwrite another window's signal. Applies on the next
+/// run-loop turn, so a handoff (old window out, new window in) does not flash "hidden".
 @MainActor
 enum QuotaMeterPollingRegistry {
-    private static var surfaces: [UUID: QuotaMeterPollingSignal.Surface] = [:]
-    private static var applied: QuotaMeterPollingSignal?
+    private struct Signal: Equatable {
+        let visible: Bool
+        let pinned: Bool
+    }
+
+    private static var pinnedByWindow: [UUID: Bool] = [:]
+    private static var applied: Signal?
     private static var applyScheduled = false
 
-    static func set(_ id: UUID, _ surface: QuotaMeterPollingSignal.Surface?) {
-        guard surfaces[id] != surface else { return }
-        surfaces[id] = surface
+    static func set(_ id: UUID, pinned: Bool?) {
+        guard pinnedByWindow[id] != pinned else { return }
+        pinnedByWindow[id] = pinned
         guard !applyScheduled else { return }
         applyScheduled = true
         DispatchQueue.main.async {
@@ -841,7 +834,7 @@ enum QuotaMeterPollingRegistry {
     }
 
     private static func apply() {
-        let signal = QuotaMeterPollingSignal.combine(Array(surfaces.values))
+        let signal = Signal(visible: !pinnedByWindow.isEmpty, pinned: pinnedByWindow.values.contains(true))
         guard signal != applied else { return }
         applied = signal
         UserDefaults.standard.set(signal.visible, forKey: PreferencesKey.Cockpit.hudOpen)
@@ -854,7 +847,6 @@ struct AgentCockpitHUDView: View {
     let codexIndexer: SessionIndexer
     let claudeIndexer: ClaudeSessionIndexer
     let opencodeIndexer: OpenCodeSessionIndexer
-    let surface: QuotaMeterSurface
     @Environment(CodexActiveSessionsModel.self) var activeCodex
 
     @AppStorage(PreferencesKey.Cockpit.codexActiveSessionsEnabled) private var activeEnabled: Bool = true
@@ -977,10 +969,6 @@ struct AgentCockpitHUDView: View {
     @AppStorage(PreferencesKey.quotaMeterHiddenProviders) private var quotaMeterHiddenProvidersRaw = QuotaMeterProviderVisibility.defaultRawValue
     @AppStorage(PreferencesKey.quotaMeterEnlarged) private var quotaMeterEnlarged = false
     @AppStorage(PreferencesKey.quotaMeterChrome) private var quotaMeterChromeRaw = QuotaMeterChrome.onDemand.rawValue
-    @AppStorage(PreferencesKey.quotaMeterPlacement) private var quotaMeterPlacementRaw = QuotaMeterPlacement.floating.rawValue
-    /// Set only inside the menu bar strip.
-    @Environment(\.quotaStripExpanded) private var stripExpanded
-    @Environment(\.quotaStripPopoverReporter) private var reportStripPopover
     @State private var showRunwayPresentationPopover = false
     @State private var showProviderVisibilityPopover = false
     @State private var showChromePopover = false
@@ -989,12 +977,10 @@ struct AgentCockpitHUDView: View {
     @EnvironmentObject private var codexUsageModel: CodexUsageModel
     @EnvironmentObject private var claudeUsageModel: ClaudeUsageModel
 
-    init(codexIndexer: SessionIndexer, claudeIndexer: ClaudeSessionIndexer, opencodeIndexer: OpenCodeSessionIndexer,
-         surface: QuotaMeterSurface = .window) {
+    init(codexIndexer: SessionIndexer, claudeIndexer: ClaudeSessionIndexer, opencodeIndexer: OpenCodeSessionIndexer) {
         self.codexIndexer = codexIndexer
         self.claudeIndexer = claudeIndexer
         self.opencodeIndexer = opencodeIndexer
-        self.surface = surface
         _derivedState = StateObject(
             wrappedValue: AgentCockpitHUDDerivedStateModel(
                 codexIndexer: codexIndexer,
@@ -1005,10 +991,6 @@ struct AgentCockpitHUDView: View {
         )
     }
 
-    private var pollingSurface: QuotaMeterPollingSignal.Surface {
-        surface == .strip ? .strip : .window(pinned: isPinned)
-    }
-
     var body: some View {
         hudContent
             .environment(\.colorScheme, .dark)
@@ -1017,12 +999,12 @@ struct AgentCockpitHUDView: View {
             activeCodex.setCockpitWindowVisible(true, consumerID: activeConsumerID)
             CodexUsageModel.shared.setAppActive(NSApp.isActive)
             ClaudeUsageModel.shared.setAppActive(NSApp.isActive)
-            QuotaMeterPollingRegistry.set(activeConsumerID, pollingSurface)
+            QuotaMeterPollingRegistry.set(activeConsumerID, pinned: isPinned)
         }
         .onDisappear {
             activeCodex.setCockpitWindowVisible(false, consumerID: activeConsumerID)
             activeCodex.setCockpitConsumerVisible(false, consumerID: activeConsumerID)
-            QuotaMeterPollingRegistry.set(activeConsumerID, nil)
+            QuotaMeterPollingRegistry.set(activeConsumerID, pinned: nil)
             cancelCompactToolbarRevealTask()
             cancelCompactToolbarHideTask()
         }
@@ -1035,7 +1017,7 @@ struct AgentCockpitHUDView: View {
             ClaudeUsageModel.shared.setAppActive(false)
         }
         .onChange(of: isPinned) { _, _ in
-            QuotaMeterPollingRegistry.set(activeConsumerID, pollingSurface)
+            QuotaMeterPollingRegistry.set(activeConsumerID, pinned: isPinned)
         }
     }
 
@@ -1122,25 +1104,13 @@ struct AgentCockpitHUDView: View {
             refreshPresentationState(canonicalRows: latestCanonicalRows, snapshotTimestamp: presentationTimestamp)
         }
         .onHover { hovering in
-            guard surface == .window else { return }
             handleCompactWindowHoverChange(hovering)
         }
         // Dismissing a popover from outside the HUD produces no hover event, so
         // re-run the collapse decision once it closes.
         .onChange(of: isToolbarPopoverOpen) { _, open in
-            // The strip owns its open/close; it only needs to know a popover is up. Its header
-            // must not run the window's hover-collapse (the strip never reports hover).
-            if surface == .strip {
-                reportStripPopover?(open)
-                return
-            }
             guard !open, !isPointerInsideWindow else { return }
             handleCompactWindowHoverChange(false)
-        }
-        // The strip's right-click toolbar goes away when the strip collapses.
-        .onChange(of: stripExpanded) { _, expanded in
-            guard surface == .strip, expanded == false, demandRevealed else { return }
-            demandRevealed = false
         }
         // The mode is changed *from the toolbar*, so the new mode must not yank
         // the toolbar — and the popover anchored to it — out from under the
@@ -1160,11 +1130,11 @@ struct AgentCockpitHUDView: View {
         // Both are overlays, never members of the layout: the no-expansion
         // promise of .onDemand is structural, not a rule a later edit has to
         // remember.
-        .applyIf(surface == .strip || quotaMeterChrome.respondsToRightClick) { view in
+        .applyIf(quotaMeterChrome.respondsToRightClick) { view in
             view.overlay(HUDRightClickCatcher(onRightClick: revealChromeOnDemand))
         }
         .overlay(alignment: .bottom) {
-            if surface == .window && showsRightClickHint {
+            if showsRightClickHint {
                 HUDRightClickHintPill()
                     .padding(.bottom, 6)
                     .transition(.opacity)
@@ -1184,19 +1154,6 @@ struct AgentCockpitHUDView: View {
     private func configuredHUDContent(snapshot: HUDRowsSnapshot,
                                       displayState: HUDPresentationState,
                                       showsCompactToolbar: Bool) -> AnyView {
-        if surface == .strip {
-            // The strip draws its own black notch shape around this content.
-            return AnyView(
-                hudStack(snapshot: snapshot, displayState: displayState, showsCompactToolbar: demandRevealed)
-                    .fixedSize()
-                    .background(
-                        CockpitWindowVisibilityObserver { isVisible in
-                            handleWindowVisibilityChange(isVisible: isVisible)
-                        } onKeyWindowChanged: { _ in }
-                        .allowsHitTesting(false)
-                    )
-            )
-        }
         return AnyView(
             hudStack(
                 snapshot: snapshot,
@@ -1255,9 +1212,7 @@ struct AgentCockpitHUDView: View {
 
             localActivityRows(displayState.rowsForDisplay)
 
-            if surface == .window {
-                hiddenShortcuts
-            }
+            hiddenShortcuts
         }
     }
 
@@ -1336,8 +1291,7 @@ struct AgentCockpitHUDView: View {
     /// Explicit reveal on right-click. The hint keeps recurring on later hovers —
     /// right-click is the only route to the toolbar, so the reminder never retires.
     private func revealChromeOnDemand() {
-        // The strip has no hover chrome: right-click is always its way to the toolbar.
-        guard surface == .strip || quotaMeterChrome.respondsToRightClick else { return }
+        guard quotaMeterChrome.respondsToRightClick else { return }
         cancelCompactToolbarHideTask()
         guard !demandRevealed else { return }
         withAnimation(.easeInOut(duration: 0.2)) {
@@ -1362,7 +1316,7 @@ struct AgentCockpitHUDView: View {
             Spacer()
             cockpitOpenButton
             cockpitSettingsButton
-            if surface == .window { cockpitPinButton }
+            cockpitPinButton
         }
         .padding(LayoutTokens.md)
     }
@@ -1634,44 +1588,11 @@ struct AgentCockpitHUDView: View {
             if showProbe {
                 cockpitProbeButton
             }
-            if surface == .window {
-                cockpitChromeButton
-            }
+            cockpitChromeButton
             toolbarHairline
-            if surface == .window {
-                cockpitMoveToMenuBarButton
-                cockpitPinButton
-            } else {
-                // The strip hides Pin (the stored preference is unchanged) and offers the
-                // way back to the floating window instead.
-                cockpitMoveToFloatingButton
-            }
+            cockpitPinButton
         }
         .fixedSize(horizontal: true, vertical: false)
-    }
-
-    /// Switches the Quota Meter to the notch (placement `menuBar`).
-    private var cockpitMoveToMenuBarButton: some View {
-        Button {
-            quotaMeterPlacementRaw = QuotaMeterPlacement.menuBar.rawValue
-        } label: {
-            NotchGlyph()
-        }
-        .buttonStyle(HUDIconButtonStyle(isOn: false, tint: nil))
-        .help("Move Quota Meter to Notch")
-        .accessibilityLabel("Move Quota Meter to Notch")
-    }
-
-    /// Switches the Quota Meter back to the floating window (placement `floating`).
-    private var cockpitMoveToFloatingButton: some View {
-        Button {
-            quotaMeterPlacementRaw = QuotaMeterPlacement.floating.rawValue
-        } label: {
-            Image(systemName: "macwindow")
-                .font(.system(size: 11, weight: .semibold))
-        }
-        .buttonStyle(HUDIconButtonStyle(isOn: false, tint: nil))
-        .help("Move Quota Meter to Desktop")
     }
 
     /// The Quota Meter's chrome strips `.titled` and disables the standard
@@ -1869,129 +1790,6 @@ struct AgentCockpitHUDView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
-    }
-
-    static func liveSessionSummary(activeCodex: CodexActiveSessionsModel) -> HUDLiveSessionSummary {
-        let presences = displayableLiveSummaryPresences(from: activeCodex.presences, lookupIndexes: nil)
-        let activeCount = presences.reduce(into: 0) { count, presence in
-            if activeCodex.liveState(for: presence) == .activeWorking {
-                count += 1
-            }
-        }
-        let waitingCount = max(0, presences.count - activeCount)
-        return HUDLiveSessionSummary(activeCount: activeCount, waitingCount: waitingCount)
-    }
-
-    static func liveSessionSummary(activeCodex: CodexActiveSessionsModel,
-                                   lookupIndexes: SessionLookupIndexes?) -> HUDLiveSessionSummary {
-        let presences = displayableLiveSummaryPresences(from: activeCodex.presences, lookupIndexes: lookupIndexes)
-        let activeCount = presences.reduce(into: 0) { count, presence in
-            if activeCodex.liveState(for: presence) == .activeWorking {
-                count += 1
-            }
-        }
-        let waitingCount = max(0, presences.count - activeCount)
-        return HUDLiveSessionSummary(activeCount: activeCount, waitingCount: waitingCount)
-    }
-
-    static func liveSessionSummary(activeCodex: CodexActiveSessionsModel,
-                                   codexIndexer: SessionIndexer,
-                                   claudeIndexer: ClaudeSessionIndexer,
-                                   opencodeIndexer: OpenCodeSessionIndexer) -> HUDLiveSessionSummary {
-        liveSessionSummary(
-            activeCodex: activeCodex,
-            lookupIndexes: buildSessionLookupIndexes(
-                codexSessions: codexIndexer.allSessions,
-                claudeSessions: claudeIndexer.allSessions,
-                opencodeSessions: opencodeIndexer.allSessions
-            )
-        )
-    }
-
-    private static func displayableLiveSummaryPresences(from presences: [CodexActivePresence],
-                                                        lookupIndexes: SessionLookupIndexes?) -> [CodexActivePresence] {
-        let supportedSources: Set<SessionSource> = [.codex, .claude, .opencode]
-        let showProbes = UserDefaults.standard.bool(forKey: PreferencesKey.Cockpit.showProbeSessionsInHUD)
-        let filtered = presences.filter { presence in
-            guard supportedSources.contains(presence.source) else { return false }
-            if !showProbes {
-                if CodexProbeConfig.isProbeWorkingDirectory(presence.workspaceRoot)
-                    || ClaudeProbeConfig.isProbeWorkingDirectory(presence.workspaceRoot) {
-                    return false
-                }
-            }
-            let hasWorkspaceMatch = hasWorkspaceMatchForSummary(presence, lookupIndexes: lookupIndexes)
-            return !Self.shouldHideUnresolvedPresencePlaceholder(
-                presence,
-                resolvedSession: nil,
-                hasWorkspaceMatch: hasWorkspaceMatch
-            )
-        }
-
-        let coalesced = CodexActiveSessionsModel.coalescePresencesByTTY(filtered)
-        var byKey: [String: CodexActivePresence] = [:]
-        byKey.reserveCapacity(coalesced.count)
-        for presence in coalesced {
-            let key = liveSummaryPresenceKey(for: presence)
-            byKey[key] = preferredLiveSummaryPresence(existing: byKey[key], incoming: presence)
-        }
-        return Array(byKey.values)
-    }
-
-    private static func hasWorkspaceMatchForSummary(_ presence: CodexActivePresence,
-                                                    lookupIndexes: SessionLookupIndexes?) -> Bool {
-        guard let lookupIndexes else { return false }
-        return Self.resolveByWorkspace(
-            presence.workspaceRoot,
-            source: presence.source,
-            lookupIndexes: lookupIndexes
-        ) != nil
-    }
-
-    private static func liveSummaryPresenceKey(for presence: CodexActivePresence) -> String {
-        if let sessionID = presence.sessionId?.trimmingCharacters(in: .whitespacesAndNewlines),
-           !sessionID.isEmpty {
-            return CodexActiveSessionsModel.sessionLookupKey(source: presence.source, sessionId: sessionID)
-        }
-        if let logPath = presence.sessionLogPath?.trimmingCharacters(in: .whitespacesAndNewlines),
-           !logPath.isEmpty {
-            return CodexActiveSessionsModel.logLookupKey(
-                source: presence.source,
-                normalizedPath: CodexActiveSessionsModel.normalizePath(logPath)
-            )
-        }
-        if let tty = normalizeTTY(presence.tty) {
-            return "\(presence.source.rawValue)|tty:\(tty)"
-        }
-        if let workspace = normalizedWorkingDirectory(presence.workspaceRoot), !workspace.isEmpty {
-            return workspaceLookupKey(source: presence.source, normalizedPath: workspace)
-        }
-        if let sourceFilePath = presence.sourceFilePath?.trimmingCharacters(in: .whitespacesAndNewlines),
-           !sourceFilePath.isEmpty {
-            return "\(presence.source.rawValue)|src:\(CodexActiveSessionsModel.normalizePath(sourceFilePath))"
-        }
-        if let pid = presence.pid {
-            return "\(presence.source.rawValue)|pid:\(pid)"
-        }
-        return CodexActiveSessionsModel.presenceKey(for: presence)
-    }
-
-    private static func preferredLiveSummaryPresence(existing: CodexActivePresence?,
-                                                     incoming: CodexActivePresence) -> CodexActivePresence {
-        guard let existing else { return incoming }
-        let existingSeen = existing.lastSeenAt ?? .distantPast
-        let incomingSeen = incoming.lastSeenAt ?? .distantPast
-        if incomingSeen != existingSeen {
-            return incomingSeen > existingSeen ? incoming : existing
-        }
-        let existingHasJoin = (existing.sessionId?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false)
-            || (existing.sessionLogPath?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false)
-        let incomingHasJoin = (incoming.sessionId?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false)
-            || (incoming.sessionLogPath?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false)
-        if existingHasJoin != incomingHasJoin {
-            return incomingHasJoin ? incoming : existing
-        }
-        return existing
     }
 
     static func makeRowsSnapshot(codexSessions: [Session],
@@ -2743,10 +2541,7 @@ struct AgentCockpitHUDView: View {
 
     /// Moved to `AgentCockpitHUDDerivedStateModel` (T3) -- the only real
     /// callers are that model's `init`/`rebuildLookupIndexes()`. This
-    /// forwarder stays because `liveSessionSummary(activeCodex:codexIndexer:...)`
-    /// below needs a lookup-index build independent of any model instance
-    /// (it's also called from `StatusItemController`/`UsageMenuBar`, outside
-    /// the HUD's derived-state model entirely).
+    /// forwarder lets tests build lookup indexes without a model instance.
     static func buildSessionLookupIndexes(codexSessions: [Session],
                                           claudeSessions: [Session],
                                           opencodeSessions: [Session] = []) -> SessionLookupIndexes {
@@ -3213,7 +3008,7 @@ func appendingClaudeCloudRows(to snapshot: CodexRunwaySnapshot?,
         // No quota snapshot at all — Claude usage may be unfetched, at 0%, or its
         // reset text unparsable. Cloud rows must still show, so synthesise a carrier.
         // Only `baseline.rateUnit` is ever read on this path (the rate cell and the
-        // layout widths); nothing consumes the other baseline fields in the strip.
+        // layout widths); nothing consumes the other baseline fields in the panel.
         // Do not reuse this snapshot for anything that reads them.
         let now = Date()
         return CodexRunwaySnapshot(
@@ -4046,16 +3841,12 @@ private struct HUDLimitsRowsPanel: View {
     /// OpenCode session rates: this panel reports what it shows and draws the
     /// sampler's snapshot. Injectable for tests.
     var rateStore: OpenCodeRateStore = .shared
-    /// nil outside the menu bar strip; inside it, whether the strip is expanded.
-    @Environment(\.quotaStripExpanded) private var stripExpanded
     /// This surface's identity in the rate store's demand.
     @State private var rateSurfaceID = UUID()
 
-    /// Whether this surface draws OpenCode rates at all (Always Off, collapsed strip).
+    /// Whether this surface draws OpenCode rates at all (not when Always Off).
     private var showsOpenCodeRates: Bool {
-        OpenCodeHUDGroup.showsRates(visibility: runwayVisibility,
-                                    isStrip: stripExpanded != nil,
-                                    stripExpanded: stripExpanded == true)
+        OpenCodeHUDGroup.showsRates(visibility: runwayVisibility)
     }
 
     /// What this surface asks the sampler for; nil when it shows no OpenCode rates.
@@ -4158,7 +3949,7 @@ private struct HUDLimitsRowsPanel: View {
         var snapshot = source == .claude ? claudeRunwaySnapshot : codexRunwaySnapshot
         if source == .claude {
             // Read during body evaluation on purpose: `ClaudeCloudLiveModel` is
-            // @Observable, so this registers a dependency and the strip updates the
+            // @Observable, so this registers a dependency and the panel updates the
             // moment the poll lands — independent of the HUD rebuild gate, which is
             // what starved these rows before.
             snapshot = appendingClaudeCloudRows(to: snapshot,
@@ -4356,7 +4147,7 @@ private struct HUDLimitsRowsPanel: View {
             detectionEnabled: detectionEnabled,
             openCodeEnabled: openCodeAgentEnabled,
             // Gated here as well as in the demand: a populated snapshot must not
-            // stay on screen once rates are switched off or the strip collapses.
+            // stay on screen once rates are switched off.
             rates: OpenCodeHUDGroup.displayedRates(snapshot: rateStore.snapshot,
                                                    presentation: presentation,
                                                    showsRates: showsOpenCodeRates),
@@ -4899,9 +4690,9 @@ enum HUDLimitsRowsPanelTestHost {
         )
     }
 
-    /// With an injected rate store and strip state (nil = a window surface).
+    /// With an injected rate store.
     static func view(activeRows: [HUDRow], detectionEnabled: Bool,
-                     rateStore: OpenCodeRateStore, stripExpanded: Bool?) -> AnyView {
+                     rateStore: OpenCodeRateStore) -> AnyView {
         AnyView(
             HUDLimitsRowsPanel(
                 activeRows: activeRows,
@@ -4910,7 +4701,6 @@ enum HUDLimitsRowsPanelTestHost {
                 hiddenProvidersRaw: .constant(QuotaMeterProviderVisibility.defaultRawValue),
                 rateStore: rateStore
             )
-            .environment(\.quotaStripExpanded, stripExpanded)
             .environmentObject(CodexUsageModel.shared)
             .environmentObject(ClaudeUsageModel.shared)
         )
@@ -5053,10 +4843,9 @@ private struct HUDRunwayPanel: View {
     // burning — an empty/idle/waiting bar ignores the tick, so a static runway
     // now issues zero periodic wakeups instead of 75/min. Reduce Motion pauses it.
     @StateObject private var shimmer = RunwayShimmerTicker()
-    @Environment(\.quotaStripExpanded) private var stripExpanded
 
-    /// Reduce Motion pauses the shimmer, and so does a collapsed (hidden) menu bar strip.
-    private var shimmerAllowed: Bool { !reduceMotion && stripExpanded != false }
+    /// Reduce Motion pauses the shimmer.
+    private var shimmerAllowed: Bool { !reduceMotion }
 
     /// A row whose load bar is actually filled and animated. Waiting/idle rows
     /// keep an empty track, so they need no shimmer.
@@ -5137,8 +4926,6 @@ private struct HUDRunwayPanel: View {
         .onDisappear { shimmer.setActive(false) }
         .onChange(of: hasAnimatedBar) { _, active in shimmer.setActive(active && shimmerAllowed) }
         .onChange(of: reduceMotion) { _, _ in shimmer.setActive(hasAnimatedBar && shimmerAllowed) }
-        // In the collapsed menu bar strip the panel is loaded but hidden: no shimmer timer.
-        .onChange(of: stripExpanded) { _, _ in shimmer.setActive(hasAnimatedBar && shimmerAllowed) }
     }
 
     /// Burn-rate cell. A finished session shows a calm dash; everything else
@@ -5922,9 +5709,6 @@ private func runwayLensLabel(_ text: String, active: Bool) -> some View {
 
 private struct HUDLimitsProviderText: View {
     let entry: HUDLimitsProviderEntry
-    /// Inside the menu bar strip: healthy percents use the wings' green, so the number you
-    /// hovered keeps its colour when the panel opens. nil (floating window) changes nothing.
-    @Environment(\.quotaStripExpanded) private var stripExpanded
     let mode: UsageDisplayMode
     var showResets: Bool = true
     var onlyBottleneck: Bool = false
@@ -5978,7 +5762,6 @@ private struct HUDLimitsProviderText: View {
     }
     private func percentColor(left: Int, absent: Bool, stale: Bool) -> Color {
         if absent || stale { return .secondary }
-        if stripExpanded != nil, left >= 30 { return QuotaStripPalette.healthy }
         return hudPctColor(left)
     }
 

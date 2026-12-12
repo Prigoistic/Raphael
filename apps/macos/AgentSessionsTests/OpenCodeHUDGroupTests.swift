@@ -209,17 +209,16 @@ final class OpenCodeHUDGroupTests: XCTestCase {
     }
 
     func testAlwaysOffHidesExistingRate() {
-        XCTAssertFalse(OpenCodeHUDGroup.showsRates(visibility: .alwaysOff, isStrip: false, stripExpanded: false))
+        XCTAssertFalse(OpenCodeHUDGroup.showsRates(visibility: .alwaysOff))
         let snapshot = OpenCodeRateSnapshot(databasePath: "/x", presentation: .token, demandRevision: 1, version: 1,
                                             values: ["ses_a": .rate(1, .tokensPerHour)])
         XCTAssertEqual(OpenCodeHUDGroup.displayedRates(snapshot: snapshot, presentation: .token, showsRates: false), [:],
                        "a populated snapshot is not shown once rates are off")
     }
 
-    func testCollapsedStripHidesExistingRate() {
-        XCTAssertFalse(OpenCodeHUDGroup.showsRates(visibility: .automatic, isStrip: true, stripExpanded: false))
-        XCTAssertTrue(OpenCodeHUDGroup.showsRates(visibility: .automatic, isStrip: true, stripExpanded: true))
-        XCTAssertTrue(OpenCodeHUDGroup.showsRates(visibility: .alwaysOn, isStrip: false, stripExpanded: false))
+    func testRatesShowUnlessAlwaysOff() {
+        XCTAssertTrue(OpenCodeHUDGroup.showsRates(visibility: .automatic))
+        XCTAssertTrue(OpenCodeHUDGroup.showsRates(visibility: .alwaysOn))
     }
 
     func testSnapshotForOtherPresentationIgnored() {
@@ -333,22 +332,17 @@ final class OpenCodeHUDGroupTests: XCTestCase {
 
     func testAlwaysOffReportsNoDemand() throws {
         let rows = [rateRow("w", session: "ses_w")]
-        let on = mountForDemand(rows: rows, store: OpenCodeRateStore(), visibility: .automatic, stripExpanded: nil)
+        let on = mountForDemand(rows: rows, store: OpenCodeRateStore(), visibility: .automatic)
         XCTAssertNotNil(on.mounted, "positive control: the same mount reports demand when rates are on")
-        let off = mountForDemand(rows: rows, store: OpenCodeRateStore(), visibility: .alwaysOff, stripExpanded: nil)
+        let off = mountForDemand(rows: rows, store: OpenCodeRateStore(), visibility: .alwaysOff)
         XCTAssertNil(off.mounted)
     }
 
-    func testMountedStripReportsDemandOnlyWhenExpanded() throws {
+    func testMountedPanelReportsDemandUntilRemoved() throws {
         let rows = [rateRow("w", session: "ses_w")]
-        let expected = OpenCodeRateDemand(sessions: ["ses_w": true])
-        XCTAssertNil(mountForDemand(rows: rows, store: OpenCodeRateStore(), visibility: .automatic, stripExpanded: false).mounted,
-                     "a collapsed strip shows no rates and asks for none")
-        let expanded = mountForDemand(rows: rows, store: OpenCodeRateStore(), visibility: .automatic, stripExpanded: true)
-        XCTAssertEqual(expanded.mounted, expected)
-        XCTAssertNil(expanded.removed, "removing the surface withdraws its demand")
-        XCTAssertEqual(mountForDemand(rows: rows, store: OpenCodeRateStore(), visibility: .automatic, stripExpanded: nil).mounted,
-                       expected)
+        let mounted = mountForDemand(rows: rows, store: OpenCodeRateStore(), visibility: .automatic)
+        XCTAssertEqual(mounted.mounted, OpenCodeRateDemand(sessions: ["ses_w": true]))
+        XCTAssertNil(mounted.removed, "removing the surface withdraws its demand")
     }
 
     func testNewStringsHaveChineseTranslations() throws {
@@ -369,8 +363,7 @@ final class OpenCodeHUDGroupTests: XCTestCase {
     /// the store's demand while it is mounted and after it is removed.
     @discardableResult
     private func mountForDemand(rows: [HUDRow], store: OpenCodeRateStore,
-                                visibility: QuotaMeterRunwayVisibility,
-                                stripExpanded: Bool?) -> (mounted: OpenCodeRateDemand?, removed: OpenCodeRateDemand?) {
+                                visibility: QuotaMeterRunwayVisibility) -> (mounted: OpenCodeRateDemand?, removed: OpenCodeRateDemand?) {
         let defaults = UserDefaults.standard
         let keys = [PreferencesKey.Agents.openCodeEnabled, PreferencesKey.quotaMeterRunwayVisibility]
         let saved = keys.map { defaults.object(forKey: $0) }
@@ -382,7 +375,7 @@ final class OpenCodeHUDGroupTests: XCTestCase {
         defaults.set(true, forKey: PreferencesKey.Agents.openCodeEnabled)
         defaults.set(visibility.rawValue, forKey: PreferencesKey.quotaMeterRunwayVisibility)
         let host = NSHostingView(rootView: HUDLimitsRowsPanelTestHost.view(
-            activeRows: rows, detectionEnabled: true, rateStore: store, stripExpanded: stripExpanded)
+            activeRows: rows, detectionEnabled: true, rateStore: store)
             .frame(width: 380))
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 380, height: 300),
                               styleMask: .borderless, backing: .buffered, defer: false)

@@ -51,7 +51,7 @@ The mark is the archangel's wing in flat gold on a #1c1c1e rounded tile with a
 1 px white inner hairline at 10%, with no gradient or shine. At 24 px and below
 a simplified two-curve blade replaces the feathered wing. `RaphaelWing` holds
 the path; `RaphaelMark` draws it in the app and `RaphaelBrand` sets it beside
-"Raphael" in the system font (sidebar, notch strip, About).
+"Raphael" in the system font (sidebar, About).
 `apps/macos/scripts/generate_raphael_icon.swift` draws the ten icon sizes and
 the in-app mark from the same path:
 
