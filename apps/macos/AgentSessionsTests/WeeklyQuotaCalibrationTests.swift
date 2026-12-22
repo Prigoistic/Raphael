@@ -1847,6 +1847,20 @@ final class WeeklyQuotaBootstrapCacheTests: XCTestCase {
             to: root.appendingPathComponent(name), atomically: true, encoding: .utf8)
     }
 
+    /// `RunwayPriceTable.shared` adopts newer prices from the network, so a test that
+    /// asserts dollars brings its own table.
+    private func makeStore(prices: RunwayPriceTable) -> WeeklyQuotaCalibrationStore {
+        WeeklyQuotaCalibrationStore.makeForTesting(
+            launchedAt: t0,
+            scanRunner: { _, root, reset, minutes, used, _, now, account, cancelled in
+                CodexWeeklyQuotaBootstrapScanner.scan(
+                    root: root, resetsAt: reset, windowMinutes: minutes,
+                    usedPercentPoints: used, priceTable: prices, now: now,
+                    expectedAccountHash: account, shouldCancel: cancelled)
+            },
+            priceRevisionProvider: { prices.rateRevision(forProvider: $0) })
+    }
+
     private func waitForScan(_ store: WeeklyQuotaCalibrationStore, provider: String) {
         let deadline = Date().addingTimeInterval(5)
         while Date() < deadline {
@@ -2180,7 +2194,7 @@ final class WeeklyQuotaBootstrapCacheTests: XCTestCase {
         try writeTranscript(outputTokens: 1_000_000, resetsAt: resetsAt,
                             at: t0.addingTimeInterval(3600))
 
-        let store = WeeklyQuotaCalibrationStore.makeForTesting(launchedAt: t0)
+        let store = makeStore(prices: .makeForTesting())
         store.ensureBootstrap(provider: "codex", root: root, resetsAt: resetsAt,
                               windowMinutes: 10080, usedPercentPoints: 6,
                               accountHash: codexAccountHash,
@@ -2283,15 +2297,7 @@ final class WeeklyQuotaBootstrapCacheTests: XCTestCase {
         models.removeValue(forKey: "gpt-6.1-sol")
         old["models"] = models
         XCTAssertTrue(prices.loadForTesting(json: try JSONSerialization.data(withJSONObject: old)))
-        let store = WeeklyQuotaCalibrationStore.makeForTesting(
-            launchedAt: t0,
-            scanRunner: { _, root, reset, minutes, used, _, now, account, cancelled in
-                CodexWeeklyQuotaBootstrapScanner.scan(
-                    root: root, resetsAt: reset, windowMinutes: minutes,
-                    usedPercentPoints: used, priceTable: prices, now: now,
-                    expectedAccountHash: account, shouldCancel: cancelled)
-            },
-            priceRevisionProvider: { prices.rateRevision(forProvider: $0) })
+        let store = makeStore(prices: prices)
         func ensure() {
             store.ensureBootstrap(provider: "codex", root: root, resetsAt: resetsAt,
                                   windowMinutes: 10080, usedPercentPoints: 6,
@@ -2451,7 +2457,7 @@ final class WeeklyQuotaBootstrapCacheTests: XCTestCase {
         try writeTranscript(outputTokens: 1_000_000, resetsAt: resetsAt,
                             at: t0.addingTimeInterval(3600))
 
-        let store = WeeklyQuotaCalibrationStore.makeForTesting(launchedAt: t0)
+        let store = makeStore(prices: .makeForTesting())
         store.ensureBootstrap(provider: "codex", root: root, resetsAt: resetsAt,
                               windowMinutes: 10080, usedPercentPoints: 6,
                               accountHash: codexAccountHash,
