@@ -67,6 +67,31 @@ jobs:
       - run: scripts/release_smoke.sh dist/Raphael.dmg "$VERSION"
         env:
           VERSION: ${{ needs.check.outputs.version }}
+      # Temporary, like the pull_request trigger: a look at the app that was built.
+      - name: Take pictures of the running app
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir pictures
+          fixtures=Resources/Fixtures/stage0/agents
+          for language in en zh-Hans; do
+            home="$(mktemp -d)"
+            mkdir -p "$home/.codex/sessions/2026/08/03" "$home/.codex/memories" "$home/.claude/projects/-tmp"
+            cp "$fixtures/codex/small.jsonl" "$home/.codex/sessions/2026/08/03/rollout-2026-08-03T10-48-56-019fc8be-3658-7ca3-9e29-000000000000.jsonl"
+            cp "$fixtures/claude/small.jsonl" "$home/.claude/projects/-tmp/ses_stage0_small.jsonl"
+            printf '# Retry policy\n\nBack off for two seconds, then double it.\n' > "$home/.codex/memories/retry.md"
+            printf '# House rules\n\nWrite the test first.\n' > "$home/.claude/CLAUDE.md"
+            HOME="$home" CFFIXED_USER_HOME="$home" dist/Raphael.app/Contents/MacOS/Raphael -AppleLanguages "($language)" > "pictures/$language.log" 2>&1 &
+            pid=$!
+            sleep 45
+            screencapture -x "pictures/$language.png" || true
+            kill "$pid"; wait "$pid" || true
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: pictures
+          path: apps/macos/pictures
+          retention-days: 3
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Raphael-dmg
