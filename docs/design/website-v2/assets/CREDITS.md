@@ -1,0 +1,2 @@
+- The School of Athens, Raphael, 1509 to 1511. Public domain, Wikimedia Commons.
+- Instrument Sans and JetBrains Mono, SIL Open Font License 1.1, texts beside the fonts.

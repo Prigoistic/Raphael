@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Raphael. Your agents share one memory</title>
+<meta name="description" content="Raphael runs your coding agents side by side and gives them one memory, kept on your Mac.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="name" href="#main"><span class="wing" data-wing></span>Raphael</a>
+  <nav aria-label="Main"><a href="#memory">Memory</a><a href="#agents">Agents</a><a href="#app">App</a><a href="#questions">Questions</a></nav>
+  <a class="btn small" href="#join">Join the waitlist</a>
+</header>
+
+<main id="main">
+<section class="hero">
+  <div class="intro">
+    <h1>Your agents share<br>one memory.</h1>
+    <div>
+      <p>Work something out with Claude, and Codex already knows it. Raphael runs your coding agents side by side and remembers what they learn, on your Mac.</p>
+      <form class="join" data-join><label class="sr" for="mail1">Email address</label><input id="mail1" type="email" required placeholder="you@example.com" autocomplete="email"><button class="btn">Join the waitlist</button><output></output></form>
+    </div>
+  </div>
+  <div class="stage" role="img" aria-label="Plato and Aristotle in Raphael's School of Athens. On their left, Claude Code records a decision on Monday. On their right, Codex uses it on Thursday.">
+    <div class="term left" aria-hidden="true">
+      <div class="bar"><i class="mk claude"></i><b>Claude Code</b><span>Monday</span></div>
+      <pre><span class="in">&gt; Retries keep piling up on the upload queue.</span>
+
+<span class="dot">●</span> Every client waits the same two seconds,
+  so they all come back at once.
+
+<span class="dot">●</span> Adding a random delay to each retry.
+  <em>12 added, 3 removed</em>
+
+<span class="gold">◆ Kept: retry with a random delay</span></pre>
+    </div>
+    <div class="term right" aria-hidden="true">
+      <div class="bar"><i class="mk codex"></i><b>Codex</b><span>Thursday</span></div>
+      <pre><span class="in">&gt; Add retries to the email sender.</span>
+
+<span class="gold">◆ From Monday, with Claude Code</span>
+  <span class="gold">retry with a random delay</span>
+
+<span class="dot">•</span> Using the same rule as the upload queue,
+  so the senders don't all return at once.
+  <em>9 added</em></pre>
+    </div>
+  </div>
+</section>
+
+<section class="ask" id="memory">
+  <div class="head"><h2>Say it once.</h2><p>Ask any agent. It answers from what you decided before, and shows you where that came from.</p></div>
+  <div class="controls">
+    <div class="pick" role="group" aria-label="Question" data-questions></div>
+    <div class="pick agents" role="group" aria-label="Agent" data-agents></div>
+  </div>
+  <div class="answer">
+    <div class="term flat"><div class="bar"><i class="mk" data-amark></i><b data-aname></b><span>Today</span></div><pre data-aout aria-live="polite"></pre></div>
+    <figure class="source"><figcaption data-shead></figcaption><blockquote data-sbody></blockquote></figure>
+  </div>
+</section>
+
+<section class="keeps">
+  <div class="art" role="img" aria-label="Detail of the School of Athens: a man writing on a block of stone"></div>
+  <div class="text">
+    <h2>It writes down what matters.</h2>
+    <p>Raphael reads the sessions your agents already save. You don't tag, file or tidy anything.</p>
+    <dl>
+      <div><dt>Decisions</dt><dd>Retry with a random delay, and why</dd></div>
+      <div><dt>Preferences</dt><dd>Tests sit next to the code they test</dd></div>
+      <div><dt>Files</dt><dd>Which session changed what</dd></div>
+      <div><dt>Conversations</dt><dd>Every word, one search away</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="any" id="agents">
+  <p class="list"><b>Claude Code</b> <b>Codex</b> <b>Antigravity</b> <span>Grok</span> <span>OpenCode</span></p>
+  <div class="cols">
+    <p><strong>Type <kbd>/raphael</kbd> in any of them.</strong> It brings a past conversation into the one you're in, even if a different agent had it.</p>
+    <p><strong>Works with Raphael closed.</strong> The memory runs on its own, so it answers in the Codex app or your own terminal too.</p>
+    <p><strong>Grok and OpenCode come next.</strong> They can already search. Reading their own sessions is on the way.</p>
+  </div>
+</section>
+
+<section class="app" id="app">
+  <div class="head"><h2>See who needs you.</h2><p>Real terminals, one window. Agents that are waiting come first. Pick one.</p></div>
+  <div class="paint"><div class="win">
+    <aside><div class="lights"><i></i><i></i><i></i></div><div data-sessions></div><div class="foot"><span class="wing" data-wing></span>1,204 notes</div></aside>
+    <div class="panes" data-panes></div>
+  </div></div>
+</section>
+
+<section class="graph">
+  <div class="text"><h2>Follow a thought back.</h2><p>Every session, file and decision in a project, and how they connect. Point at one.</p><p class="say" data-gsay></p></div>
+  <svg viewBox="0 0 760 520" data-graph role="group" aria-label="Map of the project orbit"></svg>
+</section>
+
+<section class="quit">
+  <div class="text">
+    <h2>Quit Raphael.<br>Your agents keep going.</h2>
+    <p>They run beside the app, not inside it. Close it, open it again, and pick up where they are.</p>
+    <button class="btn" data-quit>Quit Raphael <kbd>⌘Q</kbd></button>
+    <p class="note">We're building the next part now: agents that also survive updates and restarts, and agents on your own machines over SSH.</p>
+  </div>
+  <div class="desk">
+    <div class="mini" data-mini><div class="lights"><i></i><i></i><i></i></div><div class="minis"><p><i class="mk claude"></i>Random delay on retries</p><p><i class="mk codex"></i>Review the retry change</p><p><i class="mk agy"></i>Tidy the sidebar</p></div></div>
+    <table><caption class="sr">Running agents</caption><tbody data-procs></tbody></table>
+  </div>
+</section>
+
+<section class="yours">
+  <div class="text"><h2>It's yours, in plain files.</h2>
+    <p>Notes are Markdown. Edit them in Raphael or anywhere else, and your agents read the new version.</p>
+    <p>The memory and its search stay on your Mac. There is no Raphael account, and no server of ours in between.</p></div>
+  <div class="file"><div class="bar"><b>~/Raphael/memory/orbit.md</b></div><pre><b># orbit</b>
+
+<b>## Decisions</b>
+- Retry with a random delay. Fixed delays made
+  every client return at once.
+- Keep the last two snapshots.
+
+<b>## Preferences</b>
+- Tests sit next to the code they test.</pre></div>
+</section>
+
+<section class="faq" id="questions">
+  <h2>Questions</h2>
+  <div>
+    <details open><summary>When can I use it?</summary><p>It's being built now. People on the waitlist hear first.</p></details>
+    <details><summary>Does Raphael replace Claude Code or Codex?</summary><p>No. It runs them as they are, with your own logins, and gives them a shared memory.</p></details>
+    <details><summary>What leaves my Mac?</summary><p>Raphael keeps its memory on your Mac. When an agent uses something from it, that text goes to the agent's provider, like anything else you type.</p></details>
+    <details><summary>Can one project see another?</summary><p>Not by default. An agent only reads another project's conversation when you point it to that one.</p></details>
+    <details><summary>Which computers will it run on?</summary><p>Mac first. Windows and Linux are planned.</p></details>
+    <details><summary>What about the first Raphael app?</summary><p>It stays available as a final version for macOS 14 and later. It won't get new features.</p></details>
+  </div>
+</section>
+
+<section class="last" id="join">
+  <div><h2>Be there when it opens.</h2>
+    <form class="join" data-join><label class="sr" for="mail2">Email address</label><input id="mail2" type="email" required placeholder="you@example.com" autocomplete="email"><button class="btn">Join the waitlist</button><output></output></form>
+    <p class="note">One email when it's ready. Nothing else.</p></div>
+</section>
+</main>
+<footer><a class="name" href="#main"><span class="wing" data-wing></span>Raphael</a><p>Painting: The School of Athens, Raphael, 1509 to 1511</p><nav aria-label="Footer"><a href="#questions">First Raphael app</a><a href="#questions">Privacy</a></nav></footer>
+<script src="main.js"></script>
+</body>
+</html>
