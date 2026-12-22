@@ -515,7 +515,7 @@ def validate_extracted_key_coverage(
         missing = sorted(EXPECTED_VERBATIM_EXTRACTED_KEYS - extracted_only)
         fail(
             "extracted keys outside the catalog differ from the reviewed verbatim set; "
-            f"unexpected={unexpected[:5]}, missing={missing[:5]}"
+            f"unexpected={unexpected}, missing={missing}"
         )
 
 
