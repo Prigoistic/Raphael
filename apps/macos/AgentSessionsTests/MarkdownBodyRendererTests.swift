@@ -358,12 +358,7 @@ final class MarkdownBodyRendererTests: XCTestCase {
     // MARK: Element restyle — code block, table header, heading ramp, inline
     // code, blockquote (own palette, not a copy of any reference app's colors)
 
-    func testCodeFenceCardUsesSubtleInsetWithAdaptiveText() {
-        // Restyle (#2): the code card is a SUBTLE inset — light-gray in light
-        // mode, a gently-recessed tone in dark mode — with the standard adaptive
-        // label color, NOT the old near-black slab with fixed off-white text.
-        // The fill and text are dynamic colors, so resolve each against a
-        // specific appearance rather than reading them context-free.
+    func testCodeFenceCardIsARaisedDarkCardInEveryAppearance() {
         let src = "```\nlet x = 1\n```"
         let b = MarkdownBodyRenderer.render(src, baseFont: font, isDark: true)
         let loc = (b.attributed.string as NSString).range(of: "let x").location
@@ -380,18 +375,13 @@ final class MarkdownBodyRendererTests: XCTestCase {
             return out
         }
 
-        // Fill: light inset in light mode (NOT a dark slab); recessed-but-not-black
-        // in dark mode (NOT a bright panel).
-        XCTAssertGreaterThan(brightness(bg!, in: .aqua), 0.85,
-                             "light-mode code fill should be a light inset, not a dark slab")
-        let darkFill = brightness(bg!, in: .darkAqua)
-        XCTAssertGreaterThan(darkFill, 0.12, "dark-mode code fill should be recessed, not pure black")
-        XCTAssertLessThan(darkFill, 0.40, "dark-mode code fill should stay a subtle inset, not a bright panel")
-
-        // Text adapts (standard label): dark in light mode, light in dark mode —
-        // not a fixed off-white independent of appearance.
-        XCTAssertLessThan(brightness(fg!, in: .aqua), 0.4, "code text should be dark in light mode")
-        XCTAssertGreaterThan(brightness(fg!, in: .darkAqua), 0.6, "code text should be light in dark mode")
+        for appearance in [NSAppearance.Name.aqua, .darkAqua] {
+            let fill = brightness(bg!, in: appearance)
+            XCTAssertGreaterThan(fill, brightness(Graphite.window, in: appearance),
+                                 "the code card should stand off the reading surface")
+            XCTAssertLessThan(fill, 0.40, "the code card should stay subtle, not a bright panel")
+            XCTAssertGreaterThan(brightness(fg!, in: appearance), 0.6, "code text should be light")
+        }
     }
 
     func testTableHeaderCellHasDistinctBackground() {
