@@ -2,7 +2,7 @@
 
 ## 0.1.0
 
-The only release of this app. It is finished; work continues in Raphael v2.
+The first and only release of this app.
 
 - Prices for cost estimates come only from the table inside the app. It no longer downloads a newer table from the Agent Sessions website, and ignores one that an earlier build saved.
 

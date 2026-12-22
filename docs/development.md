@@ -73,8 +73,7 @@ contain several builds. A new build does not update an already-running process.
 
 Xcode editor previews are excluded only in the generated build copy. This local
 packaging does not compile asset catalogs; catalog-only chart colours may differ.
-Signing for public distribution, notarization, and the full Xcode tests remain
-separate qualification steps. The script does not launch or replace a running app.
+The release build and the full Xcode tests run in CI. The script does not launch or replace a running app.
 
 See [native UX and source coverage](native-ux.md) for the main workspace,
 `raphael://` links, and Cursor CLI boundaries.
@@ -84,6 +83,14 @@ The optional native browser server lives in `AgentSessions/LocalAPI`; see
 synthetic verification, and the final vault handoff. No public server or tunnel
 starts during builds or ordinary launch.
 
-Upstream release/deployment tooling is retained as reference inside the native
-module. Raphael has no configured release signing, notarization, or update feed;
-use the root Makefile and Raphael workflows for development.
+## Release
+
+`.github/workflows/release.yml` publishes a release from a pushed tag `v<version>`
+that is on `main` and matches `MARKETING_VERSION`. It runs the native tests, then
+`apps/macos/scripts/release_dmg.sh` and `release_smoke.sh`. A manual run of the
+workflow stops there: it keeps the dmg as an artifact and publishes nothing. The
+smoke test launches the app only on a CI machine, with sample files as its home
+folder; run it locally on a dmg for the other checks.
+
+There is no notarization or update feed. The upstream release tooling in
+`apps/macos/tools/release` is kept as reference only.

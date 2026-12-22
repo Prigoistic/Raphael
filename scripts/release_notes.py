@@ -10,7 +10,7 @@ This is the finished version of this app. Work continues in Raphael v2.
 - Needs macOS 14 or later. Universal: Apple silicon and Intel.
 - Signed ad hoc and not notarized, so macOS blocks a copy opened straight from the dmg. `brew install --cask prigoistic/tap/old-raphael` clears that for you.
 - The `raphael` command is not in the app. Build it from `apps/macos/tools/raphael-cli`.
-- 150 texts in the Simplified Chinese interface are still in English.
+- Simplified Chinese is incomplete: 150 texts are still in English, among them most of the main window and the graph.
 """
 
 

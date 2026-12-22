@@ -85,14 +85,21 @@ Needs macOS 14 or later, on Apple silicon or Intel.
   The cask clears the quarantine flag so it opens. If you download `Raphael.dmg`
   from [Releases](https://github.com/Prigoistic/Raphael/releases) yourself, macOS
   blocks the first launch until you allow it in System Settings → Privacy & Security.
-- **Not beside Raphael v2.** Both are `Raphael.app` and both use
-  `~/Library/Application Support/Raphael`. Uninstalling the cask leaves that folder.
+- **Not beside Raphael v2.** Both are `/Applications/Raphael.app`, and both use
+  `~/Library/Application Support/Raphael`. Uninstall this cask before you install v2,
+  or uninstalling it later removes v2's app. The folder is never removed.
 - **No updates.** The app never checks for one, and it makes no network request to
   addresses outside your Mac by itself. Prices for cost estimates are built in, so
   they age.
-- **Simplified Chinese is incomplete.** 150 texts are still in English.
+- **It adds a plugin to OpenCode.** If OpenCode is on this Mac, the app puts a small
+  local plugin in `~/.config/opencode/plugins/raphael-presence` to see which sessions
+  are running. Turn OpenCode off in Settings a minute before you uninstall, and the
+  app takes the plugin out again.
+- **Simplified Chinese is incomplete.** Most menus and settings are translated.
+  150 texts are still in English, among them most of the main window and the graph.
 - **The `raphael` command is separate.** [Build it from source](apps/macos/tools/raphael-cli/README.md);
-  the app does not contain it.
+  the app does not contain it. Its install script replaces an existing
+  `~/.local/bin/raphael`.
 
 ## Build from source
 
@@ -165,8 +172,7 @@ that leads back to an idea; the open masthead leads into a paper chapter index.
 
 The preview mirrors the native workspace with fictional data. It does not connect
 to your Mac, read your folders, or host your memory archive. The returning arch is
-the website and repository identity; the installed native app retains its Roman R
-mark until a separate app identity update.
+the website and repository identity; the app's own mark is a gold wing.
 
 ```bash
 make web-check
