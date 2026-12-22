@@ -123,36 +123,48 @@ class LocalizationCatalogValidatorTests(unittest.TestCase):
             callback()
         self.assertIn(message, stderr.getvalue())
 
-    def test_extracted_key_coverage_accepts_reviewed_verbatim_set(self) -> None:
-        with mock.patch.object(
-            validator, "EXPECTED_VERBATIM_EXTRACTED_KEYS", {"raw-path"}
-        ):
+    def reviewed_keys(self):
+        return mock.patch.multiple(
+            validator,
+            EXPECTED_VERBATIM_EXTRACTED_KEYS={"raw-path"},
+            KNOWN_UNTRANSLATED_KEYS={"Not translated"},
+        )
+
+    def test_extracted_key_coverage_accepts_reviewed_sets(self) -> None:
+        with self.reviewed_keys():
             validator.validate_extracted_key_coverage(
-                {"Cataloged": {}}, {"Cataloged": {}, "raw-path": {}}
+                {"Cataloged": {}},
+                {"Cataloged": {}, "raw-path": {}, "Not translated": {}},
             )
 
     def test_extracted_key_coverage_rejects_unexpected_key(self) -> None:
-        with mock.patch.object(
-            validator, "EXPECTED_VERBATIM_EXTRACTED_KEYS", {"raw-path"}
-        ):
+        with self.reviewed_keys():
             self.assert_validation_fails(
                 lambda: validator.validate_extracted_key_coverage(
                     {"Cataloged": {}},
-                    {"Cataloged": {}, "raw-path": {}, "Forgotten UI": {}},
+                    {
+                        "Cataloged": {},
+                        "raw-path": {},
+                        "Not translated": {},
+                        "Forgotten UI": {},
+                    },
                 ),
                 "unexpected=['Forgotten UI']",
             )
 
     def test_extracted_key_coverage_rejects_stale_allowlist_key(self) -> None:
-        with mock.patch.object(
-            validator, "EXPECTED_VERBATIM_EXTRACTED_KEYS", {"raw-path"}
-        ):
+        with self.reviewed_keys():
             self.assert_validation_fails(
                 lambda: validator.validate_extracted_key_coverage(
                     {"Cataloged": {}}, {"Cataloged": {}}
                 ),
-                "missing=['raw-path']",
+                "missing=['Not translated', 'raw-path']",
             )
+
+    def test_reviewed_sets_do_not_overlap(self) -> None:
+        self.assertFalse(
+            validator.EXPECTED_VERBATIM_EXTRACTED_KEYS & validator.KNOWN_UNTRANSLATED_KEYS
+        )
 
     def test_current_catalogs_pass_full_validation(self) -> None:
         counts = validator.validate_catalogs(
@@ -160,7 +172,7 @@ class LocalizationCatalogValidatorTests(unittest.TestCase):
             validator.INFO_PLIST,
             skip_xcstringstool=False,
         )
-        self.assertEqual(counts, (1569, 6, {"zh-Hans"}))
+        self.assertEqual(counts, (validator.EXPECTED_LOCALIZABLE_KEY_COUNT, 6, {"zh-Hans"}))
 
     def test_current_catalog_uses_current_product_terms(self) -> None:
         strings = validator.load_catalog(validator.LOCALIZABLE)["strings"]
@@ -230,10 +242,10 @@ class LocalizationCatalogValidatorTests(unittest.TestCase):
         )
 
     def test_per_key_command_literal_must_be_preserved(self) -> None:
-        key = "Copy setup command: claude"
+        key = "via claude.ai"
         entry = string_entry(key)
         entry["localizations"]["zh-Hans"] = {
-            "stringUnit": {"state": "translated", "value": "复制设置命令：克劳德"}
+            "stringUnit": {"state": "translated", "value": "通过克劳德"}
         }
         self.assert_validation_fails(
             lambda: self.validate_fixture({key: entry}),

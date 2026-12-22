@@ -4039,7 +4039,7 @@ final class CursorChatMetaReaderTests: XCTestCase {
                     events: [])
         }
         let engine = SessionTelemetryEngine(
-            priceTable: RunwayPriceTable(loadBundled: true, readCache: false))
+            priceTable: RunwayPriceTable())
 
         let firstValue = await engine.telemetry(for: session(model: "model-a"))
         let first = try XCTUnwrap(firstValue)
@@ -4093,7 +4093,7 @@ final class CursorChatMetaReaderTests: XCTestCase {
                               eventCount: 0,
                               events: [])
         let engine = SessionTelemetryEngine(
-            priceTable: RunwayPriceTable(loadBundled: true, readCache: false))
+            priceTable: RunwayPriceTable())
         let telemetryValue = await engine.telemetry(for: session)
         let telemetry = try XCTUnwrap(telemetryValue)
 

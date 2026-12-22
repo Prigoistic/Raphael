@@ -440,19 +440,6 @@ final class OpenCodeSessionRateTests: XCTestCase {
     }
 
     @MainActor
-    func testPriceManifestFetchedOnlyInDollarLens() async throws {
-        let token = SamplerHarness(presentation: .token)
-        token.start()
-        token.store.setDemand(UUID(), demand(["ses_a"]))
-        try await waitUntil { token.reader.callCount >= 3 }
-        XCTAssertEqual(token.priceRefreshCount, 0, "no network in the token lens")
-        let dollar = SamplerHarness(presentation: .dollar)
-        dollar.start()
-        dollar.store.setDemand(UUID(), demand(["ses_a"]))
-        try await waitUntil { dollar.priceRefreshCount >= 1 }
-    }
-
-    @MainActor
     func testFinishedMailboxStopsLoop() async throws {
         let harness = SamplerHarness()
         harness.start()
@@ -568,25 +555,21 @@ private final class SamplerHarness {
     let clock = TestClock()
     private let path = LockedValue("/tmp/first/opencode.db")
     private let presentation: RunwayPresentation
-    private let refreshes = LockedCounter()
     private(set) var published: [OpenCodeRateSnapshot] = []
     private var runTask: Task<Void, Never>?
 
     init(presentation: RunwayPresentation = .token) { self.presentation = presentation }
 
-    var priceRefreshCount: Int { refreshes.value }
     func setPath(_ value: String) { path.set(value) }
 
     func start() {
         let presentation = self.presentation
-        let refreshes = self.refreshes
         let sampler = OpenCodeRateSampler(
             store: store, reader: reader,
             clock: { [clock] in clock.now },
             databaseURL: { [path] in URL(fileURLWithPath: path.value) },
             presentation: { presentation },
             prices: { RunwayPriceTable.makeForTesting().snapshot() },
-            refreshPrices: { refreshes.increment() },
             cadence: 0.002)
         store.onPublishForTesting = { [weak self] snapshot in self?.published.append(snapshot) }
         let updates = store.updates
@@ -599,13 +582,6 @@ private final class SamplerHarness {
         store.finishUpdates()
         runTask?.cancel()
     }
-}
-
-private final class LockedCounter: @unchecked Sendable {
-    private let lock = NSLock()
-    private var count = 0
-    var value: Int { lock.withLock { count } }
-    func increment() { lock.withLock { count += 1 } }
 }
 
 private final class LockedFlag: @unchecked Sendable {

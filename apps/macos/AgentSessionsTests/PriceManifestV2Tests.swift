@@ -141,43 +141,6 @@ final class PriceManifestV2Tests: XCTestCase {
         XCTAssertEqual(table.snapshot().aliases, ["opus latest": "claude-opus"])
     }
 
-    func testCacheFileNamesDoNotCollide() {
-        XCTAssertEqual(RunwayPriceTable.cacheFileName, "prices-v2.json")
-        XCTAssertNotEqual(RunwayPriceTable.cacheFileName, RunwayPriceTable.legacyV1FileName)
-    }
-
-    /// A v2 client must never read, overwrite, or delete the v1 cache file that a
-    /// downgraded build would still use.
-    func testV2ClientLeavesTheLegacyCacheFileUntouched() throws {
-        let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("AgentSessions-PriceCache-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: dir); RunwayPriceTable.cacheDirectoryOverride = nil }
-        RunwayPriceTable.cacheDirectoryOverride = dir
-
-        let legacyURL = dir.appendingPathComponent(RunwayPriceTable.legacyV1FileName)
-        // The sentinel at the legacy file name is a manifest the v2 decoder WOULD
-        // adopt (schema 2, a sequence far above the bundled one, a distinctive
-        // rate), so the "not read" assertion below can actually fail on a read.
-        let sentinel = manifest(sequence: 9_999_999_999, opusOutput: 1)
-        let control = RunwayPriceTable.makeForTesting()
-        XCTAssertTrue(control.loadForTesting(json: sentinel), "precondition: the sentinel is adoptable")
-        XCTAssertEqual(control.price(forModel: "claude-opus-4-8")?.outputPerMTok, 1,
-                       "precondition: adopting the sentinel changes the observed rate")
-        try sentinel.write(to: legacyURL)
-        let before = try FileManager.default.attributesOfItem(atPath: legacyURL.path)[.modificationDate] as? Date
-
-        let table = RunwayPriceTable(loadBundled: true, readCache: true)
-        XCTAssertNotEqual(table.price(forModel: "claude-opus-4-8")?.outputPerMTok, 1,
-                          "the v1 cache must not be read")
-        table.persistForTesting(manifest(sequence: table.sequence + 1, opusOutput: 25))
-
-        XCTAssertEqual(try Data(contentsOf: legacyURL), sentinel)
-        XCTAssertEqual(try FileManager.default.attributesOfItem(atPath: legacyURL.path)[.modificationDate] as? Date, before)
-        XCTAssertTrue(FileManager.default.fileExists(
-            atPath: dir.appendingPathComponent(RunwayPriceTable.cacheFileName).path))
-    }
-
     // MARK: - Guards (data invariants)
 
     private func json(_ relative: String) throws -> [String: Any] {

@@ -38,4 +38,4 @@ make test     # Both XCTest targets; Xcode required
 - [Attribution](../../NOTICE) and [provenance](../../docs/provenance.md)
 
 The reference material in this directory retains upstream history and tooling.
-It does not establish a Raphael public release, account integration, or update feed.
+It does not establish a Raphael account integration or update feed.

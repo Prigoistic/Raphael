@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.1.0
+
+The first and only release of this app.
+
+- Prices for cost estimates come only from the table inside the app, dated 15 December 2026. It no longer downloads a newer table from the Agent Sessions website, and ignores one that an earlier build saved.
+
+- Release workflow: a tag that matches the app version builds a universal `Raphael.dmg`, checks it, and publishes it with its sha256.
+
+- The live-sessions feed carries each agent's terminal (`tty`, such as `/dev/ttys012`) when it is known, so Starling can tell when another source reports the same agent. `schemaVersion` stays 1.
 
 - Raphael no longer draws anything in the notch: Starling is the one notch app and searches Raphael from there. Removed the notch strip and its placement setting (Notch, Desktop, Automatic), the notch intro, the Notch toolbar switch, the notch quick-search panel with its ⌘⇧Space shortcut and Search → Quick search, and the strip's click menu. Active agents is the desktop panel only; View → Active agents shows or hides it. Hiding the Dock icon now needs the pinned Active agents panel, and the Dock menu offers it only then. `raphael search --json` prints hits as a JSON array whose `open` URL shows each one in Raphael, and Raphael registers the `raphael://` scheme: `session/<id>`, `source?path=&line=` and `search?q=`.
 
@@ -74,5 +82,3 @@
 - Separate Raphael identity, derived storage, probe ownership, and presence integration from upstream.
 - Add focused checks, native CI definitions, project documentation, and preserved upstream attribution.
 - Record standalone import validation and the unresolved hosted CI startup failure.
-
-Full native application qualification, semantic retrieval, and agent access remain in progress.

@@ -13,15 +13,42 @@ hosted and its preview uses fictional data.
 | Native fixture UI | 39 view-state checks and nine generated renders passed. |
 | Local API | 124 isolated behavior checks and a synthetic HTTPS browser flow passed; actual Instinct/archive handoff is separate. |
 | Website | 29 tests, module/build checks, desktop and 320/390 px navigation checks passed; see [website evidence](website.md). |
-| Full native qualification | Xcode build pipeline, Apple catalog compilation, and both XCTest bundles remain unverified on the development Mac. |
-| Hosted CI | Workflows are configured; recorded startup failures produced no hosted build/test pass. |
-| Distribution | Local development bundles only; no signed public installer, notarization, or configured update feed. |
+| Full native qualification | Hosted CI, Xcode 26.3 on macOS 26: 3,983 tests, 3,976 passed, 7 skipped, 0 failed; catalogs compiled and matched the extracted texts. The development Mac has no Xcode. |
+| Hosted CI | [Run 50944110848](https://github.com/Prigoistic/Raphael/actions/runs/50944110848) passed every step on `c58ea8b`. |
+| Distribution | Universal `Raphael.dmg`, signed ad hoc, not notarized, no update feed; see [release build](#release-build--2026-12-22). |
 
 The entries below preserve the evidence from individual passes. Earlier temporary
 blockers, including the removed Geist license path, were resolved by later
-repository-wide checks documented in [website evidence](website.md). Older
+repository-wide checks documented in [website evidence](website.md), and the
+hosted startup failures by the runs in the table. Older
 Search / Conversations split-state checks describe an earlier UI that was replaced
 by the single-workspace change; they are not the current navigation contract.
+
+## Release build — 2026-12-22
+
+The price download was removed with the three tests that covered it. Native CI
+[run 50957573221](https://github.com/Prigoistic/Raphael/actions/runs/50957573221) then
+passed on `bf06335`: 3,980 tests, 3,973 passed, 7 skipped, 0 failed.
+
+On the same commit,
+[run 50957573413](https://github.com/Prigoistic/Raphael/actions/runs/50957573413) built
+the release without publishing it: a 23 MB `Raphael.dmg` for Apple silicon and Intel.
+`release_smoke.sh` checked its signature, version, license, architectures and linked
+libraries, and that it holds no update feed, no build path and none of the upstream
+author's services.
+
+The app then ran for 30 seconds on each architecture, Intel through Rosetta, with one
+sample Codex session and one memory file as its home folder. It indexed both and
+opened no network connection. The system log is the evidence for that, and it first had
+to show a control request.
+
+In a second run, pictures of the main window showed two sample conversations and two
+memory files, one conversation opened through a `raphael://` link, and a search that
+found the other. That run opened no connection either. With the language set to
+Simplified Chinese the menus were Chinese and most of the window was English.
+
+Not covered: an Intel Mac, a real archive, settings and the graph page, OpenCode's
+local status check, and the publish step, which runs only for a tag.
 
 ## Graphite identity — 2026-12-10
 

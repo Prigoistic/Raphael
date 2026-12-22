@@ -75,7 +75,7 @@ final class NewProviderDiscoverabilityTests: XCTestCase {
         let defaults = UserDefaults(suiteName: suite)!
         defaults.removePersistentDomain(forName: suite)
 
-        for source in [SessionSource.hermes, .openclaw, .cursor, .pi, .kimi, .grok, .qwen, .devin, .fx, .cline, .droid, .deepseekHarness] {
+        for source in [SessionSource.hermes, .openclaw, .pi, .kimi, .qwen, .devin, .fx, .cline, .droid, .deepseekHarness] {
             XCTAssertFalse(AgentEnablement.isEnabled(source, defaults: defaults),
                            "\(source.rawValue) is availability-gated and must stay off when unavailable")
         }
@@ -86,7 +86,7 @@ final class NewProviderDiscoverabilityTests: XCTestCase {
         let defaults = UserDefaults(suiteName: suite)!
         defaults.removePersistentDomain(forName: suite)
 
-        for source in [SessionSource.codex, .claude, .antigravity, .opencode, .copilot] {
+        for source in [SessionSource.codex, .claude, .antigravity, .opencode, .copilot, .cursor, .grok] {
             XCTAssertTrue(AgentEnablement.isEnabled(source, defaults: defaults),
                           "\(source.rawValue) belongs to the default-ON cohort")
         }

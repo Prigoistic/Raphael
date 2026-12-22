@@ -10,12 +10,16 @@
 <p align="center">
   <a href="https://raphael-henna.vercel.app/">Visit Raphael</a> ·
   <a href="https://raphael-henna.vercel.app/#preview">Explore the product preview</a> ·
-  <a href="docs/getting-started.md">Build and get started</a>
+  <a href="#install">Install</a> ·
+  <a href="docs/getting-started.md">Get started</a>
 </p>
 
 <p align="center">
-  <code>macOS 14+</code> &nbsp; <code>Local keyword search</code> &nbsp; <code>Early development</code>
+  <code>macOS 14+</code> &nbsp; <code>Local keyword search</code> &nbsp; <code>Finished: 0.1.0</code>
 </p>
+
+> **This version is finished.** 0.1.0 is its only release, and it gets no more
+> features or updates. Work continues in Raphael v2, a separate app.
 
 Raphael helps you find a conversation you remember, recover the project rules
 behind it, and carry the original context into your next session. One workspace
@@ -69,11 +73,35 @@ Use **Sources → Add project** for project memory and rules, or **Add notes** f
 ordinary notes. See [source coverage](docs/native-ux.md) for default roots
 and unsupported formats.
 
-## Quick start
+## Install
 
-The native app currently builds from source. The repository is private, so you
-need an authorized GitHub account to clone it. There is no published npm package
-or signed public installer.
+```bash
+brew install --cask prigoistic/tap/old-raphael
+```
+
+Needs macOS 14 or later, on Apple silicon or Intel.
+
+- **Not notarized.** The app is signed ad hoc, without an Apple developer account.
+  The cask clears the quarantine flag so it opens. If you download `Raphael.dmg`
+  from [Releases](https://github.com/Prigoistic/Raphael/releases) yourself, macOS
+  blocks the first launch until you allow it in System Settings → Privacy & Security.
+- **Not beside Raphael v2.** Both are `/Applications/Raphael.app`, and both use
+  `~/Library/Application Support/Raphael`. Uninstall this cask before you install v2,
+  or uninstalling it later removes v2's app. The folder is never removed.
+- **No updates.** The app never checks for one, and it makes no network request to
+  addresses outside your Mac by itself. Prices for cost estimates are built in, so
+  they age.
+- **It adds a plugin to OpenCode.** If OpenCode is on this Mac, the app puts a small
+  local plugin in `~/.config/opencode/plugins/raphael-presence` to see which sessions
+  are running. Turn OpenCode off in Settings a minute before you uninstall, and the
+  app takes the plugin out again.
+- **Simplified Chinese is incomplete.** Most menus and settings are translated.
+  150 texts are still in English, among them most of the main window and the graph.
+- **The `raphael` command is separate.** [Build it from source](apps/macos/tools/raphael-cli/README.md);
+  the app does not contain it. Its install script replaces an existing
+  `~/.local/bin/raphael`.
+
+## Build from source
 
 Requirements: **macOS 14 or later**, **Python 3**, and **Swift command-line tools
 with a compatible Apple SDK**. Full Xcode is an alternative build route and is
@@ -106,8 +134,7 @@ pipeline. These are separate retrieval paths presented in one workspace.
 
 The current system does not use embeddings, a metacognitive engine, generated
 answers, or inferred semantic relationships. The map connects a record to its
-source. Semantic retrieval, reviewed decision history, and local CLI/MCP access
-are [planned work](docs/roadmap.md), with evaluation before adoption.
+source.
 
 [Architecture](docs/architecture.md) · [Privacy and data handling](SECURITY.md)
 
@@ -116,8 +143,8 @@ are [planned work](docs/roadmap.md), with evaluation before adoption.
 **Settings → Local API** adds an optional password-protected browser search page.
 The native server binds only to `127.0.0.1`; an HTTPS tunnel makes it reachable when
 you choose. Sharing is off at launch, every source starts excluded, and each query
-must select from the scopes you explicitly shared. Passwords stay in Keychain;
-changing access settings or stopping the server revokes sessions.
+must select from the scopes you explicitly shared. The app keeps only
+a password verifier, in a file that your account alone can read; changing access settings or stopping the server revokes sessions.
 
 [Connection guide](docs/instinct.md) covers setup, tunnel origins, browser routes,
 fixed exclusions, and the separate live test with Instinct. Known secret patterns
@@ -145,8 +172,7 @@ that leads back to an idea; the open masthead leads into a paper chapter index.
 
 The preview mirrors the native workspace with fictional data. It does not connect
 to your Mac, read your folders, or host your memory archive. The returning arch is
-the website and repository identity; the installed native app retains its Roman R
-mark until a separate app identity update.
+the website and repository identity; the app's own mark is a gold wing.
 
 ```bash
 make web-check
@@ -172,10 +198,8 @@ deployment](docs/website.md), [identity](docs/design/identity.md), and
 | `make web-check` | Check, test, and build the website. Requires Node.js 22+. |
 | `make web-preview` | Build and serve the local website. |
 
-**Early development.** The local app has been built and exercised, and focused
-checks and generated renders have passed. Full Xcode/XCTest, complete provider
-coverage, and signed distribution remain unqualified. The Actions workflows exist,
-but the recorded hosted startup failure is not a CI pass. See
+**Finished.** Both XCTest bundles pass in hosted CI. Not every provider has been
+checked against live data, and the app is not notarized. See
 [validation](docs/validation.md) for evidence and limitations.
 
 ```text

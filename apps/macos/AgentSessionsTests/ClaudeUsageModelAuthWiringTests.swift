@@ -218,6 +218,7 @@ final class ClaudeUsageModelAuthWiringTests: XCTestCase {
 
     func testDisablingTrackingClearsManagerScopedAvailability() {
         let model = ClaudeUsageModel()
+        model.setEnabledForTesting(true)
         model.applyAvailability(ClaudeServiceAvailability(
             cliUnavailable: true,
             tmuxUnavailable: true,
@@ -241,6 +242,7 @@ final class ClaudeUsageModelAuthWiringTests: XCTestCase {
 
     func testLateAvailabilityFromStoppedManagerIsIgnored() {
         let model = ClaudeUsageModel()
+        model.setEnabledForTesting(true)
         let stoppedGeneration = model.sourceManagerGenerationForTesting
 
         model.setEnabled(false)

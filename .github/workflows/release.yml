@@ -1,0 +1,100 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+# Only a pushed tag publishes. Any other run builds the dmg and keeps it as an artifact.
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Read the app version
+        id: version
+        run: |
+          versions="$(sed -n 's/^.*MARKETING_VERSION = \(.*\);$/\1/p' apps/macos/AgentSessions.xcodeproj/project.pbxproj | sort -u)"
+          [[ "$versions" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::expected one MARKETING_VERSION, found: $versions"; exit 1; }
+          echo "version=$versions" >> "$GITHUB_OUTPUT"
+      - name: The changelog describes this version
+        run: python3 scripts/release_notes.py "${{ steps.version.outputs.version }}"
+      - name: The tag matches the app version and is on main
+        if: github.event_name == 'push'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          [ "$GITHUB_REF_NAME" = "v$VERSION" ] || { echo "::error::tag $GITHUB_REF_NAME but the app is $VERSION; bump MARKETING_VERSION, then tag v$VERSION"; exit 1; }
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$GITHUB_REF_NAME is not on main; merge first, then tag main"; exit 1; }
+
+  test:
+    needs: check
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/macos.yml
+
+  build:
+    needs: [check, test]
+    if: ${{ !cancelled() && needs.check.result == 'success' && (needs.test.result == 'success' || github.event_name != 'push') }}
+    runs-on: macos-26
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: apps/macos
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Select and verify Xcode
+        run: |
+          sudo xcode-select --switch /Applications/Xcode_26.3.app/Contents/Developer
+          python3 scripts/check_xcode_version.py
+      - run: scripts/release_dmg.sh
+      - run: scripts/release_smoke.sh dist/Raphael.dmg "$VERSION"
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Raphael-dmg
+          path: |
+            apps/macos/dist/Raphael.dmg
+            apps/macos/dist/Raphael.dmg.sha256
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    needs: [check, build]
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.build.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Raphael-dmg
+          path: dist
+      - run: cd dist && sha256sum --check Raphael.dmg.sha256
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/release_notes.py "$VERSION" > notes.md
+          gh release create "$GITHUB_REF_NAME" dist/Raphael.dmg dist/Raphael.dmg.sha256 --verify-tag --title "Raphael $GITHUB_REF_NAME" --notes-file notes.md

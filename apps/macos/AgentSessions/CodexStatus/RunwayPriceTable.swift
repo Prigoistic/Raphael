@@ -316,10 +316,8 @@ struct RunwayPriceSnapshot: Sendable {
     }
 }
 
-/// Model→price lookup for `$` burn. Ships a compiled-in default snapshot and,
-/// optionally, refreshes from a read-only public manifest so prices can be
-/// corrected without an app release. The fetch is a plain GET of a static file —
-/// no user or session data is sent (same trust model as the Sparkle appcast).
+/// Model→price lookup for `$` burn, from the snapshot compiled into the app.
+/// Prices never come from the network or from a file on disk.
 ///
 /// Lookup is **longest-prefix** for Claude and exact-or-dated-snapshot for every other key.
 /// `revision` is a stable semantic hash of the model/rate content, so persisted
@@ -327,13 +325,8 @@ struct RunwayPriceSnapshot: Sendable {
 /// canonical manifest identity exposed for verification; telemetry caches pair
 /// `revision` with `updated` so metadata-only manifest changes also invalidate.
 ///
-/// A cached or fetched manifest is only accepted when its `sequence` is strictly
-/// greater than the loaded table's. Without that check, a client that cached an
-/// older manifest would keep overriding a corrected bundled table forever
-/// (indefinitely, if it's offline or the host still serves the old file).
-///
-/// `@unchecked Sendable`: lock-guarded mutable state touched from a background
-/// URLSession callback (mirrors `RunwayAggregateBurnHold`).
+/// `@unchecked Sendable`: lock-guarded mutable state (mirrors
+/// `RunwayAggregateBurnHold`).
 final class RunwayPriceTable: @unchecked Sendable {
     static let shared = RunwayPriceTable()
 
@@ -341,17 +334,12 @@ final class RunwayPriceTable: @unchecked Sendable {
     /// shipped clients still read — is rejected from every source, so it can never
     /// become the resolver source for a client that matches strictly.
     static let supportedVersion = 2
-    static let legacyV1FileName = "prices.json"
-    static let cacheFileName = "prices-v2.json"
-    private static let manifestURL = URL(string: "https://jazzyalex.github.io/agent-sessions/prices-v2.json")!
-    private static let minRefreshInterval: TimeInterval = 24 * 60 * 60
 
     private let lock = NSLock()
     private var models: [String: RunwayModelPrice] = [:]
     private var aliases: [String: String] = [:]
     private var _revision = 0
     private var _manifestFingerprint = ""
-    private var lastFetchAt: Date?
     /// `updated` of the table currently in `models`. Metadata only: it no longer
     /// orders manifests (`sequence` does), but telemetry stamps it onto results.
     private var loadedUpdated: String = ""
@@ -369,18 +357,14 @@ final class RunwayPriceTable: @unchecked Sendable {
         let manifestFingerprint: String
     }
 
-    init(loadBundled: Bool = true, readCache: Bool = true) {
+    init(loadBundled: Bool = true) {
         if loadBundled, let decoded = Self.decode(Data(Self.bundledJSON.utf8)) {
             install(decoded)
-        }
-        // Overlay a previously fetched manifest only when its sequence is higher.
-        if readCache, let data = try? Data(contentsOf: Self.cacheURL()), let decoded = Self.decode(data) {
-            adopt(decoded)
         }
     }
 
     /// Called from `init` without the lock (no other thread can hold the instance
-    /// yet) and from `adopt` under it.
+    /// yet) and from `loadForTesting` under it.
     private func install(_ decoded: DecodedManifest) {
         models = decoded.models
         aliases = decoded.aliases
@@ -389,18 +373,6 @@ final class RunwayPriceTable: @unchecked Sendable {
         _revision = decoded.semanticRevision
         providerRevisions = decoded.providerRevisions
         _manifestFingerprint = decoded.manifestFingerprint
-    }
-
-    /// The single acceptance rule for every source: take a manifest only when its
-    /// `sequence` is strictly greater than the loaded one. Equal sequence keeps the
-    /// loaded table, so a corrected bundle is never shadowed by a cache written
-    /// earlier the same day.
-    @discardableResult
-    private func adopt(_ decoded: DecodedManifest) -> Bool {
-        lock.lock(); defer { lock.unlock() }
-        guard decoded.sequence > loadedSequence else { return false }
-        install(decoded)
-        return true
     }
 
     var sequence: Int { lock.lock(); defer { lock.unlock() }; return loadedSequence }
@@ -433,35 +405,6 @@ final class RunwayPriceTable: @unchecked Sendable {
     func price(forModel slug: String?, provider: String) -> RunwayModelPrice? {
         lock.lock(); defer { lock.unlock() }
         return RunwayPriceSnapshot.price(forModel: slug, in: models, provider: provider)
-    }
-
-    /// Fire-and-forget: fetch the manifest at most once/day and cache it. Never
-    /// blocks; failures are silent (the current table stays).
-    func refreshInBackground(now: Date = Date()) {
-        lock.lock()
-        if let last = lastFetchAt, now.timeIntervalSince(last) < Self.minRefreshInterval {
-            lock.unlock(); return
-        }
-        lastFetchAt = now
-        lock.unlock()
-        var request = URLRequest(url: Self.manifestURL)
-        request.httpMethod = "GET"
-        request.cachePolicy = .reloadIgnoringLocalCacheData
-        URLSession.shared.dataTask(with: request) { [weak self] data, response, _ in
-            guard let self,
-                  let http = response as? HTTPURLResponse, http.statusCode == 200,
-                  let data, let decoded = Self.decode(data) else { return }
-            // Ignore (and don't cache) a manifest whose sequence is not higher than
-            // what we already have — e.g. the host still serves a file predating
-            // this build's bundled table.
-            guard self.adopt(decoded) else { return }
-            Self.persist(data)
-        }.resume()
-    }
-
-    /// Writes the v2 cache file only. Never touches `legacyV1FileName`.
-    private static func persist(_ data: Data) {
-        try? data.write(to: cacheURL(), options: .atomic)
     }
 
     // MARK: - Decoding
@@ -583,8 +526,8 @@ final class RunwayPriceTable: @unchecked Sendable {
                           cacheWrite1hPerMTok: cacheWrite1hPerMTok)
         }
 
-        /// A fetched manifest is adopted automatically, so a row must hold prices
-        /// that can exist: finite, non-negative rates; finite positive multipliers.
+        /// A row must hold prices that can exist: finite, non-negative rates; finite
+        /// positive multipliers.
         var isValid: Bool {
             Self.isRate(inputPerMTok) && Self.isRate(cachedInputPerMTok) && Self.isRate(outputPerMTok)
                 && (cacheWritePerMTok.map(Self.isRate) ?? true)
@@ -695,52 +638,28 @@ final class RunwayPriceTable: @unchecked Sendable {
         return Int(digest.prefix(8).reduce(UInt64(0)) { ($0 << 8) | UInt64($1) } & UInt64(Int.max))
     }
 
-    private static func cacheURL() -> URL {
-        #if DEBUG
-        if let override = cacheDirectoryOverride {
-            return override.appendingPathComponent(cacheFileName)
-        }
-        #endif
-        let base = (try? FileManager.default.url(for: .applicationSupportDirectory,
-                                                 in: .userDomainMask, appropriateFor: nil, create: true))
-            ?? FileManager.default.temporaryDirectory
-        let dir = base.appendingPathComponent("Raphael", isDirectory: true)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appendingPathComponent(cacheFileName)
-    }
-
     #if DEBUG
-    /// Test seam: when set, `cacheURL()` resolves inside this directory instead of
-    /// Application Support.
-    static var cacheDirectoryOverride: URL?
-
-    /// Test seam: the same write `refreshInBackground` performs after adopting.
-    func persistForTesting(_ data: Data) {
-        Self.persist(data)
-    }
-
-    /// Test seam: load a manifest from raw JSON (bypassing the network/cache).
-    /// Returns true if accepted — applies the same version + `sequence` rules
-    /// as the real cache/network paths, so tests exercise production acceptance.
+    /// Test seam: load a manifest from raw JSON. Returns true if accepted: it must
+    /// decode, and its `sequence` must be strictly greater than the loaded one.
     @discardableResult
     func loadForTesting(json: Data) -> Bool {
         guard let decoded = Self.decode(json) else { return false }
-        return adopt(decoded)
+        lock.lock(); defer { lock.unlock() }
+        guard decoded.sequence > loadedSequence else { return false }
+        install(decoded)
+        return true
     }
-    static func makeForTesting() -> RunwayPriceTable { RunwayPriceTable(loadBundled: true, readCache: false) }
-    static func makeEmptyForTesting() -> RunwayPriceTable { RunwayPriceTable(loadBundled: false, readCache: false) }
+    static func makeForTesting() -> RunwayPriceTable { RunwayPriceTable() }
+    static func makeEmptyForTesting() -> RunwayPriceTable { RunwayPriceTable(loadBundled: false) }
     #endif
 
-    /// Compiled-in default snapshot. Also published at `docs/prices-v2.json` for the
-    /// refresh — the two MUST stay identical, because whichever has the higher
-    /// `sequence` wins outright and a rate that reaches only one of them is silently
-    /// reverted by the other. Claude, GPT and codex-auto-review rows must also stay
-    /// identical in the legacy schema-1 `docs/prices.json`.
-    /// Verified 2026-09-09 against the official pricing pages
+    /// Compiled-in snapshot. `docs/prices-v2.json` must stay identical, and so must
+    /// the Claude, GPT and codex-auto-review rows of the legacy `docs/prices.json`.
+    /// Table of 2026-12-15, from the official pricing pages
     /// (platform.claude.com/docs/en/about-claude/pricing and
     /// developers.openai.com/api/docs/pricing). Keyed by tier so longest-prefix
     /// resolves every generation (`claude-sonnet` → claude-sonnet-5, `gpt-5.6-sol`
-    /// exact, `gpt-5` → any other gpt-5.x). Correct via docs/prices-v2.json — no rebuild.
+    /// exact, `gpt-5` → any other gpt-5.x).
     ///
     /// `cachedInputPerMTok` = cache-hit read (0.1× input). `cacheWritePerMTok` =
     /// short-retention cache write (Claude 5-minute, 1.25× input; OpenAI 30-minute);
@@ -759,11 +678,23 @@ final class RunwayPriceTable: @unchecked Sendable {
     static let bundledJSON = """
     {
       "version": 2,
-      "sequence": 2026102702,
-      "updated": "2026-10-27",
-      "aliases": { "claude sonnet 4.6": "claude-sonnet-4-6", "gemini 3.6 flash": "gemini-3.6-flash", "gemini 3.8 flash": "gemini-3.8-flash" },
-      "_note": "USD per million tokens. Served read-only to Agent Sessions' Session Runway $ burn; no user data is sent. Verified 2026-10-11 UTC from platform.claude.com and developers.openai.com. Claude Opus 4 and 4.1 retain their historical $15/$75 rates; generic Claude family aliases accept only versions with the same rate. Opus 5.5 cache reads are $0.20/MTok and fast input/output are $8/$40. Sonnet 5.5 is $2/$10 input/output, $0.10 cache reads (0.05x input), and $2.50/$4 cache writes. Fable and Mythos 5.1 cache reads are $0.25/MTok. GPT-6.1 Sol pricing verified 2026-09-30 UTC at developers.openai.com/api/docs/models/gpt-6.1-sol: $2/$10 input/output, $0.10 cache reads, $2.50 cache writes, and 2x fast rates. GPT-6.1 Terra pricing verified 2026-10-27 UTC at developers.openai.com/api/docs/pricing: $1/$5 input/output, $0.05 cache reads, $1.25 30-minute and $2.50 12-hour cache writes, and 2x fast rates. Astra, GPT-6.1 Sol/Terra, GPT-6 Sol/Luna, GPT-5.6 Sol, GPT-5.5, and GPT-5.4 requests above 272K input tokens use 2x input and 1.5x output rates. GPT prefix fallback accepts dated snapshots only; Claude family fallbacks accept only verified versions. cachedInputPerMTok is cache read; cacheWritePerMTok is the short-retention cache write (Claude 5-minute, 1.25x input; OpenAI 30-minute) and cacheWrite1hPerMTok the long-retention one (Claude 1-hour, 2x input; OpenAI 12-hour). OpenAI 30-minute and 12-hour write rates verified 2026-10-27 UTC at developers.openai.com/api/docs/pricing. Codex logs cache writes with no retention tier, so they price at the 30-minute rate. A positive cache-write volume with no published GPT write rate is unavailable. The optional fast object supplies model-specific fast-mode rates. codex-auto-review is an unpublished internal label priced at the GPT-5.6 Sol default. Schema 2. Clients adopt a manifest only when sequence is strictly greater than the loaded one, so raise sequence (YYYYMMDDNN) on every edit, in BOTH docs/prices-v2.json and the bundled copy in RunwayPriceTable.swift. Claude, GPT and codex-auto-review rows must also stay identical in the legacy docs/prices.json. Vendor rows below are schema-2 only and never go into docs/prices.json. Google rates verified 2026-10-14 at ai.google.dev: Gemini 3.8 Flash and 3.6 Flash Standard rates apply through December 31, 2026; their periods entry carries the $1.50/$0.15/$7.50 Google publishes from January 1, 2027, so usage is priced at the rate in force when it happened. A periods entry starts at midnight UTC on its from date and keeps the row's fast, longContext and inferenceGeoUSMultiplier unless it sets its own; older clients ignore it and keep the row's own rates; context-caching storage is billed per hour, so no cache-write rate. Z.ai rates verified 2026-10-14 at docs.z.ai. MiniMax rates verified 2026-10-14 at platform.minimax.io; minimax-m3.1-flash ($0.15 input, $0.015 cached input, $0.60 output) verified 2026-10-21 there, with no published cache-write rate or long-context tier, and free routes (cline-free/minimax-m3.1-flash) price at this base-model row. Moonshot rates verified 2026-10-14 at platform.kimi.ai. xAI rates verified 2026-10-14 at docs.x.ai: grok-4.6 bills every token at 2x when the prompt reaches 200k tokens; thresholdInputTokens is exclusive, so it is 199999. Meta rates verified 2026-10-14 at dev.meta.ai: muse-spark-1.3 is the Standard-mode rate; Meta states no long-context premium. muse-spark-1.3-contributor is Meta's Contributor-mode model ($0.10 input, $0.002 cached input, $0.20 output), verified 2026-10-14 at dev.meta.ai/docs/pricing-rate-limits; free contributor routes (muse-spark-1.3-contributor-free, cline-free/muse-spark-1.3-contributor) are priced at this base-model row. Aliases map the display names Antigravity records (Claude Sonnet 4.6, Gemini 3.6 Flash, Gemini 3.8 Flash; effort suffix stripped, lowercased) to their rows; added 2026-10-14.",
+      "sequence": 2026121501,
+      "updated": "2026-12-15",
+      "antigravityQuota": {
+        "basis": "Google AI Pro. Claude Sonnet 5.5 Low held-out check for the default and one Gemini 4 Neon Medium turn for the Gemini pool. Other models and plans use reference estimates.",
+        "fallback": { "weeklyPointsPerDollar": 22.989924, "fiveHourPointsPerDollar": 45.980075, "fallbackPriceModel": "claude-sonnet-5-5" },
+        "pools": { "gemini": { "weeklyPointsPerDollar": 0.833396, "fiveHourPointsPerDollar": 3.333348, "fallbackPriceModel": "gemini-4-neon" } }
+      },
+      "aliases": { "claude-sonnet-5-5-low": "claude-sonnet-5-5", "claude sonnet 5.5": "claude-sonnet-5-5", "claude sonnet 4.6": "claude-sonnet-4-6", "gemini 3.6 flash": "gemini-3.6-flash", "gemini 3.8 flash": "gemini-3.8-flash", "gemini-4-neon-medium": "gemini-4-neon", "gemini-4-neon-xhigh": "gemini-4-neon", "gemini-4-neon-low": "gemini-4-neon", "gemini-4-neon-high": "gemini-4-neon", "gemini-4-hydrogen-low": "gemini-4-hydrogen", "gemini-4-hydrogen-medium": "gemini-4-hydrogen", "gemini-3.8-flash-medium": "gemini-3.8-flash", "cline-free/deepseek-v4.1-flash": "opencode/deepseek-v4.1-flash", "deepseek-v4.1-flash-free": "opencode/deepseek-v4.1-flash", "opencode/deepseek-v4.1-flash-free": "opencode/deepseek-v4.1-flash" },
+      "_note": "2026-12-01: GPT-5.6 Sol, its default alias, and the codex-auto-review estimate use the OpenAI list rate outside the August 21 through November 30, 2026 promotional period. 2026-11-17: OpenAI and Anthropic list rates include GPT-6.2 and Fable/Mythos 5.2 Standard and Fast. OpenCode Console DeepSeek V4.1 Flash rates include the published discount beginning November 22, 2026, the first complete UTC day after its announcement. Direct DeepSeek peak and off-peak pricing remains unresolved. The Solar Mini 4 reference estimates follow the documented Solar Mini 4.5 alias promotion from December 3 through December 15, 2026 UTC. Gemini 4 Hydrogen and Neon effort labels use their Gemini Developer API rates. Nemotron 3.5 Super VL uses the published OpenRouter API-equivalent rate. USD per million tokens. Served read-only to Agent Sessions' Session Runway $ burn; no user data is sent. Verified 2026-10-11 UTC from platform.claude.com and developers.openai.com. Claude Opus 4 and 4.1 retain their historical $15/$75 rates; generic Claude family aliases accept only versions with the same rate. Opus 5.5 cache reads are $0.20/MTok and fast input/output are $8/$40. Sonnet 5.5 is $2/$10 input/output, $0.10 cache reads (0.05x input), and $2.50/$4 cache writes. Fable and Mythos 5.1 cache reads are $0.25/MTok. GPT-6.1 Sol pricing verified 2026-09-30 UTC at developers.openai.com/api/docs/models/gpt-6.1-sol: $2/$10 input/output, $0.10 cache reads, $2.50 cache writes, and 2x fast rates. GPT-6.1 Terra pricing verified 2026-10-27 UTC at developers.openai.com/api/docs/pricing: $1/$5 input/output, $0.05 cache reads, $1.25 30-minute and $2.50 12-hour cache writes, and 2x fast rates. Astra, GPT-6.1 Sol/Terra, GPT-6 Sol/Luna, GPT-5.6 Sol, GPT-5.5, and GPT-5.4 requests above 272K input tokens use 2x input and 1.5x output rates. GPT prefix fallback accepts dated snapshots only; Claude family fallbacks accept only verified versions. cachedInputPerMTok is cache read; cacheWritePerMTok is the short-retention cache write (Claude 5-minute, 1.25x input; OpenAI 30-minute) and cacheWrite1hPerMTok the long-retention one (Claude 1-hour, 2x input; OpenAI 12-hour). OpenAI 30-minute and 12-hour write rates verified 2026-10-27 UTC at developers.openai.com/api/docs/pricing. Codex logs cache writes with no retention tier, so they price at the 30-minute rate. A positive cache-write volume with no published GPT write rate is unavailable. The optional fast object supplies model-specific fast-mode rates. codex-auto-review is an unpublished internal label priced at the GPT-5.6 Sol default. Schema 2. Clients adopt a manifest only when sequence is strictly greater than the loaded one, so raise sequence (YYYYMMDDNN) on every edit, in BOTH docs/prices-v2.json and the bundled copy in RunwayPriceTable.swift. Claude, GPT and codex-auto-review rows must also stay identical in the legacy docs/prices.json. Vendor rows below are schema-2 only and never go into docs/prices.json. Google rates verified 2026-10-14 at ai.google.dev: Gemini 3.8 Flash and 3.6 Flash Standard rates apply through December 31, 2026; their periods entry carries the $1.50/$0.15/$7.50 Google publishes from January 1, 2027, so usage is priced at the rate in force when it happened. A periods entry starts at midnight UTC on its from date and keeps the row's fast, longContext and inferenceGeoUSMultiplier unless it sets its own; older clients ignore it and keep the row's own rates; context-caching storage is billed per hour, so no cache-write rate. Z.ai rates verified 2026-10-14 at docs.z.ai. MiniMax rates verified 2026-10-14 at platform.minimax.io; minimax-m3.1-flash ($0.15 input, $0.015 cached input, $0.60 output) verified 2026-10-21 there, with no published cache-write rate or long-context tier, and free routes (cline-free/minimax-m3.1-flash) price at this base-model row. Moonshot rates verified 2026-10-14 at platform.kimi.ai. xAI rates verified 2026-10-14 at docs.x.ai: grok-4.6 bills every token at 2x when the prompt reaches 200k tokens; thresholdInputTokens is exclusive, so it is 199999. Meta rates verified 2026-10-14 at dev.meta.ai: muse-spark-1.3 is the Standard-mode rate; Meta states no long-context premium. muse-spark-1.3-contributor is Meta's Contributor-mode model ($0.10 input, $0.002 cached input, $0.20 output), verified 2026-10-14 at dev.meta.ai/docs/pricing-rate-limits; free contributor routes (muse-spark-1.3-contributor-free, cline-free/muse-spark-1.3-contributor) are priced at this base-model row. Aliases map the display names Antigravity records (Claude Sonnet 4.6, Gemini 3.6 Flash, Gemini 3.8 Flash; effort suffix stripped, lowercased) to their rows; added 2026-10-14.",
       "models": {
+        "opencode/deepseek-v4.1-flash": {"inputPerMTok": 0.3, "cachedInputPerMTok": 0.006, "outputPerMTok": 1.2, "cacheWritePerMTok": null, "periods": [{"from": "2026-11-22", "inputPerMTok": 0.12, "cachedInputPerMTok": 0.0024, "outputPerMTok": 0.48, "cacheWritePerMTok": null}]},
+        "nemotron-3.5-super-vl": {"inputPerMTok": 0.06, "cachedInputPerMTok": 0.01, "outputPerMTok": 0.35, "cacheWritePerMTok": null},
+        "gpt-4o-mini": { "inputPerMTok": 0.15, "cachedInputPerMTok": 0.075, "outputPerMTok": 0.60, "cacheWritePerMTok": null },
+        "solar-mini4": { "inputPerMTok": 0.10, "cachedInputPerMTok": 0.01, "outputPerMTok": 0.40, "cacheWritePerMTok": null, "periods": [{"from": "2026-12-03", "inputPerMTok": 0.01, "cachedInputPerMTok": 0.001, "outputPerMTok": 0.04, "cacheWritePerMTok": null}, {"from": "2026-12-16", "inputPerMTok": 0.10, "cachedInputPerMTok": 0.01, "outputPerMTok": 0.40, "cacheWritePerMTok": null}] },
+        "mai-code-2-flash": {"inputPerMTok": 0.05, "cachedInputPerMTok": 0.005, "outputPerMTok": 0.25, "cacheWritePerMTok": null, "periods": [{"from": "2027-05-17", "inputPerMTok": 0.1, "cachedInputPerMTok": 0.01, "outputPerMTok": 0.5, "cacheWritePerMTok": null}]},
+        "mai-code-1.1-flash": { "inputPerMTok": 0.20, "cachedInputPerMTok": 0.02, "outputPerMTok": 1.20, "cacheWritePerMTok": null },
+        "kimi-k3": { "inputPerMTok": 3.0, "cachedInputPerMTok": 0.30, "outputPerMTok": 15.0, "cacheWritePerMTok": 3.0, "cacheWrite1hPerMTok": 6.0 },
         "claude-opus-5-5": { "inputPerMTok": 4.0, "cachedInputPerMTok": 0.2, "outputPerMTok": 20.0, "cacheWritePerMTok": 5.0, "cacheWrite1hPerMTok": 8.0, "inferenceGeoUSMultiplier": 1.1,
                             "fast": { "inputPerMTok": 8.0, "cachedInputPerMTok": 0.4, "outputPerMTok": 40.0, "cacheWritePerMTok": 10.0, "cacheWrite1hPerMTok": 16.0 } },
         "claude-opus-5":   { "inputPerMTok": 5.0,  "cachedInputPerMTok": 0.5,   "outputPerMTok": 25.0, "cacheWritePerMTok": 6.25, "cacheWrite1hPerMTok": 10.0, "inferenceGeoUSMultiplier": 1.1,
@@ -779,16 +710,21 @@ final class RunwayPriceTable: @unchecked Sendable {
         "claude-sonnet-4-6": { "inputPerMTok": 3.0, "cachedInputPerMTok": 0.3, "outputPerMTok": 15.0, "cacheWritePerMTok": 3.75, "cacheWrite1hPerMTok": 6.0, "inferenceGeoUSMultiplier": 1.1 },
         "claude-sonnet":   { "inputPerMTok": 3.0,  "cachedInputPerMTok": 0.3,   "outputPerMTok": 15.0, "cacheWritePerMTok": 3.75, "cacheWrite1hPerMTok": 6.0 },
         "claude-haiku-5-5": { "inputPerMTok": 0.1, "cachedInputPerMTok": 0.01, "outputPerMTok": 0.5, "cacheWritePerMTok": 0.125, "cacheWrite1hPerMTok": 0.2, "inferenceGeoUSMultiplier": 1.1,
-                         "longContext": { "thresholdInputTokens": 100000, "inputMultiplier": 5.0, "outputMultiplier": 5.0 } },
+                             "longContext": { "thresholdInputTokens": 100000, "inputMultiplier": 5.0, "outputMultiplier": 5.0 } },
         "claude-haiku":    { "inputPerMTok": 1.0,  "cachedInputPerMTok": 0.1,   "outputPerMTok": 5.0,  "cacheWritePerMTok": 1.25, "cacheWrite1hPerMTok": 2.0 },
+        "claude-fable-5-2": {"inputPerMTok": 8.0, "cachedInputPerMTok": 0.2, "outputPerMTok": 40.0, "cacheWritePerMTok": 10.0, "cacheWrite1hPerMTok": 16.0, "fast": {"inputPerMTok": 16.0, "cachedInputPerMTok": 0.4, "outputPerMTok": 80.0, "cacheWritePerMTok": 20.0, "cacheWrite1hPerMTok": 32.0}, "inferenceGeoUSMultiplier": 1.1},
         "claude-fable-5-1": { "inputPerMTok": 10.0, "cachedInputPerMTok": 0.25,  "outputPerMTok": 50.0, "cacheWritePerMTok": 12.5, "cacheWrite1hPerMTok": 20.0, "inferenceGeoUSMultiplier": 1.1 },
         "claude-fable":    { "inputPerMTok": 10.0, "cachedInputPerMTok": 1.0,   "outputPerMTok": 50.0, "cacheWritePerMTok": 12.5, "cacheWrite1hPerMTok": 20.0, "inferenceGeoUSMultiplier": 1.1 },
+        "claude-mythos-5-2": {"inputPerMTok": 8.0, "cachedInputPerMTok": 0.2, "outputPerMTok": 40.0, "cacheWritePerMTok": 10.0, "cacheWrite1hPerMTok": 16.0, "fast": {"inputPerMTok": 16.0, "cachedInputPerMTok": 0.4, "outputPerMTok": 80.0, "cacheWritePerMTok": 20.0, "cacheWrite1hPerMTok": 32.0}, "inferenceGeoUSMultiplier": 1.1},
         "claude-mythos-5-1": { "inputPerMTok": 10.0, "cachedInputPerMTok": 0.25, "outputPerMTok": 50.0, "cacheWritePerMTok": 12.5, "cacheWrite1hPerMTok": 20.0, "inferenceGeoUSMultiplier": 1.1 },
         "claude-mythos":   { "inputPerMTok": 10.0, "cachedInputPerMTok": 1.0,   "outputPerMTok": 50.0, "cacheWritePerMTok": 12.5, "cacheWrite1hPerMTok": 20.0, "inferenceGeoUSMultiplier": 1.1 },
         "claude-opus-4-1":  { "inputPerMTok": 15.0, "cachedInputPerMTok": 1.5,  "outputPerMTok": 75.0, "cacheWritePerMTok": 18.75, "cacheWrite1hPerMTok": 30.0 },
         "claude-3-opus":    { "inputPerMTok": 15.0, "cachedInputPerMTok": 1.5,  "outputPerMTok": 75.0, "cacheWritePerMTok": 18.75, "cacheWrite1hPerMTok": 30.0 },
         "claude-3-5-sonnet":{ "inputPerMTok": 3.0,  "cachedInputPerMTok": 0.3,  "outputPerMTok": 15.0, "cacheWritePerMTok": 3.75, "cacheWrite1hPerMTok": 6.0 },
         "claude-3-5-haiku": { "inputPerMTok": 0.8,  "cachedInputPerMTok": 0.08, "outputPerMTok": 4.0,  "cacheWritePerMTok": 1.0,  "cacheWrite1hPerMTok": 1.6 },
+        "gpt-6.3-astra": {"inputPerMTok": 8.0, "cachedInputPerMTok": 0.4, "outputPerMTok": 40.0, "cacheWritePerMTok": 10.0, "cacheWrite1hPerMTok": 20.0, "fast": {"inputPerMTok": 16.0, "cachedInputPerMTok": 0.8, "outputPerMTok": 80.0, "cacheWritePerMTok": 20.0, "cacheWrite1hPerMTok": 40.0}, "longContext": {"thresholdInputTokens": 272000, "inputMultiplier": 2.0, "outputMultiplier": 1.5}},
+        "gpt-6.2-astra": {"inputPerMTok": 8.0, "cachedInputPerMTok": 0.4, "outputPerMTok": 40.0, "cacheWritePerMTok": 10.0, "cacheWrite1hPerMTok": 20.0, "fast": {"inputPerMTok": 16.0, "cachedInputPerMTok": 0.8, "outputPerMTok": 80.0, "cacheWritePerMTok": 20.0, "cacheWrite1hPerMTok": 40.0}, "longContext": {"thresholdInputTokens": 272000, "inputMultiplier": 2.0, "outputMultiplier": 1.5}},
+        "gpt-6.2-sol": {"inputPerMTok": 2.0, "cachedInputPerMTok": 0.1, "outputPerMTok": 10.0, "cacheWritePerMTok": 2.5, "cacheWrite1hPerMTok": 5.0, "fast": {"inputPerMTok": 4.0, "cachedInputPerMTok": 0.2, "outputPerMTok": 20.0, "cacheWritePerMTok": 5.0, "cacheWrite1hPerMTok": 10.0}, "longContext": {"thresholdInputTokens": 272000, "inputMultiplier": 2.0, "outputMultiplier": 1.5}},
         "gpt-6-astra":     { "inputPerMTok": 10.0, "cachedInputPerMTok": 1.0,   "outputPerMTok": 50.0, "cacheWritePerMTok": 12.5, "cacheWrite1hPerMTok": 25.0,
                              "fast": { "inputPerMTok": 20.0, "cachedInputPerMTok": 2.0, "outputPerMTok": 100.0, "cacheWritePerMTok": 25.0, "cacheWrite1hPerMTok": 50.0 },
                              "longContext": { "thresholdInputTokens": 272000, "inputMultiplier": 2.0, "outputMultiplier": 1.5 } },
@@ -804,22 +740,36 @@ final class RunwayPriceTable: @unchecked Sendable {
         "gpt-6-luna":      { "inputPerMTok": 0.1,  "cachedInputPerMTok": 0.01,  "outputPerMTok": 0.5,  "cacheWritePerMTok": 0.125, "cacheWrite1hPerMTok": 0.25,
                              "fast": { "inputPerMTok": 0.2, "cachedInputPerMTok": 0.02, "outputPerMTok": 1.0, "cacheWritePerMTok": 0.25, "cacheWrite1hPerMTok": 0.5 },
                              "longContext": { "thresholdInputTokens": 272000, "inputMultiplier": 2.0, "outputMultiplier": 1.5 } },
-        "gpt-5.6-sol":     { "inputPerMTok": 4.0,  "cachedInputPerMTok": 0.4,   "outputPerMTok": 20.0, "cacheWritePerMTok": 5.0, "cacheWrite1hPerMTok": 10.0,
-                             "longContext": { "thresholdInputTokens": 272000, "inputMultiplier": 2.0, "outputMultiplier": 1.5 } },
+        "gpt-5.6-sol":     { "inputPerMTok": 5.0, "cachedInputPerMTok": 0.5, "outputPerMTok": 30.0, "cacheWritePerMTok": 6.25, "cacheWrite1hPerMTok": 12.5,
+                             "longContext": { "thresholdInputTokens": 272000, "inputMultiplier": 2.0, "outputMultiplier": 1.5 },
+                             "periods": [
+                               { "from": "2026-08-21", "inputPerMTok": 4.0, "cachedInputPerMTok": 0.4, "outputPerMTok": 20.0, "cacheWritePerMTok": 5.0, "cacheWrite1hPerMTok": 10.0 },
+                               { "from": "2026-12-01", "inputPerMTok": 5.0, "cachedInputPerMTok": 0.5, "outputPerMTok": 30.0, "cacheWritePerMTok": 6.25, "cacheWrite1hPerMTok": 12.5 }
+                             ] },
         "gpt-5.6-terra":   { "inputPerMTok": 2.0,  "cachedInputPerMTok": 0.2,   "outputPerMTok": 12.0, "cacheWritePerMTok": 2.5, "cacheWrite1hPerMTok": 5.0,
                              "longContext": { "thresholdInputTokens": 272000, "inputMultiplier": 2.0, "outputMultiplier": 1.5 } },
         "gpt-5.6-luna":    { "inputPerMTok": 0.2,  "cachedInputPerMTok": 0.02,  "outputPerMTok": 1.2,  "cacheWritePerMTok": 0.25, "cacheWrite1hPerMTok": 0.5,
                              "longContext": { "thresholdInputTokens": 272000, "inputMultiplier": 2.0, "outputMultiplier": 1.5 } },
-        "gpt-5.6":         { "inputPerMTok": 4.0,  "cachedInputPerMTok": 0.4,   "outputPerMTok": 20.0, "cacheWritePerMTok": 5.0, "cacheWrite1hPerMTok": 10.0,
-                             "longContext": { "thresholdInputTokens": 272000, "inputMultiplier": 2.0, "outputMultiplier": 1.5 } },
+        "gpt-5.6":         { "inputPerMTok": 5.0, "cachedInputPerMTok": 0.5, "outputPerMTok": 30.0, "cacheWritePerMTok": 6.25, "cacheWrite1hPerMTok": 12.5,
+                             "longContext": { "thresholdInputTokens": 272000, "inputMultiplier": 2.0, "outputMultiplier": 1.5 },
+                             "periods": [
+                               { "from": "2026-08-21", "inputPerMTok": 4.0, "cachedInputPerMTok": 0.4, "outputPerMTok": 20.0, "cacheWritePerMTok": 5.0, "cacheWrite1hPerMTok": 10.0 },
+                               { "from": "2026-12-01", "inputPerMTok": 5.0, "cachedInputPerMTok": 0.5, "outputPerMTok": 30.0, "cacheWritePerMTok": 6.25, "cacheWrite1hPerMTok": 12.5 }
+                             ] },
         "gpt-5.5":         { "inputPerMTok": 5.0,  "cachedInputPerMTok": 0.5,   "outputPerMTok": 30.0, "cacheWritePerMTok": null,
                              "longContext": { "thresholdInputTokens": 272000, "inputMultiplier": 2.0, "outputMultiplier": 1.5 } },
         "gpt-5.4-mini":    { "inputPerMTok": 0.75, "cachedInputPerMTok": 0.075, "outputPerMTok": 4.5,  "cacheWritePerMTok": null },
         "gpt-5.4":         { "inputPerMTok": 2.5,  "cachedInputPerMTok": 0.25,  "outputPerMTok": 15.0, "cacheWritePerMTok": null,
                              "longContext": { "thresholdInputTokens": 272000, "inputMultiplier": 2.0, "outputMultiplier": 1.5 } },
         "gpt-5":           { "inputPerMTok": 1.25, "cachedInputPerMTok": 0.125, "outputPerMTok": 10.0, "cacheWritePerMTok": null },
-        "codex-auto-review": { "inputPerMTok": 4.0, "cachedInputPerMTok": 0.4,  "outputPerMTok": 20.0, "cacheWritePerMTok": 5.0, "cacheWrite1hPerMTok": 10.0,
-                               "longContext": { "thresholdInputTokens": 272000, "inputMultiplier": 2.0, "outputMultiplier": 1.5 } },
+        "codex-auto-review": { "inputPerMTok": 5.0, "cachedInputPerMTok": 0.5, "outputPerMTok": 30.0, "cacheWritePerMTok": 6.25, "cacheWrite1hPerMTok": 12.5,
+                               "longContext": { "thresholdInputTokens": 272000, "inputMultiplier": 2.0, "outputMultiplier": 1.5 },
+                               "periods": [
+                                 { "from": "2026-08-21", "inputPerMTok": 4.0, "cachedInputPerMTok": 0.4, "outputPerMTok": 20.0, "cacheWritePerMTok": 5.0, "cacheWrite1hPerMTok": 10.0 },
+                                 { "from": "2026-12-01", "inputPerMTok": 5.0, "cachedInputPerMTok": 0.5, "outputPerMTok": 30.0, "cacheWritePerMTok": 6.25, "cacheWrite1hPerMTok": 12.5 }
+                               ] },
+        "gemini-4-hydrogen": { "inputPerMTok": 1.5, "cachedInputPerMTok": 0.075, "outputPerMTok": 7.5, "cacheWritePerMTok": null },
+        "gemini-4-neon": { "inputPerMTok": 3.0, "cachedInputPerMTok": 0.15, "outputPerMTok": 15.0, "cacheWritePerMTok": null },
         "gemini-3.8-flash": { "inputPerMTok": 0.75, "cachedInputPerMTok": 0.075, "outputPerMTok": 3.75, "cacheWritePerMTok": null, "periods": [{ "from": "2027-01-01", "inputPerMTok": 1.5, "cachedInputPerMTok": 0.15, "outputPerMTok": 7.5, "cacheWritePerMTok": null }] },
         "gemini-3.6-flash": { "inputPerMTok": 0.75, "cachedInputPerMTok": 0.075, "outputPerMTok": 3.75, "cacheWritePerMTok": null, "periods": [{ "from": "2027-01-01", "inputPerMTok": 1.5, "cachedInputPerMTok": 0.15, "outputPerMTok": 7.5, "cacheWritePerMTok": null }] },
         "glm-5.3-flash":   { "inputPerMTok": 0.15, "cachedInputPerMTok": 0.03,  "outputPerMTok": 0.5,  "cacheWritePerMTok": null },

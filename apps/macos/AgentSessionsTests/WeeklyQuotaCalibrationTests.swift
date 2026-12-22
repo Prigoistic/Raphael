@@ -63,8 +63,8 @@ final class WeeklyQuotaCalibrationTests: XCTestCase {
         ledger.record(observations: [], priceTable: prices, now: t0.addingTimeInterval(120))
 
         let activity = ledger.activity(from: t0.addingTimeInterval(-1), to: t0.addingTimeInterval(120))
-        // 1M output tokens of gpt-5.6 at $20/MTok.
-        XCTAssertEqual(activity?.dollars ?? 0, 20.0, accuracy: 0.001)
+        // 1M output tokens of gpt-5.6 at $30/MTok.
+        XCTAssertEqual(activity?.dollars ?? 0, 30.0, accuracy: 0.001)
     }
 
     func testLedgerFirstSightingBanksNothing() {
@@ -226,7 +226,7 @@ final class WeeklyQuotaCalibrationTests: XCTestCase {
                                  now: t0.addingTimeInterval(120))
 
         let historical = ledger.activity(from: t0, to: t0.addingTimeInterval(60))
-        XCTAssertEqual(historical?.dollars ?? 0, 40, accuracy: 0.001)
+        XCTAssertEqual(historical?.dollars ?? 0, 60, accuracy: 0.001)
         XCTAssertTrue(historical?.hadIncompleteCoverage ?? false,
                       "late discovery invalidates the interval where the event occurred")
 
@@ -249,7 +249,7 @@ final class WeeklyQuotaCalibrationTests: XCTestCase {
         ledger.recordIncremental(events: events, priceTable: prices,
                                  now: t0.addingTimeInterval(60))
         XCTAssertEqual(ledger.activity(from: t0, to: t0.addingTimeInterval(60))?.dollars ?? 0,
-                       40, accuracy: 0.001)
+                       60, accuracy: 0.001)
     }
 
     func testIncrementalLedgerMarksIncompleteScannerCoverage() {
@@ -313,11 +313,11 @@ final class WeeklyQuotaCalibrationTests: XCTestCase {
                                     observedAt: t0, scope: scope(), ledger: ledger, now: t0))
         fillLedger(ledger, from: t0, minutes: 10, outputTokensPerMinute: 100_000)
         let end = t0.addingTimeInterval(10 * 60)
-        // 1M output tokens over the interval = $20; a 1pp drop → 0.05 pp/$.
+        // 1M output tokens over the interval = $30; a 1pp drop → 1/30 pp/$.
         let accepted = tracker.update(remainingPercent: 79, hasExactPercent: false, resetAt: reset,
                                       observedAt: end, scope: scope(), ledger: ledger, now: end)
         XCTAssertNotNil(accepted)
-        XCTAssertEqual(tracker.percentPointsPerDollar(now: end) ?? 0, 0.05, accuracy: 0.005)
+        XCTAssertEqual(tracker.percentPointsPerDollar(now: end) ?? 0, 1.0 / 30.0, accuracy: 0.003)
     }
 
     func testConsecutiveTicksBecomeOneRatioOfSumsCandidate() {
@@ -347,10 +347,10 @@ final class WeeklyQuotaCalibrationTests: XCTestCase {
                 resetAt: reset, observedAt: at, scope: scope(), ledger: ledger, now: at))
         }
 
-        // $20 total output spend for a 4pp drop. A median of the per-tick
+        // $30 total output spend for a 4pp drop. A median of the per-tick
         // ratios would differ because each interval deliberately costs more.
         XCTAssertEqual(tracker.percentPointsPerDollar(now: t0.addingTimeInterval(40 * 60)) ?? 0,
-                       4.0 / 20.0, accuracy: 0.0001)
+                       4.0 / 30.0, accuracy: 0.0001)
         XCTAssertEqual(tracker.conditioningPercentPoints(now: t0.addingTimeInterval(40 * 60)), 4)
     }
 
@@ -738,7 +738,7 @@ final class WeeklyQuotaCalibrationTests: XCTestCase {
         XCTAssertEqual(result.state, .localEstimate)
         XCTAssertEqual(result.provenance?.origin, .live,
                        "unverified full-week history cannot veto a current live interval")
-        XCTAssertEqual(result.ratio ?? 0, 3.0 / 3.0, accuracy: 0.0001)
+        XCTAssertEqual(result.ratio ?? 0, 3.0 / 4.5, accuracy: 0.0001)
         XCTAssertFalse(store.calibrationAbandoned(provider: "codex", now: later),
                        "the waiting budget must honor a displayable live recovery")
         XCTAssertNil(store.attributionContext(provider: "codex", now: later),
@@ -808,7 +808,7 @@ final class WeeklyQuotaCalibrationTests: XCTestCase {
             } else {
                 XCTAssertEqual(tracker.latestRunwayCalibration(now: end)?.dropPercentPoints, 3)
                 XCTAssertEqual(tracker.latestRunwayCalibration(now: end)?.percentPointsPerDollar ?? 0,
-                               1.0 / 3.0, accuracy: 0.0001)
+                               1.0 / 4.5, accuracy: 0.0001)
             }
         }
         let nextStart = t0.addingTimeInterval(21 * 3600)
@@ -875,7 +875,7 @@ final class WeeklyQuotaCalibrationTests: XCTestCase {
                            resetAt: reset, observedAt: t0, scope: scoped, now: t0)
         for step in 1...4 {
             let at = t0.addingTimeInterval(Double(step) * 10 * 60)
-            output += 150_000 // $3 per tick at $20/MTok output.
+            output += 100_000 // $3 per tick at $30/MTok output.
             ledger.record(observations: [WeeklyQuotaTokenObservation(
                 logPath: "/qualified", capturedAt: at, input: 0, cachedInput: 0,
                 output: output, cacheCreation: 0, modelSlug: "gpt-5.6")],
@@ -1033,7 +1033,7 @@ final class WeeklyQuotaCalibrationTests: XCTestCase {
         let context = try XCTUnwrap(store.attributionContext(provider: "codex", now: later))
         XCTAssertEqual(context.percentPointsPerDollar, 20.5 / 100, accuracy: 0.0001)
         XCTAssertEqual(store.percentPointsPerDollar(provider: "codex", now: later) ?? 0,
-                       20.5 / 120, accuracy: 0.0001,
+                       20.5 / 130, accuracy: 0.0001,
                        "Runway diagnostics may freshen while attribution stays immutable")
     }
 
@@ -1077,7 +1077,7 @@ final class WeeklyQuotaCalibrationTests: XCTestCase {
             usedPercentPoints: 2, dollars: 20, unpricedVolumeShare: 0,
             windowStart: t0.addingTimeInterval(-3600), resetsAt: t0.addingTimeInterval(604_800),
             scannedAt: scannedAt))
-        // Same window, same integer percent, but $10 more has been spent since.
+        // Same window, same integer percent, but $15 more has been spent since.
         let ledger = store.ledger(provider: "codex")
         let prices = RunwayPriceTable.makeForTesting()
         for (i, cumulative) in [0.0, 500_000.0].enumerated() {
@@ -1092,9 +1092,9 @@ final class WeeklyQuotaCalibrationTests: XCTestCase {
 
         let now = scannedAt.addingTimeInterval(120)
         let served = store.percentPointsPerDollar(provider: "codex", now: now) ?? 0
-        // 500k output tokens of gpt-5.6 at $20/MTok = $10, so the denominator is
-        // $30 rather than the scanned $20. Numerator is the quantization midpoint.
-        XCTAssertEqual(served, 2.5 / 30.0, accuracy: 0.001)
+        // 500k output tokens of gpt-5.6 at $30/MTok = $15, so the denominator is
+        // $35 rather than the scanned $20. Numerator is the quantization midpoint.
+        XCTAssertEqual(served, 2.5 / 35.0, accuracy: 0.001)
         XCTAssertLessThan(served, 2.5 / 20.0, "a frozen denominator overestimates the burn")
     }
 
@@ -1140,7 +1140,7 @@ final class WeeklyQuotaCalibrationTests: XCTestCase {
             let at = t0.addingTimeInterval(Double(step) * 10 * 60)
             // $3.33 per point gives a live result near 0.30pp/$, deliberately
             // far enough from the historical 0.214pp/$ to expose selection.
-            cumulativeOutput += 166_667
+            cumulativeOutput += 111_111
             ledger.record(observations: [
                 WeeklyQuotaTokenObservation(logPath: "/live", capturedAt: at, input: 0,
                                             cachedInput: 0, output: cumulativeOutput,
@@ -1847,6 +1847,18 @@ final class WeeklyQuotaBootstrapCacheTests: XCTestCase {
             to: root.appendingPathComponent(name), atomically: true, encoding: .utf8)
     }
 
+    private func makeStore(prices: RunwayPriceTable) -> WeeklyQuotaCalibrationStore {
+        WeeklyQuotaCalibrationStore.makeForTesting(
+            launchedAt: t0,
+            scanRunner: { _, root, reset, minutes, used, _, now, account, cancelled in
+                CodexWeeklyQuotaBootstrapScanner.scan(
+                    root: root, resetsAt: reset, windowMinutes: minutes,
+                    usedPercentPoints: used, priceTable: prices, now: now,
+                    expectedAccountHash: account, shouldCancel: cancelled)
+            },
+            priceRevisionProvider: { prices.rateRevision(forProvider: $0) })
+    }
+
     private func waitForScan(_ store: WeeklyQuotaCalibrationStore, provider: String) {
         let deadline = Date().addingTimeInterval(5)
         while Date() < deadline {
@@ -2180,7 +2192,7 @@ final class WeeklyQuotaBootstrapCacheTests: XCTestCase {
         try writeTranscript(outputTokens: 1_000_000, resetsAt: resetsAt,
                             at: t0.addingTimeInterval(3600))
 
-        let store = WeeklyQuotaCalibrationStore.makeForTesting(launchedAt: t0)
+        let store = makeStore(prices: .makeForTesting())
         store.ensureBootstrap(provider: "codex", root: root, resetsAt: resetsAt,
                               windowMinutes: 10080, usedPercentPoints: 6,
                               accountHash: codexAccountHash,
@@ -2190,7 +2202,7 @@ final class WeeklyQuotaBootstrapCacheTests: XCTestCase {
         XCTAssertTrue(store.scanSucceededForTesting(provider: "codex"),
                       "a restart leaves a same-anchor cache no trigger can clear")
         let stored = try XCTUnwrap(store.bootstrap(provider: "codex"))
-        XCTAssertEqual(stored.dollars, 20.0, accuracy: 0.001,
+        XCTAssertEqual(stored.dollars, 30.0, accuracy: 0.001,
                        "the frozen $13.56 denominator must be re-measured")
     }
 
@@ -2283,15 +2295,7 @@ final class WeeklyQuotaBootstrapCacheTests: XCTestCase {
         models.removeValue(forKey: "gpt-6.1-sol")
         old["models"] = models
         XCTAssertTrue(prices.loadForTesting(json: try JSONSerialization.data(withJSONObject: old)))
-        let store = WeeklyQuotaCalibrationStore.makeForTesting(
-            launchedAt: t0,
-            scanRunner: { _, root, reset, minutes, used, _, now, account, cancelled in
-                CodexWeeklyQuotaBootstrapScanner.scan(
-                    root: root, resetsAt: reset, windowMinutes: minutes,
-                    usedPercentPoints: used, priceTable: prices, now: now,
-                    expectedAccountHash: account, shouldCancel: cancelled)
-            },
-            priceRevisionProvider: { prices.rateRevision(forProvider: $0) })
+        let store = makeStore(prices: prices)
         func ensure() {
             store.ensureBootstrap(provider: "codex", root: root, resetsAt: resetsAt,
                                   windowMinutes: 10080, usedPercentPoints: 6,
@@ -2446,12 +2450,12 @@ final class WeeklyQuotaBootstrapCacheTests: XCTestCase {
                          scannedAt: t0.addingTimeInterval(-24 * 3600),
                          accountHash: codexAccountHash),
                   at: key("codex", codexAccountHash, resetsAt))
-        // 1M output tokens of gpt-5.6 at $20/MTok, so a real scan prices this
-        // window at $20 rather than the stored $10.
+        // 1M output tokens of gpt-5.6 at $30/MTok, so a real scan prices this
+        // window at $30 rather than the stored $10.
         try writeTranscript(outputTokens: 1_000_000, resetsAt: resetsAt,
                             at: t0.addingTimeInterval(3600))
 
-        let store = WeeklyQuotaCalibrationStore.makeForTesting(launchedAt: t0)
+        let store = makeStore(prices: .makeForTesting())
         store.ensureBootstrap(provider: "codex", root: root, resetsAt: resetsAt,
                               windowMinutes: 10080, usedPercentPoints: 6,
                               accountHash: codexAccountHash,
@@ -2460,7 +2464,7 @@ final class WeeklyQuotaBootstrapCacheTests: XCTestCase {
 
         XCTAssertTrue(store.scanSucceededForTesting(provider: "codex"))
         let stored = try XCTUnwrap(store.bootstrap(provider: "codex"))
-        XCTAssertEqual(stored.dollars, 20.0, accuracy: 0.001,
+        XCTAssertEqual(stored.dollars, 30.0, accuracy: 0.001,
                        "the day-old $10 denominator must be replaced, not merely re-dispatched")
     }
 

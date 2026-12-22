@@ -13,6 +13,7 @@ struct LiveSessionsFeed: Codable, Equatable, Sendable {
         var title: String
         var project: String?
         var cwd: String?
+        var tty: String?
         var state: State
         var startedAt: Date?
         var lastActivityAt: Date?
@@ -40,6 +41,7 @@ struct LiveSessionsFeed: Codable, Equatable, Sendable {
                 title: title(presence),
                 project: presence.workspaceRoot.map { URL(fileURLWithPath: $0).lastPathComponent },
                 cwd: presence.workspaceRoot,
+                tty: CodexActiveSessionsModel.normalizedTTY(presence.tty),
                 state: state,
                 startedAt: presence.startedAt,
                 lastActivityAt: snapshot.lastActivityByPresenceKey[key] ?? presence.lastSeenAt,

@@ -116,9 +116,6 @@ actor OpenCodeRateSampler {
     private let databaseURL: @Sendable () -> URL?
     private let presentation: @Sendable () -> RunwayPresentation
     private let prices: @Sendable () -> RunwayPriceSnapshot
-    /// Fetches the price manifest. Called only in the $ lens, like the runway, so
-    /// the token lens makes no network request.
-    private let refreshPrices: @Sendable () -> Void
     private let cadence: TimeInterval
 
     private var demand: OpenCodeRateDemand?
@@ -133,7 +130,6 @@ actor OpenCodeRateSampler {
          clock: @escaping @Sendable () -> Date, databaseURL: @escaping @Sendable () -> URL?,
          presentation: @escaping @Sendable () -> RunwayPresentation,
          prices: @escaping @Sendable () -> RunwayPriceSnapshot,
-         refreshPrices: @escaping @Sendable () -> Void = {},
          cadence: TimeInterval = 5) {
         self.store = store
         self.reader = reader
@@ -141,7 +137,6 @@ actor OpenCodeRateSampler {
         self.databaseURL = databaseURL
         self.presentation = presentation
         self.prices = prices
-        self.refreshPrices = refreshPrices
         self.cadence = cadence
     }
 
@@ -206,7 +201,6 @@ actor OpenCodeRateSampler {
         guard liveRevision == revision,
               databaseURL()?.standardizedFileURL.path == path else { return }
 
-        if presentation() == .dollar { refreshPrices() }
         let snapshotPrices = prices()
         for id in demand.sessions.keys {
             let key = CacheKey(path: path, sessionID: id)
@@ -256,8 +250,7 @@ extension OpenCodeRateSampler {
                 RunwayPresentation.current(raw: UserDefaults.standard.string(
                     forKey: PreferencesKey.quotaMeterRunwayPresentation) ?? "")
             },
-            prices: { RunwayPriceTable.shared.snapshot() },
-            refreshPrices: { RunwayPriceTable.shared.refreshInBackground() })
+            prices: { RunwayPriceTable.shared.snapshot() })
         let updates = store.updates
         sharedTask = Task { await sampler.run(updates: updates) }
     }

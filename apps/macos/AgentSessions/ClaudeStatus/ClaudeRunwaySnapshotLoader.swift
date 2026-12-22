@@ -117,9 +117,6 @@ enum ClaudeRunwaySnapshotLoader {
                     core = CodexRunwayCalculator.tokenSnapshot(
                         baseline: request.baseline, activities: activities, maxRows: request.maxRows)
                 case .dollarsPerHour:
-                    // Lazy, self-throttling (<=1/day): only fetch the price manifest
-                    // once someone actually uses the $ presentation.
-                    RunwayPriceTable.shared.refreshInBackground(now: request.now)
                     if let dollars = CodexRunwayCalculator.dollarSnapshot(
                         baseline: request.baseline, activities: activities,
                         priceTable: RunwayPriceTable.shared, maxRows: request.maxRows) {
@@ -135,7 +132,6 @@ enum ClaudeRunwaySnapshotLoader {
                     // Estimated weekly %/h from the learned calibration; never a
                     // token fallback — `Wk` must not render tk/h. Uncalibrated rows
                     // wait on the clock, unestimable ones read "n/a".
-                    RunwayPriceTable.shared.refreshInBackground(now: request.now)
                     if !request.weeklyWindowAvailable || request.weeklyCalibrationAbandoned {
                         // No weekly window, or calibration is evidently not coming.
                         core = nil
