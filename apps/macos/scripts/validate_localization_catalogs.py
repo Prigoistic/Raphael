@@ -39,10 +39,10 @@ EXPECTED_INFO_PLIST_KEYS = {
 }
 PLANNED_TRANSLATION_LOCALES = {"zh-Hans"}
 REQUIRED_INFO_COMMENT_KEYS = {"CFBundleDisplayName", "CFBundleName"}
-# Raphael identity and Local API additions, less the notch strings removed with the notch.
-EXPECTED_LOCALIZABLE_KEY_COUNT = 1626
+# Raphael identity and Local API additions, less strings the app no longer uses.
+EXPECTED_LOCALIZABLE_KEY_COUNT = 1240
 EXPECTED_LOCALIZABLE_KEY_SHA256 = (
-    "fb524ce6d7c7e61cede2ececba756c2dd1eb3424af0ec1aac26ecc0ce45df764"
+    "db3e41ce86529ced3f7d47b42742d434bae7a539a3e1d729068315f3e73d6446"
 )
 PRESERVED_TERMS = (
     "Raphael",
@@ -301,7 +301,6 @@ ARGUMENT_FORMAT_TOKEN = re.compile(
 PLURAL_FORMAT_TOKEN = re.compile(r"%#@[^@]+@")
 INLINE_CODE_LITERAL = re.compile(r"`([^`\n]+)`")
 PRESERVED_LITERALS_BY_KEY = {
-    "Copy setup command: claude": ("claude",),
     "Download from claude.ai/download or install via npm: npm install -g @anthropic/claude-cli": (
         "claude.ai/download",
         "npm install -g @anthropic/claude-cli",

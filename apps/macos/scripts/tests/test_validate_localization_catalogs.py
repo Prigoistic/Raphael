@@ -242,10 +242,10 @@ class LocalizationCatalogValidatorTests(unittest.TestCase):
         )
 
     def test_per_key_command_literal_must_be_preserved(self) -> None:
-        key = "Copy setup command: claude"
+        key = "via claude.ai"
         entry = string_entry(key)
         entry["localizations"]["zh-Hans"] = {
-            "stringUnit": {"state": "translated", "value": "复制设置命令：克劳德"}
+            "stringUnit": {"state": "translated", "value": "通过克劳德"}
         }
         self.assert_validation_fails(
             lambda: self.validate_fixture({key: entry}),
