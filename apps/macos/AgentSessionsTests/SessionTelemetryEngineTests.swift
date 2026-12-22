@@ -314,7 +314,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
 
     func testCodexSessionProducesTelemetry() async throws {
         let url = try write(codexLines())
-        let engine = SessionTelemetryEngine(priceTable: RunwayPriceTable(loadBundled: true, readCache: false))
+        let engine = SessionTelemetryEngine(priceTable: RunwayPriceTable())
         let telemetry = await engine.telemetry(for: session(url, source: .codex))
         XCTAssertEqual(telemetry?.initialConfiguration?.model, "gpt-5.6-codex")
         XCTAssertEqual(telemetry?.usageSummary?.topLineTokens, 110)
@@ -325,7 +325,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
         try createOpenCodeTelemetryFixture(at: dbURL)
         let metrics = SessionInfoMetrics()
         let engine = SessionTelemetryEngine(
-            priceTable: RunwayPriceTable(loadBundled: true, readCache: false),
+            priceTable: RunwayPriceTable(),
             metrics: metrics)
 
         let firstValue = await engine.telemetry(
@@ -426,7 +426,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
         let dbURL = directory.appendingPathComponent("opencode.db")
         try createOpenCodeTelemetryFixture(at: dbURL)
         let engine = SessionTelemetryEngine(
-            priceTable: RunwayPriceTable(loadBundled: true, readCache: false))
+            priceTable: RunwayPriceTable())
         let selected = session(dbURL, source: .opencode, id: "session-a")
 
         let beforeValue = await engine.telemetry(for: selected)
@@ -451,7 +451,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
         let dbURL = directory.appendingPathComponent("opencode.db")
         try createOpenCodeTelemetryFixture(at: dbURL)
         let engine = SessionTelemetryEngine(
-            priceTable: RunwayPriceTable(loadBundled: true, readCache: false))
+            priceTable: RunwayPriceTable())
         let selected = session(dbURL, source: .opencode, id: "session-a")
 
         let beforeValue = await engine.telemetry(for: selected)
@@ -495,7 +495,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
 
         let metrics = SessionInfoMetrics()
         let engine = SessionTelemetryEngine(
-            priceTable: RunwayPriceTable(loadBundled: true, readCache: false),
+            priceTable: RunwayPriceTable(),
             metrics: metrics)
         let value = await engine.telemetry(for: session(dbURL, source: .opencode, id: "session-a"))
         let telemetry = try XCTUnwrap(value)
@@ -525,7 +525,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
         """, at: dbURL)
 
         let engine = SessionTelemetryEngine(
-            priceTable: RunwayPriceTable(loadBundled: true, readCache: false))
+            priceTable: RunwayPriceTable())
         let value = await engine.telemetry(
             for: session(dbURL, source: .opencode, id: "session-a", model: "stale-caller-model"))
         let telemetry = try XCTUnwrap(value)
@@ -558,7 +558,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
             """, at: dbURL)
 
             let engine = SessionTelemetryEngine(
-                priceTable: RunwayPriceTable(loadBundled: true, readCache: false))
+                priceTable: RunwayPriceTable())
             let value = await engine.telemetry(
                 for: session(dbURL, source: .opencode, id: "session-a", model: "stale-caller-model"))
             let telemetry = try XCTUnwrap(value, "stored model \(storedModel)")
@@ -587,7 +587,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
         """, at: dbURL)
 
         let engine = SessionTelemetryEngine(
-            priceTable: RunwayPriceTable(loadBundled: true, readCache: false))
+            priceTable: RunwayPriceTable())
         let value = await engine.telemetry(for: session(dbURL, source: .opencode, id: "session-a"))
         let telemetry = try XCTUnwrap(value)
 
@@ -617,7 +617,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
         """, at: dbURL)
 
         let engine = SessionTelemetryEngine(
-            priceTable: RunwayPriceTable(loadBundled: true, readCache: false))
+            priceTable: RunwayPriceTable())
         let value = await engine.telemetry(
             for: session(dbURL, source: .opencode, id: "session-a"))
         let telemetry = try XCTUnwrap(value)
@@ -648,7 +648,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
         """, at: dbURL)
 
         let engine = SessionTelemetryEngine(
-            priceTable: RunwayPriceTable(loadBundled: true, readCache: false))
+            priceTable: RunwayPriceTable())
         let value = await engine.telemetry(
             for: session(dbURL, source: .opencode, id: "session-a"))
         let telemetry = try XCTUnwrap(value)
@@ -667,7 +667,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
         """, at: dbURL)
 
         let engine = SessionTelemetryEngine(
-            priceTable: RunwayPriceTable(loadBundled: true, readCache: false))
+            priceTable: RunwayPriceTable())
         let value = await engine.telemetry(
             for: session(dbURL, source: .opencode, id: "session-a"))
         let telemetry = try XCTUnwrap(value)
@@ -692,7 +692,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
         """, at: dbURL)
 
         let engine = SessionTelemetryEngine(
-            priceTable: RunwayPriceTable(loadBundled: true, readCache: false))
+            priceTable: RunwayPriceTable())
         let value = await engine.telemetry(
             for: session(dbURL, source: .opencode, id: "session-a"))
         let telemetry = try XCTUnwrap(value)
@@ -721,7 +721,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
         """, at: dbURL)
 
         let engine = SessionTelemetryEngine(
-            priceTable: RunwayPriceTable(loadBundled: true, readCache: false))
+            priceTable: RunwayPriceTable())
         let value = await engine.telemetry(
             for: session(dbURL, source: .opencode, id: "session-a"))
         let telemetry = try XCTUnwrap(value)
@@ -758,7 +758,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
         """, at: dbURL)
 
         let engine = SessionTelemetryEngine(
-            priceTable: RunwayPriceTable(loadBundled: true, readCache: false))
+            priceTable: RunwayPriceTable())
         let value = await engine.telemetry(
             for: session(dbURL, source: .opencode, id: "session-a"))
         let telemetry = try XCTUnwrap(value)
@@ -786,7 +786,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
         """, at: dbURL)
 
         let engine = SessionTelemetryEngine(
-            priceTable: RunwayPriceTable(loadBundled: true, readCache: false))
+            priceTable: RunwayPriceTable())
         let value = await engine.telemetry(
             for: session(dbURL, source: .opencode, id: "session-a"))
         let telemetry = try XCTUnwrap(value)
@@ -817,7 +817,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
         """, at: dbURL)
 
         let engine = SessionTelemetryEngine(
-            priceTable: RunwayPriceTable(loadBundled: true, readCache: false))
+            priceTable: RunwayPriceTable())
         let value = await engine.telemetry(
             for: session(dbURL, source: .opencode, id: "session-a"))
         let telemetry = try XCTUnwrap(value)
@@ -845,7 +845,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
         """, at: dbURL)
 
         let engine = SessionTelemetryEngine(
-            priceTable: RunwayPriceTable(loadBundled: true, readCache: false))
+            priceTable: RunwayPriceTable())
         let value = await engine.telemetry(
             for: session(dbURL, source: .opencode, id: "session-a"))
         let telemetry = try XCTUnwrap(value)
@@ -873,7 +873,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
         """, at: dbURL)
 
         let engine = SessionTelemetryEngine(
-            priceTable: RunwayPriceTable(loadBundled: true, readCache: false))
+            priceTable: RunwayPriceTable())
         let value = await engine.telemetry(
             for: session(dbURL, source: .opencode, id: "session-a"))
         let telemetry = try XCTUnwrap(value)
@@ -893,7 +893,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
         """, at: dbURL)
 
         let engine = SessionTelemetryEngine(
-            priceTable: RunwayPriceTable(loadBundled: true, readCache: false))
+            priceTable: RunwayPriceTable())
         let value = await engine.telemetry(
             for: session(dbURL, source: .opencode, id: "session-a"))
         let telemetry = try XCTUnwrap(value)
@@ -913,7 +913,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
         """, at: dbURL)
 
         let engine = SessionTelemetryEngine(
-            priceTable: RunwayPriceTable(loadBundled: true, readCache: false))
+            priceTable: RunwayPriceTable())
         let value = await engine.telemetry(
             for: session(dbURL, source: .opencode, id: "session-a"))
         let telemetry = try XCTUnwrap(value)
@@ -937,7 +937,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
         """, at: dbURL)
 
         let engine = SessionTelemetryEngine(
-            priceTable: RunwayPriceTable(loadBundled: true, readCache: false))
+            priceTable: RunwayPriceTable())
         let value = await engine.telemetry(
             for: session(dbURL, source: .opencode, id: "session-a"))
         let telemetry = try XCTUnwrap(value)
@@ -958,7 +958,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
         """, at: dbURL)
 
         let engine = SessionTelemetryEngine(
-            priceTable: RunwayPriceTable(loadBundled: true, readCache: false))
+            priceTable: RunwayPriceTable())
         let value = await engine.telemetry(
             for: session(dbURL, source: .opencode, id: "session-a"))
         let telemetry = try XCTUnwrap(value)
@@ -980,7 +980,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
         """, at: dbURL)
 
         let engine = SessionTelemetryEngine(
-            priceTable: RunwayPriceTable(loadBundled: true, readCache: false))
+            priceTable: RunwayPriceTable())
         let value = await engine.telemetry(
             for: session(dbURL, source: .opencode, id: "session-a"))
         let telemetry = try XCTUnwrap(value)
@@ -1005,7 +1005,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
         """, at: dbURL)
 
         let engine = SessionTelemetryEngine(
-            priceTable: RunwayPriceTable(loadBundled: true, readCache: false))
+            priceTable: RunwayPriceTable())
         let value = await engine.telemetry(for: session(dbURL, source: .opencode, id: "session-a"))
         let telemetry = try XCTUnwrap(value)
 
@@ -1045,7 +1045,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
         """, at: dbURL)
 
         let engine = SessionTelemetryEngine(
-            priceTable: RunwayPriceTable(loadBundled: true, readCache: false))
+            priceTable: RunwayPriceTable())
         let value = await engine.telemetry(for: session(dbURL, source: .opencode, id: "session-a"))
         let telemetry = try XCTUnwrap(value)
 
@@ -1065,7 +1065,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
         """, at: dbURL)
 
         let engine = SessionTelemetryEngine(
-            priceTable: RunwayPriceTable(loadBundled: true, readCache: false))
+            priceTable: RunwayPriceTable())
         let value = await engine.telemetry(for: session(dbURL, source: .opencode, id: "session-a"))
         let telemetry = try XCTUnwrap(value)
 
@@ -1113,7 +1113,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
         }
         let metrics = SessionInfoMetrics()
         let engine = SessionTelemetryEngine(
-            priceTable: RunwayPriceTable(loadBundled: true, readCache: false),
+            priceTable: RunwayPriceTable(),
             metrics: metrics,
             beforeTelemetryScan: { mutation.run() })
 
@@ -1132,7 +1132,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
         try createOpenCodeTelemetryFixture(at: dbURL)
         let blocker = BlockingAction()
         let engine = SessionTelemetryEngine(
-            priceTable: RunwayPriceTable(loadBundled: true, readCache: false),
+            priceTable: RunwayPriceTable(),
             beforeTelemetryScan: { blocker.run() })
         let selected = session(dbURL, source: .opencode, id: "session-a")
 
@@ -1154,7 +1154,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
         let url = try write(codexLines())
         let metrics = SessionInfoMetrics()
         let engine = SessionTelemetryEngine(
-            priceTable: RunwayPriceTable(loadBundled: true, readCache: false),
+            priceTable: RunwayPriceTable(),
             metrics: metrics)
         _ = await engine.telemetry(for: session(url, source: .codex))
         XCTAssertEqual(engine.parseCount, 1)
@@ -1179,7 +1179,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
         }
         let metrics = SessionInfoMetrics()
         let engine = SessionTelemetryEngine(
-            priceTable: RunwayPriceTable(loadBundled: true, readCache: false),
+            priceTable: RunwayPriceTable(),
             metrics: metrics,
             beforeTelemetryPublication: { mutation.run() })
 
@@ -1203,7 +1203,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
         }
         let metrics = SessionInfoMetrics()
         let engine = SessionTelemetryEngine(
-            priceTable: RunwayPriceTable(loadBundled: true, readCache: false),
+            priceTable: RunwayPriceTable(),
             metrics: metrics,
             beforeTelemetryPublication: { mutation.run() })
         _ = await engine.telemetry(for: session(url, source: .claude))
@@ -1223,7 +1223,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
         let blocker = BlockingAction()
         let cancellation = TaskCancellationController()
         let engine = SessionTelemetryEngine(
-            priceTable: RunwayPriceTable(loadBundled: true, readCache: false),
+            priceTable: RunwayPriceTable(),
             beforeTelemetryScan: { blocker.run() },
             beforeTelemetryPublication: { cancellation.cancel() })
         let request = Task { await engine.telemetry(for: session(url, source: .claude)) }
@@ -1242,7 +1242,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
         let url = try write(codexLines())
         let metrics = SessionInfoMetrics()
         let engine = SessionTelemetryEngine(
-            priceTable: RunwayPriceTable(loadBundled: true, readCache: false),
+            priceTable: RunwayPriceTable(),
             metrics: metrics)
         _ = await engine.telemetry(for: session(url, source: .codex))
         XCTAssertEqual(engine.parseCount, 1)
@@ -1263,7 +1263,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
         let metrics = SessionInfoMetrics()
         let blocker = BlockingAction()
         let engine = SessionTelemetryEngine(
-            priceTable: RunwayPriceTable(loadBundled: true, readCache: false),
+            priceTable: RunwayPriceTable(),
             metrics: metrics,
             beforeTelemetryScan: { blocker.run() })
 
@@ -1291,7 +1291,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
         let metrics = SessionInfoMetrics()
         let blocker = BlockingAction()
         let engine = SessionTelemetryEngine(
-            priceTable: RunwayPriceTable(loadBundled: true, readCache: false),
+            priceTable: RunwayPriceTable(),
             metrics: metrics,
             beforeTelemetryScan: { blocker.run() })
 
@@ -1321,7 +1321,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
         let metrics = SessionInfoMetrics()
         let blocker = BlockingAction()
         let engine = SessionTelemetryEngine(
-            priceTable: RunwayPriceTable(loadBundled: true, readCache: false),
+            priceTable: RunwayPriceTable(),
             metrics: metrics,
             beforeTelemetryScan: { blocker.run() })
 
@@ -1360,7 +1360,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
         }
         let metrics = SessionInfoMetrics()
         let engine = SessionTelemetryEngine(
-            priceTable: RunwayPriceTable(loadBundled: true, readCache: false),
+            priceTable: RunwayPriceTable(),
             metrics: metrics,
             afterFirstTelemetryLine: { appendOnce.run() })
 
@@ -1381,7 +1381,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
         let appendEveryTime = AppendOnEveryCall(url: url, line: codexLines().last!)
         let metrics = SessionInfoMetrics()
         let engine = SessionTelemetryEngine(
-            priceTable: RunwayPriceTable(loadBundled: true, readCache: false),
+            priceTable: RunwayPriceTable(),
             metrics: metrics,
             afterFirstTelemetryLine: { appendEveryTime.run() })
 
@@ -1487,7 +1487,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
     /// The exact staleness case a mtime-only key misses.
     func testSizeChangeWithFixedMtimeRecomputes() async throws {
         let url = try write(codexLines())
-        let engine = SessionTelemetryEngine(priceTable: RunwayPriceTable(loadBundled: true, readCache: false))
+        let engine = SessionTelemetryEngine(priceTable: RunwayPriceTable())
         _ = await engine.telemetry(for: session(url, source: .codex))
         XCTAssertEqual(engine.parseCount, 1)
 
@@ -1502,13 +1502,13 @@ final class SessionTelemetryEngineTests: XCTestCase {
 
     func testUnsupportedSourceReturnsNil() async throws {
         let url = try write(codexLines())
-        let engine = SessionTelemetryEngine(priceTable: RunwayPriceTable(loadBundled: true, readCache: false))
+        let engine = SessionTelemetryEngine(priceTable: RunwayPriceTable())
         let telemetry = await engine.telemetry(for: session(url, source: .fx))
         XCTAssertNil(telemetry, "fx telemetry is only supported for checkpoint.json sessions")
     }
 
     func testMissingFileReturnsNil() async {
-        let engine = SessionTelemetryEngine(priceTable: RunwayPriceTable(loadBundled: true, readCache: false))
+        let engine = SessionTelemetryEngine(priceTable: RunwayPriceTable())
         let missing = directory.appendingPathComponent("nope.jsonl")
         let telemetry = await engine.telemetry(for: session(missing, source: .codex))
         XCTAssertNil(telemetry)
@@ -1520,7 +1520,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
     /// never gets a dollar figure.
     func testClaudeSessionWithBreakdownGetsCostEstimate() async throws {
         let url = try write(claudeLines())
-        let engine = SessionTelemetryEngine(priceTable: RunwayPriceTable(loadBundled: true, readCache: false))
+        let engine = SessionTelemetryEngine(priceTable: RunwayPriceTable())
         let telemetry = await engine.telemetry(for: session(url, source: .claude))
         let cost = try XCTUnwrap(telemetry?.costEstimate)
         // 1000 fresh @ $5/MTok + 500 output @ $25/MTok
@@ -1746,7 +1746,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
             #"{"timestamp":"2026-08-26T10:00:01.000Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"total_tokens":4242}}}}"#
         ]
         let url = try write(legacy)
-        let engine = SessionTelemetryEngine(priceTable: RunwayPriceTable(loadBundled: true, readCache: false))
+        let engine = SessionTelemetryEngine(priceTable: RunwayPriceTable())
         let telemetry = await engine.telemetry(for: session(url, source: .codex))
         XCTAssertEqual(telemetry?.usageSummary?.recordedTotalTokens, 4_242)
         XCTAssertNil(telemetry?.costEstimate, "no component breakdown means nothing to price")
@@ -1788,7 +1788,7 @@ final class SessionTelemetryEngineTests: XCTestCase {
     func testMatchesAccumulatorCalledDirectly() async throws {
         let lines = claudeLines()
         let url = try write(lines)
-        let engine = SessionTelemetryEngine(priceTable: RunwayPriceTable(loadBundled: true, readCache: false))
+        let engine = SessionTelemetryEngine(priceTable: RunwayPriceTable())
         let computed = await engine.telemetry(for: session(url, source: .claude))
         let viaEngine = try XCTUnwrap(computed)
         let direct = ClaudeTelemetryAccumulator.accumulate(lines: lines)

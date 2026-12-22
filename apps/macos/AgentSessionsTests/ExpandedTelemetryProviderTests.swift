@@ -2126,7 +2126,7 @@ extension XCTestCase {
     /// bundled price table only, never a cached manifest from the machine.
     func priceThroughEngine(session: Session) async throws -> SessionTelemetry {
         let engine = SessionTelemetryEngine(
-            priceTable: RunwayPriceTable(loadBundled: true, readCache: false),
+            priceTable: RunwayPriceTable(),
             metrics: SessionInfoMetrics())
         let value = await engine.telemetry(for: session)
         return try XCTUnwrap(value)

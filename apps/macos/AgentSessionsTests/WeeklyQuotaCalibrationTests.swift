@@ -1847,8 +1847,6 @@ final class WeeklyQuotaBootstrapCacheTests: XCTestCase {
             to: root.appendingPathComponent(name), atomically: true, encoding: .utf8)
     }
 
-    /// `RunwayPriceTable.shared` adopts newer prices from the network, so a test that
-    /// asserts dollars brings its own table.
     private func makeStore(prices: RunwayPriceTable) -> WeeklyQuotaCalibrationStore {
         WeeklyQuotaCalibrationStore.makeForTesting(
             launchedAt: t0,

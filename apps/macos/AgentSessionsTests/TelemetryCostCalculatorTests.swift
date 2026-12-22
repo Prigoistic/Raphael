@@ -10,7 +10,7 @@ final class TelemetryCostCalculatorTests: XCTestCase {
     /// The bundled table, with no cached manifest overlaid, so expectations here are
     /// stable and hand-computable.
     private func table() -> RunwayPriceTable {
-        RunwayPriceTable(loadBundled: true, readCache: false)
+        RunwayPriceTable()
     }
 
     private let oneMillion = 1_000_000

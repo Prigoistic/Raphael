@@ -728,11 +728,6 @@ extension AgentSessionsApp {
         DeprecatedCockpitDefaultsCleanup.run()
         setupDockDefaultsObserverIfNeeded()
         updateUsageModels()
-        // NOTE: the runway $-burn price list is deliberately NOT fetched here. It
-        // refreshes lazily, only once the $ presentation is actually used, so the
-        // app makes no network call for a feature you never open — which is what
-        // README/PRIVACY promise ("optional read-only fetch"). See the
-        // `.dollarsPerHour` branch in the runway loaders.
         setupMainWindowCloseObserverIfNeeded()
 
         let unified = unifiedIndexer()

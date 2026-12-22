@@ -123,7 +123,7 @@ final class OpenCodeV2StoreTests: XCTestCase {
     func testAssistantRowTokensBecomeStepFinishUsage() async throws {
         try createV2Tables()
         try insertNativeV2Session()
-        let engine = SessionTelemetryEngine(priceTable: RunwayPriceTable(loadBundled: true, readCache: false))
+        let engine = SessionTelemetryEngine(priceTable: RunwayPriceTable())
 
         let value = await engine.telemetry(for: selected("ses_native"))
         let telemetry = try XCTUnwrap(value)
@@ -144,7 +144,7 @@ final class OpenCodeV2StoreTests: XCTestCase {
     func testRevisionChangesWhenASessionMessageRowChanges() async throws {
         try createV2Tables()
         try insertNativeV2Session()
-        let engine = SessionTelemetryEngine(priceTable: RunwayPriceTable(loadBundled: true, readCache: false))
+        let engine = SessionTelemetryEngine(priceTable: RunwayPriceTable())
         let session = selected("ses_native")
 
         let beforeValue = await engine.telemetry(for: session)
@@ -525,7 +525,7 @@ final class OpenCodeV2StoreTests: XCTestCase {
     // MARK: - Fixture
 
     private func telemetry(for id: String) async throws -> SessionTelemetry {
-        let engine = SessionTelemetryEngine(priceTable: RunwayPriceTable(loadBundled: true, readCache: false))
+        let engine = SessionTelemetryEngine(priceTable: RunwayPriceTable())
         let value = await engine.telemetry(for: selected(id))
         return try XCTUnwrap(value)
     }

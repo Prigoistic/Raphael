@@ -316,10 +316,8 @@ struct RunwayPriceSnapshot: Sendable {
     }
 }
 
-/// Model→price lookup for `$` burn. Ships a compiled-in default snapshot and,
-/// optionally, refreshes from a read-only public manifest so prices can be
-/// corrected without an app release. The fetch is a plain GET of a static file —
-/// no user or session data is sent (same trust model as the Sparkle appcast).
+/// Model→price lookup for `$` burn, from the snapshot compiled into the app.
+/// Prices never come from the network or from a file on disk.
 ///
 /// Lookup is **longest-prefix** for Claude and exact-or-dated-snapshot for every other key.
 /// `revision` is a stable semantic hash of the model/rate content, so persisted
@@ -327,13 +325,8 @@ struct RunwayPriceSnapshot: Sendable {
 /// canonical manifest identity exposed for verification; telemetry caches pair
 /// `revision` with `updated` so metadata-only manifest changes also invalidate.
 ///
-/// A cached or fetched manifest is only accepted when its `sequence` is strictly
-/// greater than the loaded table's. Without that check, a client that cached an
-/// older manifest would keep overriding a corrected bundled table forever
-/// (indefinitely, if it's offline or the host still serves the old file).
-///
-/// `@unchecked Sendable`: lock-guarded mutable state touched from a background
-/// URLSession callback (mirrors `RunwayAggregateBurnHold`).
+/// `@unchecked Sendable`: lock-guarded mutable state (mirrors
+/// `RunwayAggregateBurnHold`).
 final class RunwayPriceTable: @unchecked Sendable {
     static let shared = RunwayPriceTable()
 
@@ -341,17 +334,12 @@ final class RunwayPriceTable: @unchecked Sendable {
     /// shipped clients still read — is rejected from every source, so it can never
     /// become the resolver source for a client that matches strictly.
     static let supportedVersion = 2
-    static let legacyV1FileName = "prices.json"
-    static let cacheFileName = "prices-v2.json"
-    private static let manifestURL = URL(string: "https://jazzyalex.github.io/agent-sessions/prices-v2.json")!
-    private static let minRefreshInterval: TimeInterval = 24 * 60 * 60
 
     private let lock = NSLock()
     private var models: [String: RunwayModelPrice] = [:]
     private var aliases: [String: String] = [:]
     private var _revision = 0
     private var _manifestFingerprint = ""
-    private var lastFetchAt: Date?
     /// `updated` of the table currently in `models`. Metadata only: it no longer
     /// orders manifests (`sequence` does), but telemetry stamps it onto results.
     private var loadedUpdated: String = ""
@@ -369,18 +357,14 @@ final class RunwayPriceTable: @unchecked Sendable {
         let manifestFingerprint: String
     }
 
-    init(loadBundled: Bool = true, readCache: Bool = true) {
+    init(loadBundled: Bool = true) {
         if loadBundled, let decoded = Self.decode(Data(Self.bundledJSON.utf8)) {
             install(decoded)
-        }
-        // Overlay a previously fetched manifest only when its sequence is higher.
-        if readCache, let data = try? Data(contentsOf: Self.cacheURL()), let decoded = Self.decode(data) {
-            adopt(decoded)
         }
     }
 
     /// Called from `init` without the lock (no other thread can hold the instance
-    /// yet) and from `adopt` under it.
+    /// yet) and from `loadForTesting` under it.
     private func install(_ decoded: DecodedManifest) {
         models = decoded.models
         aliases = decoded.aliases
@@ -389,18 +373,6 @@ final class RunwayPriceTable: @unchecked Sendable {
         _revision = decoded.semanticRevision
         providerRevisions = decoded.providerRevisions
         _manifestFingerprint = decoded.manifestFingerprint
-    }
-
-    /// The single acceptance rule for every source: take a manifest only when its
-    /// `sequence` is strictly greater than the loaded one. Equal sequence keeps the
-    /// loaded table, so a corrected bundle is never shadowed by a cache written
-    /// earlier the same day.
-    @discardableResult
-    private func adopt(_ decoded: DecodedManifest) -> Bool {
-        lock.lock(); defer { lock.unlock() }
-        guard decoded.sequence > loadedSequence else { return false }
-        install(decoded)
-        return true
     }
 
     var sequence: Int { lock.lock(); defer { lock.unlock() }; return loadedSequence }
@@ -433,35 +405,6 @@ final class RunwayPriceTable: @unchecked Sendable {
     func price(forModel slug: String?, provider: String) -> RunwayModelPrice? {
         lock.lock(); defer { lock.unlock() }
         return RunwayPriceSnapshot.price(forModel: slug, in: models, provider: provider)
-    }
-
-    /// Fire-and-forget: fetch the manifest at most once/day and cache it. Never
-    /// blocks; failures are silent (the current table stays).
-    func refreshInBackground(now: Date = Date()) {
-        lock.lock()
-        if let last = lastFetchAt, now.timeIntervalSince(last) < Self.minRefreshInterval {
-            lock.unlock(); return
-        }
-        lastFetchAt = now
-        lock.unlock()
-        var request = URLRequest(url: Self.manifestURL)
-        request.httpMethod = "GET"
-        request.cachePolicy = .reloadIgnoringLocalCacheData
-        URLSession.shared.dataTask(with: request) { [weak self] data, response, _ in
-            guard let self,
-                  let http = response as? HTTPURLResponse, http.statusCode == 200,
-                  let data, let decoded = Self.decode(data) else { return }
-            // Ignore (and don't cache) a manifest whose sequence is not higher than
-            // what we already have — e.g. the host still serves a file predating
-            // this build's bundled table.
-            guard self.adopt(decoded) else { return }
-            Self.persist(data)
-        }.resume()
-    }
-
-    /// Writes the v2 cache file only. Never touches `legacyV1FileName`.
-    private static func persist(_ data: Data) {
-        try? data.write(to: cacheURL(), options: .atomic)
     }
 
     // MARK: - Decoding
@@ -583,8 +526,8 @@ final class RunwayPriceTable: @unchecked Sendable {
                           cacheWrite1hPerMTok: cacheWrite1hPerMTok)
         }
 
-        /// A fetched manifest is adopted automatically, so a row must hold prices
-        /// that can exist: finite, non-negative rates; finite positive multipliers.
+        /// A row must hold prices that can exist: finite, non-negative rates; finite
+        /// positive multipliers.
         var isValid: Bool {
             Self.isRate(inputPerMTok) && Self.isRate(cachedInputPerMTok) && Self.isRate(outputPerMTok)
                 && (cacheWritePerMTok.map(Self.isRate) ?? true)
@@ -695,52 +638,28 @@ final class RunwayPriceTable: @unchecked Sendable {
         return Int(digest.prefix(8).reduce(UInt64(0)) { ($0 << 8) | UInt64($1) } & UInt64(Int.max))
     }
 
-    private static func cacheURL() -> URL {
-        #if DEBUG
-        if let override = cacheDirectoryOverride {
-            return override.appendingPathComponent(cacheFileName)
-        }
-        #endif
-        let base = (try? FileManager.default.url(for: .applicationSupportDirectory,
-                                                 in: .userDomainMask, appropriateFor: nil, create: true))
-            ?? FileManager.default.temporaryDirectory
-        let dir = base.appendingPathComponent("Raphael", isDirectory: true)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appendingPathComponent(cacheFileName)
-    }
-
     #if DEBUG
-    /// Test seam: when set, `cacheURL()` resolves inside this directory instead of
-    /// Application Support.
-    static var cacheDirectoryOverride: URL?
-
-    /// Test seam: the same write `refreshInBackground` performs after adopting.
-    func persistForTesting(_ data: Data) {
-        Self.persist(data)
-    }
-
-    /// Test seam: load a manifest from raw JSON (bypassing the network/cache).
-    /// Returns true if accepted — applies the same version + `sequence` rules
-    /// as the real cache/network paths, so tests exercise production acceptance.
+    /// Test seam: load a manifest from raw JSON. Returns true if accepted: it must
+    /// decode, and its `sequence` must be strictly greater than the loaded one.
     @discardableResult
     func loadForTesting(json: Data) -> Bool {
         guard let decoded = Self.decode(json) else { return false }
-        return adopt(decoded)
+        lock.lock(); defer { lock.unlock() }
+        guard decoded.sequence > loadedSequence else { return false }
+        install(decoded)
+        return true
     }
-    static func makeForTesting() -> RunwayPriceTable { RunwayPriceTable(loadBundled: true, readCache: false) }
-    static func makeEmptyForTesting() -> RunwayPriceTable { RunwayPriceTable(loadBundled: false, readCache: false) }
+    static func makeForTesting() -> RunwayPriceTable { RunwayPriceTable() }
+    static func makeEmptyForTesting() -> RunwayPriceTable { RunwayPriceTable(loadBundled: false) }
     #endif
 
-    /// Compiled-in default snapshot. Also published at `docs/prices-v2.json` for the
-    /// refresh — the two MUST stay identical, because whichever has the higher
-    /// `sequence` wins outright and a rate that reaches only one of them is silently
-    /// reverted by the other. Claude, GPT and codex-auto-review rows must also stay
-    /// identical in the legacy schema-1 `docs/prices.json`.
+    /// Compiled-in snapshot. `docs/prices-v2.json` must stay identical, and so must
+    /// the Claude, GPT and codex-auto-review rows of the legacy `docs/prices.json`.
     /// Verified 2026-09-09 against the official pricing pages
     /// (platform.claude.com/docs/en/about-claude/pricing and
     /// developers.openai.com/api/docs/pricing). Keyed by tier so longest-prefix
     /// resolves every generation (`claude-sonnet` → claude-sonnet-5, `gpt-5.6-sol`
-    /// exact, `gpt-5` → any other gpt-5.x). Correct via docs/prices-v2.json — no rebuild.
+    /// exact, `gpt-5` → any other gpt-5.x).
     ///
     /// `cachedInputPerMTok` = cache-hit read (0.1× input). `cacheWritePerMTok` =
     /// short-retention cache write (Claude 5-minute, 1.25× input; OpenAI 30-minute);

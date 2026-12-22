@@ -693,9 +693,6 @@ enum CodexRunwaySnapshotLoader {
                         maxRows: request.maxRows
                     )
                 case .dollarsPerHour:
-                    // Lazy, self-throttling (<=1/day): the price manifest is only
-                    // ever fetched once someone actually uses the $ presentation.
-                    RunwayPriceTable.shared.refreshInBackground(now: request.now)
                     // Per-session $/h from the price table. Sessions we can't price
                     // are dropped; only when NOTHING is priceable do we fall back to
                     // token snapshot-wide (P1) with a token baseline so rows never
@@ -724,7 +721,6 @@ enum CodexRunwaySnapshotLoader {
                     // There is deliberately NO fallback to tokens here: `Wk` must
                     // never render tk/h. Without a calibration the rows stay on the
                     // waiting clock; sessions that can never be estimated get "n/a".
-                    RunwayPriceTable.shared.refreshInBackground(now: request.now)
                     if !request.weeklyWindowAvailable || request.weeklyCalibrationAbandoned
                         || request.weeklyCalibration.state.isUnavailable {
                         // No weekly limit on this provider at all, or we have waited
