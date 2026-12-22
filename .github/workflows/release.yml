@@ -4,8 +4,6 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
-  # Temporary: proves the build before this file is on main.
-  pull_request:
 
 permissions:
   contents: read
@@ -67,57 +65,6 @@ jobs:
       - run: scripts/release_smoke.sh dist/Raphael.dmg "$VERSION"
         env:
           VERSION: ${{ needs.check.outputs.version }}
-      # Temporary, like the pull_request trigger: a look at the app that was built.
-      - name: Take pictures of the running app
-        if: ${{ !cancelled() }}
-        run: |
-          mkdir pictures
-          app="$PWD/dist/Raphael.app"
-          for language in en zh-Hans; do
-            # Settings are kept per user, not per home folder: go back to a first launch.
-            defaults delete io.github.Prigoistic.Raphael || true
-            home="$(mktemp -d)"
-            mkdir -p "$home/.codex/sessions/2026/08/03" "$home/.codex/memories" "$home/.claude/projects/-tmp-repo"
-            cat > "$home/.codex/sessions/2026/08/03/rollout-2026-08-03T10-48-56-019fc8be-3658-7ca3-9e29-000000000000.jsonl" <<'JSON'
-          {"timestamp":"2026-08-03T10:48:56.000Z","type":"session_meta","payload":{"id":"019fc8be-3658-7ca3-9e29-000000000000","timestamp":"2026-08-03T10:48:56.000Z","cwd":"/tmp/repo","originator":"codex_cli_rs","cli_version":"0.146.0","source":"cli"}}
-          {"timestamp":"2026-08-03T10:48:57.000Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"Why does the upload retry twice?"}]}}
-          {"timestamp":"2026-08-03T10:48:59.000Z","type":"response_item","payload":{"type":"message","role":"assistant","content":[{"type":"output_text","text":"The client and the queue both retry."}]}}
-          JSON
-            cat > "$home/.claude/projects/-tmp-repo/0b5b6f0e-6b1e-4a52-9d0b-000000000001.jsonl" <<'JSON'
-          {"sessionId":"0b5b6f0e-6b1e-4a52-9d0b-000000000001","cwd":"/tmp/repo","version":"2.1.0","isSidechain":false,"type":"user","uuid":"u1","timestamp":"2026-08-03T10:48:10.000Z","message":{"role":"user","content":"Name the retry setting"}}
-          {"sessionId":"0b5b6f0e-6b1e-4a52-9d0b-000000000001","cwd":"/tmp/repo","version":"2.1.0","isSidechain":false,"type":"assistant","uuid":"a1","parentUuid":"u1","timestamp":"2026-08-03T10:48:12.000Z","message":{"role":"assistant","model":"claude-opus-5","content":[{"type":"text","text":"It is called maxRetries."}]}}
-          JSON
-            printf '# Retry policy\n\nBack off for two seconds, then double it.\n' > "$home/.codex/memories/retry.md"
-            printf '# House rules\n\nWrite the test first.\n' > "$home/.claude/CLAUDE.md"
-            HOME="$home" CFFIXED_USER_HOME="$home" "$app/Contents/MacOS/Raphael" -AppleLanguages "($language)" > "pictures/$language.log" 2>&1 &
-            pid=$!
-            sleep 30
-            look() {
-              open -a "$app" ${2:+"$2"} || true
-              sleep 3
-              osascript -e 'tell application "System Events" to set position of window 1 of process "Raphael" to {0, 30}' || true
-              sleep 12
-              screencapture -x "pictures/$language-$1.png" || true
-            }
-            look list
-            id="$(sqlite3 "$home/Library/Application Support/Raphael/index.db" "select session_id from session_meta where source = 'codex'" || true)"
-            look conversation "raphael://session/$id"
-            look search 'raphael://search?q=maxRetries'
-            {
-              echo "processes: $(pgrep -x Raphael | tr '\n' ' ') started: $pid"
-              sqlite3 "$home/Library/Application Support/Raphael/index.db" 'select source, title from session_meta' || true
-              echo "connections:"
-              /usr/bin/log show --last 10m --style compact \
-                --predicate "subsystem == 'com.apple.network' AND category == 'connection' AND processID == $pid" | tail -n +2
-            } > "pictures/$language.txt"
-            kill "$pid"; wait "$pid" || true
-          done
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !cancelled() }}
-        with:
-          name: pictures
-          path: apps/macos/pictures
-          retention-days: 3
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Raphael-dmg
