@@ -13,13 +13,14 @@ hosted and its preview uses fictional data.
 | Native fixture UI | 39 view-state checks and nine generated renders passed. |
 | Local API | 124 isolated behavior checks and a synthetic HTTPS browser flow passed; actual Instinct/archive handoff is separate. |
 | Website | 29 tests, module/build checks, desktop and 320/390 px navigation checks passed; see [website evidence](website.md). |
-| Full native qualification | Xcode build pipeline, Apple catalog compilation, and both XCTest bundles remain unverified on the development Mac. |
-| Hosted CI | Workflows are configured; recorded startup failures produced no hosted build/test pass. |
-| Distribution | Local development bundles only; no signed public installer, notarization, or configured update feed. |
+| Full native qualification | Hosted CI, Xcode 26.3 on macOS 26: 3,983 tests, 3,976 passed, 7 skipped, 0 failed; catalogs compiled and matched the extracted texts. The development Mac has no Xcode. |
+| Hosted CI | [Run 50944110848](https://github.com/Prigoistic/Raphael/actions/runs/50944110848) passed every step on `c58ea8b`. |
+| Distribution | Universal `Raphael.dmg`, signed ad hoc, not notarized, no update feed. |
 
 The entries below preserve the evidence from individual passes. Earlier temporary
 blockers, including the removed Geist license path, were resolved by later
-repository-wide checks documented in [website evidence](website.md). Older
+repository-wide checks documented in [website evidence](website.md), and the
+hosted startup failures by the runs in the table. Older
 Search / Conversations split-state checks describe an earlier UI that was replaced
 by the single-workspace change; they are not the current navigation contract.
 

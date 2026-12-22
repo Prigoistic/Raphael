@@ -11,15 +11,17 @@ and presence records; it requires no provider authentication. Raphael retires
 inherited provider usage/account monitoring, automatic cloud polling, and their
 authentication prompts. Credentials and original sources are not deleted or changed.
 Explicit user actions such as resuming an installed agent remain separate.
+Prices for cost estimates are built in; the app does not download them.
 The native privacy document is retained as upstream reference; see
-[Raphael's current source boundary](docs/native-ux.md). Raphael has no signed
-release or configured automatic update feed yet.
+[Raphael's current source boundary](docs/native-ux.md). The release is signed ad
+hoc, not notarized, and has no update feed.
 
 ## Optional Local API and HTTPS tunnels
 
 The native app now has an explicit browser-sharing option under Settings → Local
-API. It is off at launch, binds only to `127.0.0.1`, and requires a Keychain-backed
-access password and explicit source scopes. Configuring an HTTPS tunnel makes those
+API. It is off at launch, binds only to `127.0.0.1`, and requires an access password
+and explicit source scopes. The app stores only a verifier for the password, in a
+file that your account alone can read. Configuring an HTTPS tunnel makes those
 selected sources remotely reachable after browser sign-in. This is a distinct
 boundary from the default local search and from the public marketing website.
 
@@ -36,7 +38,6 @@ The [website](https://raphael-henna.vercel.app/) is a static introduction with a
 fictional example archive. It has no account system, remote memory search API,
 analytics, or connection to a visitor's local folders. Public screenshots and
 preview fixtures must not contain real private sessions or memory contents.
-The source repository being private does not make a deployed asset private.
 
 For implementation boundaries, see [architecture](docs/architecture.md) and
 [source coverage](docs/native-ux.md).

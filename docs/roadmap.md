@@ -1,5 +1,8 @@
 # Roadmap
 
+This app is finished at 0.1.0. What follows is the plan as it stood; none of it will
+be added here. Work continues in Raphael v2.
+
 The current engine is local keyword retrieval: SQLite FTS5 for file passages
 and the existing provider search pipeline for conversations. One workspace,
 citations, source-membership maps, recorded-activity timelines, and `raphael://`

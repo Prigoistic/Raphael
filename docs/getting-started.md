@@ -1,14 +1,15 @@
 # Getting started
 
-Raphael is an early native macOS application built from source. The public
+Raphael is a native macOS application. This version is finished; install it with
+`brew install --cask prigoistic/tap/old-raphael`, or build it from source. The public
 [website preview](https://raphael-henna.vercel.app/#preview) is an example archive;
 it never opens local files and is useful for exploring the layout before building.
 
-## Build the native app
+## Build it from source
 
 You need macOS 14 or later, Python 3, Swift command-line tools, and a compatible
-Apple SDK. Repository access is required: the GitHub repository is currently
-private. There is no npm installer, signed download, or notarized release.
+Apple SDK. The [install notes](../README.md#install) say what the released app does
+not have, such as notarization.
 
 ```bash
 git clone https://github.com/Prigoistic/Raphael.git
