@@ -4,7 +4,7 @@
 
 The first and only release of this app.
 
-- Prices for cost estimates come only from the table inside the app. It no longer downloads a newer table from the Agent Sessions website, and ignores one that an earlier build saved.
+- Prices for cost estimates come only from the table inside the app, dated 15 December 2026. It no longer downloads a newer table from the Agent Sessions website, and ignores one that an earlier build saved.
 
 - Release workflow: a tag that matches the app version builds a universal `Raphael.dmg`, checks it, and publishes it with its sha256.
 
