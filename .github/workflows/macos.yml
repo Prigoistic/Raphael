@@ -42,6 +42,7 @@ jobs:
         run: |
           python3 scripts/validate_localization_catalogs.py --extraction-root .deriveddata-localization/Build/Intermediates.noindex/AgentSessions.build/Debug/AgentSessions.build/Objects-normal
       - name: Test both native bundles
+        if: ${{ !cancelled() }}
         run: |
           xcodebuild -project AgentSessions.xcodeproj -scheme AgentSessions -configuration Debug -destination 'platform=macOS' -derivedDataPath .deriveddata-tests -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO test
       - name: Report native test totals
