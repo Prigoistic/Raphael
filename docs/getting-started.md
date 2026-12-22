@@ -1,7 +1,7 @@
 # Getting started
 
-Raphael is a native macOS application. This version is finished; install it with
-`brew install --cask prigoistic/tap/old-raphael`, or build it from source. The public
+Raphael is a native macOS application. This version is finished; [install it with
+Homebrew](../README.md#install), or build it from source. The public
 [website preview](https://raphael-henna.vercel.app/#preview) is an example archive;
 it never opens local files and is useful for exploring the layout before building.
 

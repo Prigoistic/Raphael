@@ -76,6 +76,8 @@ and unsupported formats.
 ## Install
 
 ```bash
+brew tap prigoistic/tap
+brew trust --cask prigoistic/tap/old-raphael   # Homebrew 7 asks you to trust casks from other taps
 brew install --cask prigoistic/tap/old-raphael
 ```
 
