@@ -1,5 +1,14 @@
 # Website direction: the painting being painted
 
+## Current direction · The Valley
+
+The selected v2 page opens with the cobalt valley and a browser demo of the desktop Memory page in Raphael v2 revision 4520a2a. Selecting a node replaces the estimate panel with the inspector. The browser keeps demo notes and graph positions in memory. It never scans a visitor’s files. A single arch combines a photograph of Andrea Pozzo’s fresco, engraved Ionic capitals, ivy and a gilded swallow. The viewer looks back into the same valley as the poppies open. Three actions lead into the demo. The Roman terrace frames a linked mobile concept. Both phones scale to the body and active display ratios on sheet 1 of [Apple’s iPhone 18 Pro Max drawing](https://developer-mdn.apple.com/download/files/accessories/dimensional-drawings/iphone-18-pro-max.pdf#page=2). The tablet uses the landscape body and active display from [Apple’s 13-inch iPad Pro (M5) drawing](https://developer-mdn.apple.com/download/files/accessories/dimensional-drawings/ipad-pro-13-inch-m5.pdf#page=2). The desktop, phone and tablet previews use a shared 80% scale. Page headings and controls outside the previews retain their original size. The tablet is reduced by a further 10% within its grid column. At intermediate widths the tablet moves below the phones. At 700px and below a switcher shows one device at a time. The valley returns for the final invitation. Motion follows the scroll without holding it. See [artwork credits](../../apps/web/public/assets/CREDITS.md) for sources and licenses. The prior art direction below is historical.
+
+The companion adapts the Graphite shell and Memory page in Raphael v2 revision 4520a2a. The first phone shows an inbox with project filters, the second shows a conversation with a cited decision and test action, and the iPad opens on Changes with a link to Memory. The project glyphs use the same path seed and mirrored pixel pattern as the app. Agent logos replace the native simplified glyphs at the owner’s request. The graph uses fictional data. The token charts show an offline search replay, synchronized by reply budget. The device layouts are responsive studies of the desktop interface. Source links retain the original authoring agent. The static agent marks identify recognized terminals. The accompanying line names Claude Code and Codex as the two searchable conversation sources. The handoff animation restarts on re-entry. The CLI walkthrough follows the same project, with abridged examples of v2 commands and a shortcut to the diff.
+
+## Historical study
+
+
 Approved in brainstorming on 2026-11-04. Supersedes the earlier paper-and-Geist direction.
 
 ## Idea

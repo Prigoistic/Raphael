@@ -1,5 +1,39 @@
 # Website
 
+## Current site · Raphael v2
+
+The selected Valley page lives in [apps/web](../apps/web/README.md). Use Node 22 and run `make web-check` then `make web-preview` from the repository root. In Token usage, select 500 and check that both comparisons show fewer tokens. Select 1k in the desktop panel and verify that all three views show 17,343 reply tokens and the session comparison changes direction. In the desktop graph, filter layers, switch date ranges, drag a node and select Tidy. Select Backup retention, follow Review cleanup, then open the session. Toggle Changes and return to Memory with ⌘ I. Edit a sample note in Notes, inspect the Index simulation, switch projects and use ⌘ K to search for the original message. Close the sample window and reopen it to see the test result. In How it works, switch from Atlas to Relay. Scroll clear of the diagram, then scroll back to see it play again. With reduced motion every step stays visible. Under CLI, walk through locate, brief, recall and open. Change the project and check that Review the change opens its diff. Check the quote, memory and changed file against the desktop. Scroll past the arch in both directions and check reduced motion. In the mobile concept, filter projects from the inbox or tablet sidebar and open a conversation. On phones switch between Inbox, Review and iPad. Check the terminal and Changes, then use the Memory footer to view the graph, Notes and Index. Open the decision, return to the session and run a sample test. Check the result on both devices and verify the session moves to Done. The devices illustrate a possible workflow only. The waitlist preview validates locally and clears the input before showing the sample message. Use an example address to check the preview disclosure, confetti, reduced motion and reset on close. Submission must leave network requests and browser storage unchanged. No v2 download or signup service is configured.
+
+## Original app
+
+Follow “Try Raphael v1” to [the install section](https://raphael.latentantics.xyz/#v1). Check both Install and Upgrade. Install should copy only `brew install --cask prigoistic/tap/old-raphael`. Upgrade should copy `brew update && brew upgrade --cask prigoistic/tap/old-raphael`. Verify that Copy places only the visible commands from the [original release instructions](https://github.com/Prigoistic/Raphael#install) on the clipboard without executing them. Keep the automatic setup disclosure, opt-out link and the warning about the shared v2 data directory visible.
+
+The [Homebrew tap](https://github.com/Prigoistic/homebrew-tap#raphael-v1) tracks packaging revisions. Revision 3 changed the installer hook. The public commands and opt-out stayed the same.
+
+## Static delivery
+
+The build fingerprints WebP and WOFF2 assets under /static/ for immutable caching. HTML and scripts revalidate. Keep original fonts and valley artwork as sources. Generate WOFF2 with fontTools and encode valley-web.webp with cwebp -q 80 -m 6. The arch loads within 600 px of the viewport.
+
+## Token replay
+
+On 23 December 2026 two local runs returned the same counts. The Mac’s earlier v2 index had no routing log. This measures the size of retrieved text under two comparison rules. It cannot establish historical usage, later reads, answer quality or billing savings.
+
+- In memory, load the 6,555 active records of the read-only index in ID order into Raphael v2’s memory library (40f8585). Use the newest record timestamp for ranking. Leave the on-disk index unchanged.
+- Reuse only query text from 16 recorded Raphael search calls across seven sessions in the available Claude and Codex logs. Keep repeated requests with distinct call IDs and the no-match response. These searches came from an earlier integration. Original filters and result limits were dropped.
+- Run v2 recall across projects with the default kinds and eight-hit limit. Render with the recorded caller directory and each approximate budget below. Count the complete reply including references and footer, and each cited record’s full indexed text, separately with o200k_base. The app’s four-characters-per-token heuristic controls the target size, so measured counts can exceed it.
+- Sum cited text per search, then separately deduplicate by source record and calling session. Both comparisons include every reply. A budget change can alter the records returned. The two comparisons use the same citations at any given budget.
+
+| Reply target | Citations | Full per search | Full once per session | Reply tokens | Shorter searches |
+|---|---:|---:|---:|---:|---:|
+| 500 | 54 | 14,347 | 9,551 | 8,387 | 9/16 |
+| 1,000 (default) | 109 | 27,616 | 15,991 | 17,343 | 11/16 |
+| 2,000 | 120 | 31,568 | 18,320 | 19,207 | 11/16 |
+
+Only totals belong in the static site. Keep private search inputs, outputs, paths, source IDs and local databases out of the repository.
+
+## Historical v1 site and verification
+
+
 Live site: **[raphael-henna.vercel.app](https://raphael-henna.vercel.app)**.
 Direct product preview: [Open the example archive](https://raphael-henna.vercel.app/#preview).
 

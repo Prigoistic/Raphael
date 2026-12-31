@@ -1,82 +1,35 @@
-# Raphael website
+# Raphael v2 website
 
-A single landing page that paints itself. Each scene is a public domain painting
-repainted live, stroke by stroke (ground, red-earth drawing, blocking in, colour,
-glaze). The name is written with a broad nib and headings write themselves in a
-single-stroke hand. It includes an interactive fictional archive, is separate from
-the native macOS application, and never accesses a visitor's files.
+A local interactive preview for the upcoming Mac app. The hero opens in Memory. Select the gold Backup retention diamond, follow Review cleanup into Codex and open Changes. Use ⌘ I to return to Memory. Drag nodes to rearrange them or select Tidy to restore the layout. Notes and simulated scan settings reset on reload. The background session is a simulation.
+The CLI walkthrough follows the current project through locate, brief, recall and open. Its terminal output is abridged and fictional.
 
-## Develop
+The animated handoff links the original Claude Code instruction, the memory graph and a Codex change. Project selection and simulated results carry across desktop, phones and iPad. On small screens use Inbox, Review and iPad to switch views. Device layouts, test output and connections are illustrative. The token comparison uses aggregate counts from an offline replay of past searches. See [measurement notes](../../docs/website.md#token-replay).
+No private transcripts, running agent, mail integration or analytics are connected. The waitlist validates in the browser
+and discards the address. Both the form and the animated result explicitly label the interaction as a preview.
 
-Node.js 22 or later is required. There are no package dependencies to install.
+Use Node.js 22 or later. No packages need installing.
 
-```bash
+```sh
 cd apps/web
-npm run dev
-# http://127.0.0.1:4763
-```
-
-After changing source files, rebuild with `npm run build` and reload the preview.
-Override the local port with `PORT=4764 npm run dev`.
-
-```bash
 npm run check
 npm test
 npm run build
 npm run preview
 ```
 
-## Deploy
+The server uses http://127.0.0.1:4763/ by default. Override PORT if needed.
+Run npm run dev to build and serve, then rebuild after edits. Production settings
+are in vercel.json. SITE_URL and BASE_PATH configure canonical URLs and subpaths.
 
-Live: [raphael-henna.vercel.app](https://raphael-henna.vercel.app).
-The separate Vercel project is `raphael`; its local link is ignored by Git.
+## Layout
 
-```bash
-vercel link --project raphael
-vercel deploy --prod
-```
+- index.html and valley.css define the responsive page.
+- valley.mjs drives the companion devices, search, dialogs and agent list.
+- desktop.mjs and desktop.css implement the desktop workspace and its responsive controls.
+- memory-graph.mjs defines the sample graph, filters and aggregate replay metrics.
+- projects.mjs holds the shared fixtures and matching rules.
+- flowers.mjs draws the poppies and moves the engraved swallow as the page scrolls. Reduced motion shows the completed composition.
+- scripts/build.mjs explicitly packages the active modules and assets into dist.
+  Earlier painting and archive modules are retained as design history outside the bundle.
 
-The build produces `apps/web/dist`, ready for a static host. It contains the page,
-CSS, browser modules, assets, a real 404 page, and robots metadata. The included
-Node server is a local preview server, bound to loopback by design.
-
-Set the actual public site URL during the production build to generate absolute
-social/canonical URLs and a sitemap. Set `BASE_PATH` when hosting under a subpath.
-
-```bash
-SITE_URL=https://your-domain.example npm run build
-# Example of a project subpath:
-SITE_URL=https://your-host.example/Raphael/ npm run build
-```
-
-Vercel builds this module with `vercel.json` and serves `dist`. Its production URL
-automatically supplies canonical/social URLs unless `SITE_URL` overrides it.
-No custom domain or paid subscription is configured.
-No analytics, user account, email collection, or network search API is present.
-
-## Structure
-
-```text
-index.html              Five scenes, archive, FAQ and information dialogs
-styles.css              Tokens, painted scenes, native workspace and responsive layouts
-main.mjs                Entry point
-site.mjs                Open masthead, chapter index, surface contrast and motion control
-stage.mjs               Animation loop, scroll hold and fast-forward, scene triggers
-painter.mjs             Stroke planning, bristle brush and scene decor
-pen.mjs                 Pen-stroke Raphael logotype
-scribe.mjs              Single-stroke font parsing and self-writing
-app.mjs                 Native-style workspace, reader, source sheet and quick search
-preview-state.mjs       Shared query/filter/selection and conversation-message state
-archive.mjs             Fictional records, keyword search, cited excerpts
-public/assets/          Paintings, fonts, social preview, favicon and credits
-scripts/                Static build and local preview server
-tests/                  Painter, scribe, search, deployment and server checks
-```
-
-Append `#still` to the URL to see every scene finished at once (the same view that
-reduced motion users get).
-
-See [identity](../../docs/design/identity.md),
-[design direction](../../docs/design/website-direction.md) and
-[website validation](../../docs/website.md). Artwork and font credits are in
-`public/assets/CREDITS.md`, with the font licences in `public/assets/fonts/`.
+See [website notes](../../docs/website.md) and [credits](public/assets/CREDITS.md).
