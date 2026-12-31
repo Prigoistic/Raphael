@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en" class="{{id}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Raphael v2 · Your agents share one memory</title>
+  <meta name="description" content="Run Claude Code and Codex together on your Mac. Find a decision from one session and bring it into the next.">
+  <link rel="icon" href="assets/wing.svg">
+  <link rel="preload" href="assets/Geist.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#intro">Skip to content</a>
+  <div class="hero" id="home">
+    <header>
+      <a class="brand" href="#home"><span class="wing"></span>Raphael</a>
+      <nav id="links" aria-label="Main">
+        <a href="#preview">Demo</a><a href="#memory">Memory</a><a href="#privacy">Privacy</a><a href="#faq">FAQ</a>
+      </nav>
+      <button class="join small" data-join>Join waitlist<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></button>
+      <button id="open-menu" aria-controls="links" aria-expanded="false" aria-label="Menu"><span></span><span></span></button>
+    </header>
+    <section class="opening" id="intro">
+      <div class="pitch">
+        <h1>Your agents share <span>one memory.</span></h1>
+        <p>Run Claude Code and Codex side by side. Pick up in one where you left off in the other.</p>
+        <button class="join main" data-join><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4.5" width="20" height="15" rx="3"/><path d="m3 6 9 7 9-7"/></svg>Join the waitlist</button>
+        <small>Raphael v2 · Coming soon for Mac</small>
+      </div>
+      {{scene}}
+    </section>
+  </div>
+  <main>
+    <section class="demo wrap" id="preview">
+      <div class="heading"><h2>Tell Claude once.<br>Ask Codex tomorrow.</h2><p>Try a sample project. Choose a decision, then ask Codex to use it in another session.</p></div>
+      <div class="workspace">
+        <div class="topbar"><span class="traffic" aria-hidden="true"></span><span class="wing"></span>Raphael <small>Interactive example</small></div>
+        <div class="desk">
+          <aside><h3>Projects</h3><div id="choices" role="group" aria-label="Sample project"></div></aside>
+          <article><h3><i class="agent claude"></i>Claude Code <small>Yesterday</small></h3>
+            <div class="log"><p class="prompt" id="decision"></p><p id="response"></p></div>
+          </article>
+          <article><h3><i class="agent codex"></i>Codex <small>Today</small></h3>
+            <div class="log" aria-live="polite"><p class="prompt" id="ask"></p>
+            <button id="run">Ask Codex <span aria-hidden="true">↵</span></button>
+            <div id="reply" hidden><p id="answer"></p><button id="source">View source ↗</button></div></div>
+          </article>
+        </div>
+        <div class="status"><span id="project"></span><button id="reset">Reset demo</button></div>
+      </div>
+    </section>
+    <section class="memory wrap" id="memory">
+      <div class="gallery">
+        <img src="assets/plate10.webp" alt="Cypresses in the garden of Villa Campi" loading="lazy">
+        <img src="assets/plate192.webp" alt="Villa d’Este framed by trees" loading="lazy">
+        <img src="assets/plate217.webp" alt="Sunlight on the pool at Villa d’Este" loading="lazy">
+      </div>
+      <div><h2>Keep the reason<br>with the rule.</h2>
+      <p>Search past conversations with <kbd>⌘ K</kbd>. Open a result to see who said it, which project it came from, and what happened next.</p>
+      <p>Send the passage to the agent you’re working with. There’s no need to reconstruct a decision from memory.</p>
+      <a class="under" href="#preview" data-source-link>Inspect the example source ↗</a></div>
+    </section>
+    <section class="privacy wrap" id="privacy">
+      <div><h2>On your Mac.<br>In your project.</h2>
+      <p>Raphael indexes sessions on your machine. Your agent looks up context for the current project and any global notes you’ve shared.</p>
+      <p>When you give an agent that context, its provider may receive the text just as it would receive your prompt.</p></div>
+      <img loading="lazy" src="assets/plate26.webp" alt="A line of cypress trees reflected in the water at Villa Falconieri">
+    </section>
+    <section class="questions wrap" id="faq">
+      <h2>Questions</h2>
+      <div>
+        <details><summary>When can I try Raphael v2?</summary><p>Raphael v2 is in development for Mac. There’s no public download or confirmed release date yet.</p></details>
+        <details><summary>Which agents can I use?</summary><p>The preview focuses on Claude Code and Codex. You use your existing agent accounts and tools.</p></details>
+        <details><summary>How do agents find earlier decisions?</summary><p>Raphael indexes supported local transcripts. A connected agent can search that index through the Model Context Protocol (MCP) and read the matching source.</p></details>
+        <details><summary>Does Raphael train a model on my chats?</summary><p>No. Raphael uses a searchable local index. You can open the original passage behind a result.</p></details>
+        <details><summary>Can I close the window while an agent runs?</summary><p>Yes. A background process holds the terminal session when the window closes. Shutting down your Mac will stop it.</p></details>
+        <details><summary>What happens to the original Mac app?</summary><p>Raphael 0.1.0 is a separate search app. Its final release is independent of v2.</p></details>
+      </div>
+    </section>
+    <section class="closing"><h2>Pick up where<br>you left off.</h2><button class="join main" data-join>Join the waitlist</button></section>
+  </main>
+  <footer class="wrap"><a class="brand" href="#home"><span class="wing"></span>Raphael</a>
+    <a href="#privacy">Privacy</a><button id="credits">Artwork</button><a href="./">Compare designs</a></footer>
+  <dialog id="waitlist" aria-labelledby="wait-title">
+    <button class="close" aria-label="Close">×</button><span class="wing"></span>
+    <h2 id="wait-title">Join the waitlist</h2>
+    <p>Get an email when Raphael v2 is ready for Mac.</p>
+    <form method="dialog">
+      <label for="email">Email address</label>
+      <input type="email" placeholder="you@example.com" id="email" required autocomplete="email" autofocus>
+      <button class="join main">Join the waitlist</button>
+      <output>Preview only. No email is saved or sent.</output>
+    </form>
+  </dialog>
+  <dialog id="evidence" aria-labelledby="source-title"><button class="close" aria-label="Close">×</button>
+    <h2 id="source-title">Original conversation</h2><p id="context"></p><blockquote id="quote"></blockquote><p id="citation"></p>
+    <button id="copy" class="join main">Copy with source</button><output id="copied"></output>
+  </dialog>
+  <dialog id="art" aria-labelledby="art-title"><button class="close" aria-label="Close">×</button>
+    <h2 id="art-title">Artwork</h2>
+    <p>Garden plates from Edith Wharton’s <a class="under" href="https://archive.org/details/italianvillasthe00whar">Italian Villas and Their Gardens</a> (1905), illustrated by Maxfield Parrish and with photographs. Scans from the Internet Archive.</p>
+    <p id="artist"></p><p>Geist and JetBrains Mono, licensed under the SIL Open Font License.</p>
+  </dialog>
+  <script type="module" src="site.mjs"></script>
+</body>
+</html>

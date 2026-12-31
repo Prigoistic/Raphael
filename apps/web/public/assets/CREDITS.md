@@ -1,4 +1,32 @@
-# Website assets
+# Raphael v2 · Valley
+
+The Italian valley (valley.webp), Roman terrace (terrace.webp) and the return through the aqueduct (return.webp) were generated with OpenAI for this concept.
+The SVG poppies are drawn in flowers.mjs. The social image is a render of the
+new page with fictional data. The wing is Raphael’s own mark. The swallows are original SVG paths in the footer.
+
+## Interface and agent marks
+
+- Claude Code uses the [Claude site icon](https://claude.com/icon.svg). Antigravity uses [Google’s favicon](https://antigravity.google/favicon.svg).
+- Codex, Gemini CLI, Cursor, Grok and OpenCode use the color or monochrome SVGs from [Lobe Icons](https://github.com/lobehub/lobe-icons) (@lobehub/icons-static-svg 1.107.0). Monochrome marks display in white on dark screens. See [MIT license](LOBE-LICENSE.txt).
+- The interface uses [Lucide](https://lucide.dev/) paths from lucide-static 1.95.0, inlined as SVG symbols with a shared stroke weight. See [license notices](LUCIDE-LICENSE.txt). The desktop and device previews use Raphael v2’s own search, sidebar, plus, history, folder and settings icons, small pixel wing and path-based project tiles. The status bars use custom artwork.
+- Product names and trademarks belong to their respective owners. The examples use fictional sessions.
+
+## Memory arch
+
+The architectural collage uses resized WebP files with SVG clipping, layering and color effects. The original works and their applicable terms are listed below.
+
+- [Ionic Capital](https://www.metmuseum.org/art/collection/search/397857), Monogrammist G.A. with the Caltrop, ca. 1530–40. The Metropolitan Museum of Art, Bequest of Phyllis Massar, 2011. Public domain. The capitals sit on new fluted shafts.
+- [Ivy, Hedera helix](https://commons.wikimedia.org/wiki/File:EB1911_Ivy_-_Fig._1.%E2%80%94Ivy_(Hedera_Helix).jpg), Encyclopædia Britannica, 1911. Public domain. Cropped and colored.
+- [A swallow in flight](https://wellcomecollection.org/works/hhkrv9gq), ca. 1690, after Francis Barlow. Wellcome Library, London. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Cropped and tinted gold.
+- [Ceiling fresco by Andrea Pozzo at Sant’Ignazio in Rome](https://commons.wikimedia.org/wiki/File:Pozzo-deckenfresko-santignazio.jpg), photograph by Myriam Thyes. The resized photo, its arched crop and the resulting arch collage are available under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
+## Fonts
+
+Geist (The Geist Project Authors, google/fonts) and JetBrains Mono (JetBrains)
+are supplied under the SIL Open Font License 1.1. See Geist-OFL.txt and
+JetBrainsMono-OFL.txt in this folder.
+
+# Historical credits for the retired painted study
 
 Every scene is repainted live in the browser, stroke by stroke, from these sources.
 The page does not claim affiliation with any museum, source-tool brand, or the

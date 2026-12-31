@@ -12,6 +12,29 @@ Install and upgrade now run agent setup automatically. Set `HOMEBREW_RAPHAEL_SKI
 
 The `old-raphael` cask now ships the existing 0.1.0 app with a universal CLI, MCP server, Claude Code command and Codex skill. Run `raphael setup` to configure installed agents. The original disk image is unchanged.
 
+## Website · Raphael v2 preview
+
+The waitlist now shows a preview-only message with a short confetti burst. Email addresses are discarded locally. Reduced motion skips the animation.
+
+The Raphael v1 section now copies a single Homebrew command for each of Install and Upgrade, explains automatic agent setup and links to the opt-out instructions.
+
+Added a link from the v2 launch message to the original Raphael Mac app, with Homebrew instructions, GitHub links and a warning about sharing the v2 data directory.
+
+Deferred the arch illustrations, compressed the valley and fonts, and added content hashes for browser caching.
+
+Added an interactive tour of locate, brief, recall and open, linked to the selected project and its diff. The handoff now plays again after it leaves and returns to the viewport. Removed the replay control and mobile caption. Named the seven terminal agents and clarified which conversations are searchable.
+
+Replaced fictional token savings with a local replay of 16 searches. The website, desktop and tablet compare v2 replies with full records counted on every search and once per session. The selected reply budget updates all three views.
+
+Added a replayable handoff from a Claude Code conversation through Raphael memory to a Codex diff. The phone inbox, review thread and iPad now follow the desktop project and test result. Narrow layouts show one device at a time. Added a local memory privacy section.
+
+Updated product navigation and replaced the demo toolbar with a short description and static agent logos. The phones now show a session inbox and a conversation. The tablet is a further 10% smaller.
+
+The desktop, phone and tablet previews are 20% smaller, leaving more of the valley and terrace visible.
+
+The Valley introduces Raphael v2 with an interactive desktop Memory graph. Select a node to inspect its sources, follow a session into the terminal, or edit a note in the preview. The Index controls simulate a scan of fictional projects. Switch agents, compare a change with its source, search local sample conversations, or rejoin a background session. A fresco arch and scroll-driven poppies frame the memory walkthrough. The feature grid and FAQ have been removed. Both phone mockups maintain iPhone 18 Pro Max proportions as the layout scales. The phone and tablet concepts adapt the v2 Graphite sidebar, terminal dock, Changes and Memory views. Select an agent or filter by space, open a cited decision from the project graph, and run a simulated test. All three screens share the session state and agent marks. The email form is a local preview. The original Mac release is unchanged.
+
+
 ## 0.1.0
 
 The first and only release of this app.

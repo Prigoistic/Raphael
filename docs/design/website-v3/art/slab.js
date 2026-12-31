@@ -1,0 +1,5 @@
+import { T, stone, box, render, sun, mesh, rnd } from './lib.js';
+const S = new T.Scene(); S.background = new T.Color('#f0e9da'); const st = stone('#f1ebde', [60, 60], { joint: 0, crack: 0 }), dk = stone('#e9e0ce', [60, 60], { joint: 0, crack: 0 });
+S.add(box(40, 26, 2, st, [0, 0, -1])); for (const [w, h, t, z] of [[37.4, 21.6, .9, 1], [34.6, 18.8, .35, .5]]) { const o = new T.Shape(); o.moveTo(-w / 2, -h / 2); o.lineTo(w / 2, -h / 2); o.lineTo(w / 2, h / 2); o.lineTo(-w / 2, h / 2); o.closePath(); const q = new T.Path(), a = w / 2 - t, b = h / 2 - t; q.moveTo(-a, -b); q.lineTo(-a, b); q.lineTo(a, b); q.lineTo(a, -b); q.closePath(); o.holes = [q]; S.add(mesh(new T.ExtrudeGeometry(o, { depth: z, bevelEnabled: true, bevelSize: .14, bevelThickness: .14, bevelSegments: 1 }), dk)); }
+sun(S, [-30, 40, 46], [0, 0, 0], 32, { c: '#fffaf0', i: 3, ac: '#8f93ad', ai: 1.05, nb: .03 });
+const [Wd, Hd] = new URLSearchParams(location.search).get('s').split('x').map(Number); const h = 11.4, cam = new T.OrthographicCamera(-h * Wd / Hd, h * Wd / Hd, h, -h, 1, 100); cam.position.z = 50; cam.updateMatrixWorld(); render(S, cam, Wd, Hd, { ss: 2, line: 1 });
