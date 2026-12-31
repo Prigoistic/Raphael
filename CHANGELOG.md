@@ -1,5 +1,13 @@
 # Changelog
 
+## Homebrew packaging revision 3
+
+The cask now uses Homebrew’s installer script to configure Claude Code and Codex without the deprecated postflight hook. The 0.1.0 app and CLI binaries are unchanged.
+
+## Homebrew packaging revision 2
+
+Install and upgrade now run agent setup automatically. Set `HOMEBREW_RAPHAEL_SKIP_SETUP=1` to skip it.
+
 ## Homebrew packaging revision 1
 
 The `old-raphael` cask now ships the existing 0.1.0 app with a universal CLI, MCP server, Claude Code command and Codex skill. Run `raphael setup` to configure installed agents. The original disk image is unchanged.

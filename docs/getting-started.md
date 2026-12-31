@@ -1,9 +1,8 @@
 # Getting started
 
-Raphael is a native macOS application. This version is finished; [install it with
-Homebrew](../README.md#install), or build it from source. The public
-[website preview](https://raphael-henna.vercel.app/#preview) is an example archive;
-it never opens local files and is useful for exploring the layout before building.
+[Install v1 with Homebrew](../README.md#install) for the feature-frozen 0.1.0 Mac
+app, CLI and optional agent integrations. The original `Raphael.dmg` contains
+only the app. V1 and v2 share an app path and data folder. Install only one.
 
 ## Build it from source
 
@@ -29,13 +28,14 @@ Node.js 22+ is required for website and shared checks, not for the native build.
 
 1. Open Raphael's main workspace. **Shift-Command-K** brings it forward while the
    app is active.
-2. Open **Sources** and review available conversation providers and file roots.
+2. Open the **+** menu at the bottom of the sidebar (**!** if there are warnings)
+   and choose **Sources…** to review conversation providers and file roots.
    A source label identifies the tool that wrote the saved record; it does not
    sign into that tool.
 3. Choose **Add project** for a repository's memories and instruction files,
    including `AGENTS.md`, `CLAUDE.md`, and `.cursor/rules`.
 4. Choose **Add notes** for a folder of ordinary Markdown, MDC, or text files.
-5. Refresh after changing context files. Read source notices if a folder is
+5. Choose **Re-index memory files** from that menu after editing files. Read source notices if a folder is
    missing, unreadable, or beyond scan limits.
 
 Default memory roots are listed in [source coverage](native-ux.md). Raphael does
@@ -48,18 +48,16 @@ Search for words you remember. File search supports quoted phrases such as
 `"retry policy"` and prefixes for ordinary typed words. Conversation matching uses
 the provider search pipeline, so its matching behavior can differ.
 
-Use **Everything**, **Conversations**, **Memories & notes**, or **Instructions** to
-filter the same workspace. Changing the type filter keeps the query, source
-picker, and display mode. Select a conversation to read it directly in the
-inspector; use **Command-F** to find text in that readable transcript.
+Choose **Results** to clear project and source filters, or narrow the search
+with **Conversations**, **Memory** or **Instructions**. Select a conversation to
+read it in the inspector. Use **Command-F** to find text in a readable transcript.
 
-**Results**, **Graph**, and **Timeline** show the same filtered records. A graph
+Open **Graph** to explore connections between records. A graph
 edge is a recorded fact: a session ran in a project folder, was started by another
 session, or a file sits in that folder or links to another indexed file. Nothing is
 inferred from content. **Local** shows the results and their direct neighbours;
 **Global** shows the whole index. Scroll or drag to pan, pinch or Command-scroll to
 zoom, hover a node to trace its neighbours, and click it to open it in the inspector.
-Timeline dates are recorded activity or file-modification dates, not decision dates.
 
 For file passages, **Copy with source** includes the original location and marks the
 text as historical evidence. **Reveal file** opens its location. Check the source
@@ -77,7 +75,8 @@ See [links into Raphael](native-ux.md#links-into-raphael).
 ### Setup
 
 Start with the [v1 install, upgrade and handoff instructions](../README.md#install).
-Run these checks in Terminal.
+Homebrew sets up detected agents during install and upgrade unless you opt out.
+If an integration is missing, check these commands in Terminal.
 
 ```bash
 brew list --cask --versions old-raphael
@@ -99,7 +98,7 @@ command -v codex
 
 #### If setup hangs
 
-Press **Control-C**. Setup checks MCP registration before writing the command
+If a manual setup command hangs, press **Control-C**. Setup checks MCP registration before writing the command
 or skill and can wait indefinitely for an agent. Run the relevant commands
 one at a time to isolate the blocked step.
 
@@ -119,19 +118,23 @@ restart the agent and try the [handoff examples](../README.md#continue-a-convers
 
 ### Indexing
 
-After Raphael finishes indexing, run `raphael recent --limit 1` to check for
-a saved session. Keep the output private.
+Open the Mac app and wait for **Indexing…** to finish. The app builds the index.
+Setup connects agents to it. Choose **Results**, clear the query and check
+**All sources**. With the CLI installed, `raphael recent --limit 1` checks for
+indexed conversations. Keep the output private.
 
-| What you see | What to check |
+| Symptom | Next step |
 | :--- | :--- |
-| No project rules or notes | Add the folder using the appropriate Sources action, refresh, and check notices. |
-| No conversations from a tool | Check source enablement and whether that tool saved a supported local history. Remote-only history is outside the current search boundary. |
-| A Cursor result says **Title only** | Raphael found metadata but cannot read messages in that format. Reveal the file or explicitly resume it in Cursor CLI; message copying is disabled. |
-| Extra internal agent chats | Sources can include agent sub-sessions; these are excluded by default. |
-| SDK or SwiftUI macro build errors | Use the SDK guidance in the development guide. A generic CLT install is not sufficient for every SDK/toolchain combination. |
+| Missing conversations | In **Sources…**, check the provider count. For a disabled provider, open **Settings → Agents**. For **No saved history found**, check that the agent saved a supported local history. Enable **Include agent sub-sessions** if needed. |
+| Cursor shows **Title only** | Older stores can expose metadata alone. Raphael cannot search the missing message text. |
+| Missing or stale files | Use **Add project…** for rules and memories or **Add notes…** for ordinary Markdown and text. Choose **Re-index memory files**. Check source warnings for unreadable folders or scan limits and try a narrower folder. |
 
-Search does not require provider authentication. Explicitly resuming an installed
-agent is a separate action and may require that agent's own setup.
+### Get help safely
+
+Use the [install and support form](https://github.com/Prigoistic/Raphael/issues/new/choose)
+with a fictional example. Issues are public. Keep private conversations, paths,
+credentials and unredacted logs out of reports. Follow the [security policy](../SECURITY.md)
+for sensitive issues.
 
 [Source coverage](native-ux.md) · [Development](development.md) ·
 [Validation limits](validation.md) · [Privacy](../SECURITY.md)

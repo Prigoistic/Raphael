@@ -1,5 +1,35 @@
 # Validation
 
+## Homebrew install checks
+
+The [v0.1.0 release run](https://github.com/Prigoistic/Raphael/actions/runs/51084147304)
+passed the app disk image smoke test. The [Homebrew bundle](https://github.com/Prigoistic/homebrew-tap/blob/2c8e3ec/Casks/old-raphael.rb)
+has separate local checks. There is no hosted Homebrew install test.
+
+### Revision 3
+
+On Apple silicon, Homebrew 7 installed `0.1.0,3` in a disposable prefix and upgraded
+an existing `0.1.0,2` install without a deprecated hook warning. Both agents used
+Homebrew’s stable CLI path even with an older manual executable on PATH.
+The upgrade restored a missing Claude Code command and preserved a customized
+Codex skill. The server listed six read-only MCP tools. Opting out skipped setup,
+and a normal reinstall restored the missing skill. These checks used disposable
+profiles. Intel CLI execution remains unverified.
+
+### Revision 1
+
+Local checks reported on 2026-12-31 covered `old-raphael` revision 1 on Apple silicon.
+
+- A fresh Homebrew install placed the app and linked `raphael`. An isolated upgrade from
+  `0.1.0` to `0.1.0,1` passed signature checks for the app and CLI. The upgrade
+  fixture used the original app repacked as a ZIP because mounting the old disk
+  image stalled.
+- In disposable Claude Code and Codex profiles, setup ran twice successfully.
+  The MCP server listed six read-only tools. Uninstall removed the integrations.
+- The [CLI test script](../apps/macos/tools/raphael-cli/scripts/test.sh) passed
+  28 tests. Intel CLI execution and live provider conversations were outside
+  this check.
+
 ## Current summary
 
 The current native product has one search workspace, conversation type filtering,
@@ -7,7 +37,10 @@ an original-source inspector, local file indexing, and `raphael://` links. A loc
 SwiftPM development app has been built and exercised. The website is publicly
 hosted and its preview uses fictional data.
 
-| Area | Latest recorded qualification |
+For current runs see [GitHub Actions](https://github.com/Prigoistic/Raphael/actions).
+The counts below belong to earlier revisions.
+
+| Area | Historical qualification |
 | :--- | :--- |
 | Native focused checks | 40 memory cases, runtime identity, 2 Cursor executable-name cases, 12 local-source cases, presence, and catalog shape checks passed. |
 | Native fixture UI | 39 view-state checks and nine generated renders passed. |

@@ -15,11 +15,12 @@
 </p>
 
 <p align="center">
-  <code>macOS 14+</code> &nbsp; <code>Local keyword search</code> &nbsp; <code>Finished: 0.1.0</code>
+  <code>macOS 14+</code> &nbsp; <code>Local keyword search</code> &nbsp; <code>v1 · 0.1.0</code>
 </p>
 
 > **Raphael v1's app is feature-frozen.** 0.1.0 is its only app release.
-> Separately, the Homebrew bundle has been updated to include the CLI and agent setup. Work continues in Raphael v2, a separate app.
+> Homebrew packaging can change independently. Cask version `0.1.0,3` bundles
+> that same app with the CLI and agent setup. Work continues in a separate app, Raphael v2.
 
 Raphael helps you find a conversation you remember, recover the project rules
 behind it, and carry the original context into your next session. One workspace
@@ -32,7 +33,7 @@ choose. Search and local activity tracking require no Claude or Codex sign-in.
 
 ## One workspace, from question to source
 
-- **Search together.** Everything, Conversations, Memories & notes, and Instructions
+- **Search together.** Results, Conversations, Memory, and Instructions
   filter the same query and result list. Select a readable conversation to open its
   transcript directly in the inspector.
 - **Keep the source attached.** Inspect original passages and copy context with file,
@@ -62,7 +63,7 @@ choose. Search and local activity tracking require no Claude or Codex sign-in.
 | **Agent conversations** | Supported saved histories through the inherited provider adapters, including Claude Code, Codex, and Cursor / Cursor CLI. Availability depends on local files and enabled sources. |
 | **Memory files** | Codex memories, Claude project memory folders, `MEMORY.md`, and files inside supported memory folders. |
 | **Project instructions** | `AGENTS.md`, `CLAUDE.md`, `CLAUDE.local.md`, `CURSOR.md`, `.cursor/rules`, `.claude/rules`, and legacy `.cursorrules`. |
-| **Selected notes** | Markdown, MDC, and text files under folders added with **Add notes**. Notes appear under **Memories & notes**. |
+| **Selected notes** | Markdown, MDC, and text files under folders added with **Add notes**. Notes appear under **Memory**. |
 
 Cursor CLI transcripts and supported ACP stores are readable. Some older Cursor
 chat databases provide only a title and location; those results say **Title only**
@@ -81,7 +82,7 @@ These commands install **Raphael v1** on macOS 14 or later (Apple silicon or Int
 ### Fresh install
 
 The [Homebrew cask](https://github.com/Prigoistic/homebrew-tap#raphael-v1) installs the app and CLI.
-Revision `0.1.0,2` automatically connects detected Claude Code and Codex CLIs on install
+Revision `0.1.0,3` automatically connects detected Claude Code and Codex CLIs on install
 and upgrade. Agents get read-only access to indexed conversations and notes across
 projects. Retrieved text may reach their providers.
 
@@ -89,8 +90,8 @@ projects. Retrieved text may reach their providers.
 brew install --cask prigoistic/tap/old-raphael
 ```
 
-To skip automatic setup, prefix either command with `HOMEBREW_RAPHAEL_SKIP_SETUP=1`
-(on upgrade, put it immediately before `brew upgrade`). Existing connections remain in place.
+To skip automatic setup, put `HOMEBREW_RAPHAEL_SKIP_SETUP=1` immediately before
+`brew install` or `brew upgrade`. Existing connections remain in place.
 
 ### Upgrade an existing v1 cask
 
@@ -119,20 +120,29 @@ and indexed by Raphael. Type the example **in the receiving agent's prompt**.
 | Claude Code | `/raphael continue my last Codex conversation` |
 | Codex | `$raphael continue my last Claude conversation` |
 
-Before removing the cask, run `raphael uninstall` to remove agent registrations and generated files.
+Before removing the cask, run `"$(brew --prefix)/bin/raphael" uninstall` to remove agent registrations and generated files.
 
 ### Setup and indexing troubleshooting
 
-For a missing command or stalled setup, [check the CLI path and each agent separately](docs/getting-started.md#setup).
-See the [CLI guide](apps/macos/tools/raphael-cli/README.md) for setup flags and removal.
+- **Missing a command?** Check the [installed cask and CLI path](docs/getting-started.md#setup).
+  Run `raphael setup --dry-run` to see which agents Raphael detects.
+  [Setup](apps/macos/tools/raphael-cli/README.md) preserves existing MCP registrations and custom instructions.
+- **Setup hangs?** [Check each agent separately](docs/getting-started.md#if-setup-hangs).
+- **Missing results?** Open the Mac app and let indexing finish. Check **Sources…**
+  for saved histories and file warnings, then try words from the source.
+  See [indexing checks](docs/getting-started.md#indexing).
 
-**Missing results:** Open Raphael and allow indexing to finish. In Sources, check that the relevant source is enabled; add a project or notes if needed. Try words from the source, since search uses local keyword matching. See [getting started](docs/getting-started.md).
+For [install or support issues](https://github.com/Prigoistic/Raphael/issues/new/choose),
+use fictional examples. Keep private conversations, paths, credentials and raw logs out of public reports.
 
 ### Checks and install verification
 
-[Actions](https://github.com/Prigoistic/Raphael/actions) shows the current repository, native macOS, and release workflow runs. Their statuses are not a Homebrew installation or agent-setup result.
+[Repository checks](https://github.com/Prigoistic/Raphael/actions/workflows/ci.yml) · [Native macOS](https://github.com/Prigoistic/Raphael/actions/workflows/macos.yml) · [Release and disk image checks](https://github.com/Prigoistic/Raphael/actions/workflows/release.yml)
 
-Local checks reported on 2026-12-31 covered a Homebrew fresh install and upgrade and agent setup on Apple silicon. Intel runtime was not tested locally.
+Homebrew installation and agent setup are tested separately from GitHub Actions.
+[Local checks](docs/validation.md#homebrew-install-checks) on Apple silicon covered
+a fresh install, upgrade from revision 2, opt-out and reinstall. The revision 3
+installer ran without the Homebrew 7 deprecation warning. Intel CLI execution remains untested.
 
 ### Release notes
 
@@ -143,7 +153,7 @@ Local checks reported on 2026-12-31 covered a Homebrew fresh install and upgrade
 - **Not beside Raphael v2.** Both are `/Applications/Raphael.app`, and both use
   `~/Library/Application Support/Raphael`. Uninstall this cask before you install v2,
   or uninstalling it later removes v2's app. The folder is never removed.
-- **No updates.** The app never checks for one, and it makes no network request to
+- **No in-app updater.** Homebrew handles cask upgrades. The app makes no network request to
   addresses outside your Mac by itself. Prices for cost estimates are built in, so
   they age.
 - **It adds a plugin to OpenCode.** If OpenCode is on this Mac, the app puts a small
@@ -206,7 +216,7 @@ The painted website and its fictional preview remain separate from this connecti
 
 ## The website
 
-[The current website](https://raphael.latentantics.xyz/#v1) has the v1 install steps and an interactive v2 preview using fictional sessions. This repository keeps the original v1 website for reference.
+[The current website](https://raphael.latentantics.xyz/#v1) has the v1 install steps and an interactive v2 preview using fictional sessions. The [website source](apps/web/README.md) includes the preview and its tests. The waitlist is a demo. It discards email addresses and sends no mail.
 
 ```bash
 make web-check
@@ -232,8 +242,7 @@ deployment](docs/website.md), [identity](docs/design/identity.md), and
 | `make web-check` | Check, test, and build the website. Requires Node.js 22+. |
 | `make web-preview` | Build and serve the local website. |
 
-**Finished.** Both XCTest bundles pass in hosted CI. Not every provider has been
-checked against live data, and the app is not notarized. See
+Live provider coverage is partial. See
 [validation](docs/validation.md) for evidence and limitations.
 
 ```text

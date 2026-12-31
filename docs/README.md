@@ -5,7 +5,8 @@ current status. The native app and the public website are separate deliverables.
 
 | I want to… | Read |
 | :--- | :--- |
-| Build the app and run my first search | [Getting started](getting-started.md) |
+| Install v1 and run my first search | [Homebrew](../README.md#install) · [Getting started](getting-started.md) |
+| Troubleshoot setup or missing results | [Setup and indexing](getting-started.md#when-something-is-missing) |
 | Understand sources, Cursor CLI, filters, or `raphael://` links | [Native workspace and source coverage](native-ux.md) |
 | Understand indexing, ranking, and map relationships | [Architecture](architecture.md) |
 | Work on the native app or choose an Apple SDK | [Development](development.md) |
@@ -14,7 +15,7 @@ current status. The native app and the public website are separate deliverables.
 | Reuse the returning-arch symbol | [Identity](design/identity.md) |
 | Understand the paintings and animation | [Website design direction](design/website-direction.md) |
 | See what was actually checked | [Validation](validation.md) |
-| See what is planned | [Roadmap](roadmap.md) |
+| Read the historical v1 plan | [Roadmap](roadmap.md) |
 | Report a bug or contribute | [Contributing](../CONTRIBUTING.md) |
 | Understand data handling | [Security and private data](../SECURITY.md) |
 | Check attribution and licensing | [Provenance](provenance.md), [notice](../NOTICE), and [artwork credits](../apps/web/public/assets/CREDITS.md) |

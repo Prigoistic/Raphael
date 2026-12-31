@@ -1,24 +1,31 @@
 ---
-name: Setup and indexing support
+name: Install, setup and indexing support
 about: Get help with installation, agent setup, indexing, or search
 ---
 
 ## Privacy
 
-Issues are public. Do not post conversations, source files, secrets, tokens, email addresses, or full local paths. Redact logs and screenshots before sharing. For security vulnerabilities, follow https://github.com/Prigoistic/Raphael/security/policy.
+**This issue is public, including its title and attachments.** Do not post private
+conversations, file paths, source files, email addresses, credentials, tokens,
+unredacted logs or screenshots. Keep indexes and configuration files private.
+For sensitive reports, follow the [security policy](https://github.com/Prigoistic/Raphael/security/policy).
 
 ## What happened?
 
-Describe the problem and what you expected.
+Describe what you expected and what happened instead.
 
 ## Steps to reproduce
 
-Describe steps that do not include private data.
+Use fictional sessions or example files. Leave out identifying details.
 
 ## Environment
 
-Include your macOS version and architecture (Apple silicon or Intel), Raphael version and install method, and agent and version if relevant.
+- macOS version and chip (Apple silicon or Intel)
+- Install method (Homebrew fresh install or upgrade, disk image, source or other)
+- App version and Homebrew cask version if known (for example, `0.1.0` and `0.1.0,1`)
+- Affected agent and version, if relevant
 
-## Diagnostics
+## Checks tried
 
-Share redacted setup output or error messages, what you tried, and relevant source types. Do not share your local index or conversation contents.
+Which [setup or indexing checks](https://github.com/Prigoistic/Raphael/blob/main/docs/getting-started.md#when-something-is-missing)
+did you try? Summarize the result in your own words. Omit terminal output and private data.
