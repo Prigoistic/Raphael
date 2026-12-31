@@ -75,39 +75,63 @@ and unsupported formats.
 
 ## Install
 
-Requires macOS 14 or later on Apple silicon or Intel. **Already using v2? Skip this install.** The two apps share a name and data folder.
+These commands install **Raphael v1** on macOS 14 or later (Apple silicon or Intel).
+**Already using v2? Skip this install and upgrade.** Both apps share a name and data folder.
+
+### Fresh install
+
+Run these commands in Terminal after reviewing the [Homebrew tap](https://github.com/Prigoistic/homebrew-tap).
+The trust step applies to Homebrew 7.
 
 ```bash
 brew tap prigoistic/tap
 brew trust --cask prigoistic/tap/old-raphael
 brew install --cask prigoistic/tap/old-raphael
-raphael setup
 ```
 
-**Already installed the original app-only cask?** Quit Raphael, then run:
+### Upgrade an existing v1 cask
+
+Quit Raphael first. This upgrades only the Raphael cask.
 
 ```bash
 brew update
 brew upgrade --cask prigoistic/tap/old-raphael
+```
+
+### Connect Claude Code or Codex
+
+Open Raphael and let it index your saved conversations. You can use the Mac app on its own.
+For agent handoffs, **run setup separately** after installing the bundle or upgrading
+from the app-only cask. The published cask `0.1.0,1` includes the CLI and read-only
+MCP server. The original `Raphael.dmg` contains only the app.
+
+Setup connects each supported CLI on your PATH (`claude` and `codex`) to Raphael.
+Connected agents can search across projects. Retrieved passages can reach their providers.
+Preview with `raphael setup --dry-run`, then run the following in Terminal.
+
+```bash
 raphael setup
 ```
 
-Open Raphael and let it index your conversations. Restart your agent, then try a handoff.
+To connect only one agent, use `raphael setup --claude` or `raphael setup --codex` instead.
+If you install an agent later, rerun setup for that agent.
 
-| Agent | Example |
+### Continue a conversation in another agent
+
+Restart the configured agent after setup. The original chat must be saved locally
+and indexed by Raphael. Type the example **in the receiving agent's prompt**.
+
+| Receiving agent | Example |
 | --- | --- |
 | Claude Code | `/raphael continue my last Codex conversation` |
 | Codex | `$raphael continue my last Claude conversation` |
 
-Homebrew includes the app, CLI, read-only MCP server and handoff instructions. Setup detects the `claude` and `codex` commands on your PATH. It registers Raphael with each detected agent and installs the Claude command or Codex skill. If neither CLI is installed, you can still use the app and run setup later. To enable only one, run `raphael setup --claude` or `raphael setup --codex`.
-
-Connected agents can search your local index across projects and read matching passages. Retrieved text can go to the agent’s provider. Run `raphael setup --dry-run` to preview the steps. Run `raphael uninstall` to remove registrations and generated files before removing the cask.
-
-If an older copy in `~/.local/bin` takes precedence, run `"$(brew --prefix)/bin/raphael" setup`. Setup preserves existing MCP entries and custom skill files. Check `claude mcp get raphael` or `codex mcp get raphael` if you already had a registration. See the [CLI guide](apps/macos/tools/raphael-cli/README.md).
+Before removing the cask, run `raphael uninstall` to remove agent registrations and generated files.
 
 ### Setup and indexing troubleshooting
 
-**Agent setup:** If Raphael is missing from an agent, check the setup output and the agent's registration, then restart the agent. The [CLI guide](apps/macos/tools/raphael-cli/README.md) covers setup flags and older CLI precedence.
+For a missing command or stalled setup, [check the CLI path and each agent separately](docs/getting-started.md#setup).
+See the [CLI guide](apps/macos/tools/raphael-cli/README.md) for setup flags and removal.
 
 **Missing results:** Open Raphael and allow indexing to finish. In Sources, check that the relevant source is enabled; add a project or notes if needed. Try words from the source, since search uses local keyword matching. See [getting started](docs/getting-started.md).
 

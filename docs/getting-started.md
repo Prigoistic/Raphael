@@ -74,6 +74,54 @@ See [links into Raphael](native-ux.md#links-into-raphael).
 
 ## When something is missing
 
+### Setup
+
+Start with the [v1 install, upgrade and handoff instructions](../README.md#install).
+Run these checks in Terminal.
+
+```bash
+brew list --cask --versions old-raphael
+type -a raphael
+command -v claude
+command -v codex
+```
+
+- **App opens but the CLI is missing.** Cask `0.1.0` was app-only. Follow the
+  [v1 upgrade steps](../README.md#upgrade-an-existing-v1-cask). A standalone disk
+  image install is separate from Homebrew.
+- **An older CLI runs first.** If `type -a raphael` lists a manual copy first,
+  run `"$(brew --prefix)/bin/raphael" setup` to select the bundled CLI directly.
+  On a standard Apple silicon installation this is `/opt/homebrew/bin/raphael setup`.
+  Use that same executable for the setup flags below.
+- **An agent is missing.** If its `command -v` check prints nothing, make its CLI
+  available on PATH in this shell. Run `raphael setup --dry-run` to preview detection.
+  A dry run leaves registrations and files unchanged.
+
+#### If setup hangs
+
+Press **Control-C**. Setup checks MCP registration before writing the command
+or skill and can wait indefinitely for an agent. Run the relevant commands
+one at a time to isolate the blocked step.
+
+| Agent | Check registration | Retry setup for this agent only |
+| --- | --- | --- |
+| Claude Code | `claude mcp get raphael` | `raphael setup --claude` |
+| Codex | `codex mcp get raphael` | `raphael setup --codex` |
+
+A missing registration is expected before first setup. If the Claude check itself
+hangs, interrupt it and try `(cd ~ && claude mcp get raphael)` to check whether
+the working directory matters. You can still configure Codex separately.
+
+If already registered, check locally that the executable exists and its argument
+is `mcp`. Setup preserves existing registrations and custom files, so using the
+Homebrew executable alone will not repair a stale registration. After setup,
+restart the agent and try the [handoff examples](../README.md#continue-a-conversation-in-another-agent).
+
+### Indexing
+
+After Raphael finishes indexing, run `raphael recent --limit 1` to check for
+a saved session. Keep the output private.
+
 | What you see | What to check |
 | :--- | :--- |
 | No project rules or notes | Add the folder using the appropriate Sources action, refresh, and check notices. |
