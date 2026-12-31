@@ -297,3 +297,39 @@ private func indexHandover(into root: URL) async throws -> URL {
     #expect(TranscriptTail.turns(at: codex.path, agent: "codex", after: nil).map(\.text) == ["fix the parser", "Parser fixed."])
     #expect(TranscriptTail.turns(at: dir.appendingPathComponent("missing.jsonl").path, agent: "claude", after: nil).isEmpty)
 }
+
+@Test func setupFindsOnlyInstalledAgentsAndRejectsInvalidOptions() throws {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    #expect(throws: ContextError.self) { try Installer.targets(for: [], path: folder.path) }
+    try FileManager.default.createSymbolicLink(atPath: folder.path + "/codex", withDestinationPath: "/bin/sh")
+    #expect(try Installer.targets(for: [], path: folder.path) == ["codex"])
+    #expect(throws: ContextError.self) { try Installer.targets(for: ["--claude"], path: folder.path) }
+    #expect(throws: ContextError.self) { try Installer.targets(for: ["--typo"], path: folder.path) }
+    try FileManager.default.createSymbolicLink(atPath: folder.path + "/claude", withDestinationPath: "/bin/sh")
+    #expect(try Installer.targets(for: [], path: folder.path) == ["claude", "codex"])
+    #expect(try Installer.targets(for: ["--claude"], path: folder.path) == ["claude"])
+}
+
+@Test func setupAndRemovalPreserveUserEditedSkills() throws {
+    let home = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: home) }
+    let installer = Installer(executable: "/bin/raphael", dryRun: false, home: home)
+    _ = try installer.writeSlashCommand("codex")
+    let skill = home.appendingPathComponent(".codex/skills/raphael/SKILL.md")
+    try "custom".write(to: skill, atomically: true, encoding: .utf8)
+    _ = try installer.writeSlashCommand("codex")
+    _ = try installer.removeSlashCommand("codex")
+    #expect(try String(contentsOf: skill, encoding: .utf8) == "custom")
+}
+
+@Test func registrationPreservesHomebrewLinkForBareAndAbsoluteInvocation() throws {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let link = folder.appendingPathComponent("raphael").path
+    try FileManager.default.createSymbolicLink(atPath: link, withDestinationPath: "/bin/sh")
+    #expect(try Installer.executablePath("raphael", path: "/usr/bin:" + folder.path) == link)
+    #expect(try Installer.executablePath(link, path: "") == link)
+}

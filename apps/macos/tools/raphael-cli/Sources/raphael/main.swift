@@ -11,7 +11,8 @@ raphael — read-only access to Raphael's index of agent sessions and memory fil
   raphael related <id> [--files]   sessions, projects and files linked to one id
   raphael live
   raphael mcp                      serve the same tools over MCP (stdio)
-  raphael install [--claude] [--codex] [--dry-run]
+  raphael setup [--claude] [--codex] [--dry-run]  enable MCP and skills in detected agents
+  raphael install                                alias for setup
   raphael uninstall [--claude] [--codex]
 """
 
@@ -64,14 +65,26 @@ do {
         print(service.liveSessions())
     case "mcp":
         await MCPServer(service: service).run()
-    case "install", "uninstall":
+    case "setup", "install", "uninstall":
         let dryRun = flag("dry-run")
-        var targets = Set(args.compactMap { $0.hasPrefix("--") ? String($0.dropFirst(2)) : nil })
-        if targets.isEmpty { targets = ["claude", "codex"] }
-        let executable = URL(fileURLWithPath: CommandLine.arguments[0]).resolvingSymlinksInPath().path
+        let targets = try Installer.targets(for: args)
+        // Register Homebrew's stable bin link, not a versioned Caskroom path.
+        let executable = try Installer.executablePath(CommandLine.arguments[0])
         let installer = Installer(executable: executable, dryRun: dryRun)
-        for target in targets.sorted() {
-            print(command == "install" ? try installer.install(target) : try installer.uninstall(target))
+        var failed = false
+        for target in targets {
+            do {
+                print(try command == "uninstall" ? installer.uninstall(target) : installer.install(target))
+            } catch {
+                FileHandle.standardError.write(Data("\(target): \(error)\n".utf8))
+                failed = true
+            }
+        }
+        if failed { exit(1) }
+        if !dryRun && command != "uninstall" {
+            print("Open Raphael to index your sessions, then restart your agents.")
+            if targets.contains("claude") { print("Claude Code: /raphael continue my last Codex conversation") }
+            if targets.contains("codex") { print("Codex: $raphael continue my last Claude conversation") }
         }
     case "help", "--help", "-h":
         print(usage)

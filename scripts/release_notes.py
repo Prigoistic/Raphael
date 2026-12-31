@@ -9,7 +9,7 @@ This is the finished version of this app. Work continues in Raphael v2.
 
 - Needs macOS 14 or later. Universal: Apple silicon and Intel.
 - Signed ad hoc and not notarized, so macOS blocks a copy opened straight from the dmg. `brew install --cask prigoistic/tap/old-raphael` clears that for you.
-- The `raphael` command is not in the app. Build it from `apps/macos/tools/raphael-cli`.
+- The original disk image contains only the app. The [Homebrew package](https://github.com/Prigoistic/Raphael#install) includes the CLI and MCP server. Run `raphael setup` to enable the Claude Code command and Codex skill.
 - Simplified Chinese is incomplete: 150 texts are still in English, among them most of the main window and the graph.
 """
 

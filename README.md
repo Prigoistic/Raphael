@@ -8,8 +8,8 @@
 </p>
 
 <p align="center">
-  <a href="https://raphael-henna.vercel.app/">Visit Raphael</a> ·
-  <a href="https://raphael-henna.vercel.app/#preview">Explore the product preview</a> ·
+  <a href="https://raphael.latentantics.xyz/">Visit Raphael</a> ·
+  <a href="https://raphael.latentantics.xyz/#preview">Explore the product preview</a> ·
   <a href="#install">Install</a> ·
   <a href="docs/getting-started.md">Get started</a>
 </p>
@@ -75,13 +75,37 @@ and unsupported formats.
 
 ## Install
 
+Requires macOS 14 or later on Apple silicon or Intel. **Already using v2? Skip this install.** The two apps share a name and data folder.
+
 ```bash
 brew tap prigoistic/tap
-brew trust --cask prigoistic/tap/old-raphael   # Homebrew 7 asks you to trust casks from other taps
+brew trust --cask prigoistic/tap/old-raphael
 brew install --cask prigoistic/tap/old-raphael
+raphael setup
 ```
 
-Needs macOS 14 or later, on Apple silicon or Intel.
+**Already installed the original app-only cask?** Quit Raphael, then run:
+
+```bash
+brew update
+brew upgrade --cask prigoistic/tap/old-raphael
+raphael setup
+```
+
+Open Raphael and let it index your conversations. Restart your agent, then try a handoff.
+
+| Agent | Example |
+| --- | --- |
+| Claude Code | `/raphael continue my last Codex conversation` |
+| Codex | `$raphael continue my last Claude conversation` |
+
+Homebrew includes the app, CLI, read-only MCP server and handoff instructions. Setup detects the `claude` and `codex` commands on your PATH. It registers Raphael with each detected agent and installs the Claude command or Codex skill. If neither CLI is installed, you can still use the app and run setup later. To enable only one, run `raphael setup --claude` or `raphael setup --codex`.
+
+Connected agents can search your local index across projects and read matching passages. Retrieved text can go to the agent’s provider. Run `raphael setup --dry-run` to preview the steps. Run `raphael uninstall` to remove registrations and generated files before removing the cask.
+
+If an older copy in `~/.local/bin` takes precedence, run `"$(brew --prefix)/bin/raphael" setup`. Setup preserves existing MCP entries and custom skill files. Check `claude mcp get raphael` or `codex mcp get raphael` if you already had a registration. See the [CLI guide](apps/macos/tools/raphael-cli/README.md).
+
+### Release notes
 
 - **Not notarized.** The app is signed ad hoc, without an Apple developer account.
   The cask clears the quarantine flag so it opens. If you download `Raphael.dmg`
@@ -99,9 +123,7 @@ Needs macOS 14 or later, on Apple silicon or Intel.
   app takes the plugin out again.
 - **Simplified Chinese is incomplete.** Most menus and settings are translated.
   150 texts are still in English, among them most of the main window and the graph.
-- **The `raphael` command is separate.** [Build it from source](apps/macos/tools/raphael-cli/README.md);
-  the app does not contain it. Its install script replaces an existing
-  `~/.local/bin/raphael`.
+- **Direct download.** The original `Raphael.dmg` contains only the app. The Homebrew bundle includes the CLI.
 
 ## Build from source
 
@@ -155,26 +177,7 @@ The painted website and its fictional preview remain separate from this connecti
 
 ## The website
 
-[raphael-henna.vercel.app](https://raphael-henna.vercel.app/) is a painted
-introduction and interactive product preview. Five scenes are repainted in the
-browser, with a pen-written name, self-writing headings, and a still-artwork
-option. The new returning-arch symbol pairs an architectural doorway with a thread
-that leads back to an idea; the open masthead leads into a paper chapter index.
-
-![Raphael's painted landing page with its returning-arch symbol and Explore / Menu navigation](docs/images/website-desktop.jpg)
-
-<details>
-<summary>See the chapter index and mobile layout</summary>
-
-| Paper chapter index | Mobile opening |
-| :--- | :--- |
-| ![Raphael's paper navigation index](docs/images/website-navigation.jpg) | ![Raphael website on a narrow phone viewport](docs/images/website-mobile.jpg) |
-
-</details>
-
-The preview mirrors the native workspace with fictional data. It does not connect
-to your Mac, read your folders, or host your memory archive. The returning arch is
-the website and repository identity; the app's own mark is a gold wing.
+[The current website](https://raphael.latentantics.xyz/#v1) has the v1 install steps and an interactive v2 preview using fictional sessions. This repository keeps the original v1 website for reference.
 
 ```bash
 make web-check

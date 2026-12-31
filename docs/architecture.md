@@ -94,8 +94,13 @@ invalidate sessions. This optional network boundary is documented in
 session index and memory database for local agents. It compiles Raphael's own
 `PersonalMemoryIndex`, `LocalAPIExportPolicy` and `SessionDialogueRecord` sources
 instead of copying them. `raphael mcp` serves `search`, `recent_sessions`,
-`session_context`, `read_source` and `live_sessions` over stdio; the process lives
+`session_context`, `read_source`, `related` and `live_sessions` over stdio; the process lives
 only as long as its agent.
+
+Homebrew links the standalone CLI alongside the app. Only an explicit
+`raphael setup` or `raphael install` registers the server and writes the
+embedded command and skill for detected agent CLIs. Registration keeps the
+stable Homebrew link across package upgrades.
 
 Search ingest writes `session_dialogue`: user and assistant turns that pass
 `dialogueAllowed`, with unsafe turns replaced by a withheld marker, plus tool

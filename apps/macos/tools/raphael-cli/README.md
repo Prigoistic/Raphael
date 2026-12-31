@@ -2,7 +2,19 @@
 
 Read-only access to Raphael's index for you and your agents.
 
-    ./scripts/install.sh            # build, copy to ~/.local/bin, register with Claude Code and Codex
+The [Homebrew install](../../../../README.md#install) includes the CLI. Open the Mac app to index local sessions.
+
+    raphael setup                   # configure installed Claude Code and Codex CLIs
+    raphael setup --dry-run         # preview without changing your files
+    raphael setup --claude          # Claude Code only
+    raphael setup --codex           # Codex only
+    raphael recent                  # check the index after opening the app
+
+Restart the selected agents. Setup exposes read-only local search to those agents. Retrieved text may reach their providers. Setup preserves existing MCP entries and custom instructions. The old `install` alias remains available.
+
+For a source build with Swift 6, use the following from this directory. The install script replaces `~/.local/bin/raphael`. To build a Homebrew archive, pass the absolute paths of the released app and a new zip file to `./scripts/build-homebrew.sh`.
+
+    ./scripts/install.sh            # build, copy to ~/.local/bin and register detected agents
     ./scripts/install.sh --claude   # one agent only
     raphael uninstall               # remove the registrations and the /raphael command
     ./scripts/test.sh

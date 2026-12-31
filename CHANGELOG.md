@@ -1,5 +1,9 @@
 # Changelog
 
+## Homebrew packaging revision 1
+
+The `old-raphael` cask now ships the existing 0.1.0 app with a universal CLI, MCP server, Claude Code command and Codex skill. Run `raphael setup` to configure installed agents. The original disk image is unchanged.
+
 ## 0.1.0
 
 The first and only release of this app.
