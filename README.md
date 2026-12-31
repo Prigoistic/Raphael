@@ -18,8 +18,8 @@
   <code>macOS 14+</code> &nbsp; <code>Local keyword search</code> &nbsp; <code>Finished: 0.1.0</code>
 </p>
 
-> **This version is finished.** 0.1.0 is its only release, and it gets no more
-> features or updates. Work continues in Raphael v2, a separate app.
+> **Raphael v1's app is feature-frozen.** 0.1.0 is its only app release.
+> Separately, the Homebrew bundle has been updated to include the CLI and agent setup. Work continues in Raphael v2, a separate app.
 
 Raphael helps you find a conversation you remember, recover the project rules
 behind it, and carry the original context into your next session. One workspace
@@ -104,6 +104,18 @@ Homebrew includes the app, CLI, read-only MCP server and handoff instructions. S
 Connected agents can search your local index across projects and read matching passages. Retrieved text can go to the agent’s provider. Run `raphael setup --dry-run` to preview the steps. Run `raphael uninstall` to remove registrations and generated files before removing the cask.
 
 If an older copy in `~/.local/bin` takes precedence, run `"$(brew --prefix)/bin/raphael" setup`. Setup preserves existing MCP entries and custom skill files. Check `claude mcp get raphael` or `codex mcp get raphael` if you already had a registration. See the [CLI guide](apps/macos/tools/raphael-cli/README.md).
+
+### Setup and indexing troubleshooting
+
+**Agent setup:** If Raphael is missing from an agent, check the setup output and the agent's registration, then restart the agent. The [CLI guide](apps/macos/tools/raphael-cli/README.md) covers setup flags and older CLI precedence.
+
+**Missing results:** Open Raphael and allow indexing to finish. In Sources, check that the relevant source is enabled; add a project or notes if needed. Try words from the source, since search uses local keyword matching. See [getting started](docs/getting-started.md).
+
+### Checks and install verification
+
+[Actions](https://github.com/Prigoistic/Raphael/actions) shows the current repository, native macOS, and release workflow runs. Their statuses are not a Homebrew installation or agent-setup result.
+
+Local checks reported on 2026-12-31 covered a Homebrew fresh install and upgrade and agent setup on Apple silicon. Intel runtime was not tested locally.
 
 ### Release notes
 
