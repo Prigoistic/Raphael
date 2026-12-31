@@ -80,41 +80,34 @@ These commands install **Raphael v1** on macOS 14 or later (Apple silicon or Int
 
 ### Fresh install
 
-Run these commands in Terminal after reviewing the [Homebrew tap](https://github.com/Prigoistic/homebrew-tap).
-The trust step applies to Homebrew 7.
+The [Homebrew cask](https://github.com/Prigoistic/homebrew-tap#raphael-v1) installs the app and CLI.
+Revision `0.1.0,2` automatically connects detected Claude Code and Codex CLIs on install
+and upgrade. Agents get read-only access to indexed conversations and notes across
+projects. Retrieved text may reach their providers.
 
 ```bash
-brew tap prigoistic/tap
-brew trust --cask prigoistic/tap/old-raphael
 brew install --cask prigoistic/tap/old-raphael
 ```
+
+To skip automatic setup, prefix either command with `HOMEBREW_RAPHAEL_SKIP_SETUP=1`
+(on upgrade, put it immediately before `brew upgrade`). Existing connections remain in place.
 
 ### Upgrade an existing v1 cask
 
 Quit Raphael first. This upgrades only the Raphael cask.
 
 ```bash
-brew update
-brew upgrade --cask prigoistic/tap/old-raphael
+brew update && brew upgrade --cask prigoistic/tap/old-raphael
 ```
 
 ### Connect Claude Code or Codex
 
-Open Raphael and let it index your saved conversations. You can use the Mac app on its own.
-For agent handoffs, **run setup separately** after installing the bundle or upgrading
-from the app-only cask. The published cask `0.1.0,1` includes the CLI and read-only
-MCP server. The original `Raphael.dmg` contains only the app.
+Open Raphael to index your saved conversations. The original `Raphael.dmg` contains
+only the app. Homebrew includes the read-only MCP server and handoff instructions.
 
-Setup connects each supported CLI on your PATH (`claude` and `codex`) to Raphael.
-Connected agents can search across projects. Retrieved passages can reach their providers.
-Preview with `raphael setup --dry-run`, then run the following in Terminal.
-
-```bash
-raphael setup
-```
-
-To connect only one agent, use `raphael setup --claude` or `raphael setup --codex` instead.
-If you install an agent later, rerun setup for that agent.
+If you install an agent later or need to retry, run `"$(brew --prefix)/bin/raphael" setup`.
+This selects the bundled CLI even if an older copy comes first on your PATH.
+For one agent, skip automatic setup and add `--claude` or `--codex` to the setup command.
 
 ### Continue a conversation in another agent
 
