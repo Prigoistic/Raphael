@@ -2326,13 +2326,23 @@ final class SessionIndexer: ObservableObject {
     }
 
     private func parseFileFullResult(at url: URL, forcedID: String? = nil) -> FullParseResult? {
-        SessionInfoMetrics.shared.beginTranscript(path: url.path)
-        defer { SessionInfoMetrics.shared.endTranscript(path: url.path) }
 #if DEBUG
         reloadLock.lock()
         fullParseInvocationCountForTesting += 1
         reloadLock.unlock()
 #endif
+        return Self.readFullTranscript(at: url, forcedID: forcedID)
+    }
+
+    // Background ingest must not construct and tear down the UI indexer's
+    // Combine subscriptions or persist filter preferences for each file.
+    static func parseForSearch(at url: URL) -> Session? {
+        readFullTranscript(at: url, forcedID: nil)?.session
+    }
+
+    private static func readFullTranscript(at url: URL, forcedID: String?) -> FullParseResult? {
+        SessionInfoMetrics.shared.beginTranscript(path: url.path)
+        defer { SessionInfoMetrics.shared.endTranscript(path: url.path) }
         let _span = Perf.begin("transcriptParseFull", thresholdMs: 100, "path=\(url.lastPathComponent)")
         defer { Perf.end(_span) }
         DBG("    📖 parseFileFull: Getting file attrs...")

@@ -461,7 +461,7 @@ final class SearchIngestTests: XCTestCase {
         )
         XCTAssertEqual(matches.count, 1, "planted word must match exactly one session")
 
-        let expectedID = SessionIndexer().parseFileFull(at: urlA)?.id
+        let expectedID = SessionIndexer.parseForSearch(at: urlA)?.id
         XCTAssertNotNil(expectedID)
         XCTAssertEqual(matches.first, expectedID)
     }
@@ -767,6 +767,22 @@ final class SearchIngestTests: XCTestCase {
             dateFrom: nil, dateTo: nil, query: "lemursaffron", includeSystemProbes: true, limit: 10
         )
         XCTAssertEqual(staleStillThere.count, 1, "stale row must be retained (not blown away) while the file is hot")
+    }
+
+    func testCodexSearchParsingPreservesUIFilters() throws {
+        let defaults = UserDefaults.standard
+        let key = "SelectedKindsRaw"
+        let previous = defaults.object(forKey: key)
+        defer { defaults.set(previous, forKey: key) }
+        // A UI indexer normalizes the order on startup. Search must leave it alone.
+        let filter = "user,assistant"
+        defaults.set(filter, forKey: key)
+        let url = try makeCodexFixture(named: "background.jsonl", userText: "search fixture",
+                                       assistantText: "ack", in: ingestTempDir)
+        let parse = try XCTUnwrap(SessionSourceRegistry.descriptor(for: .codex).parseFullByPath)
+        let session = try XCTUnwrap(parse(url))
+        XCTAssertTrue(session.events.contains { $0.text == "search fixture" })
+        XCTAssertEqual(defaults.string(forKey: key), filter)
     }
 
     func testIngestReindexesQuietFileAfterQuietPeriodElapses() async throws {
@@ -1452,7 +1468,7 @@ final class SearchIngestTests: XCTestCase {
         let url = try makeCodexFixture(named: "live.jsonl", userText: "live content archivesable wombatquartz", assistantText: "ack wombatquartz", in: ingestTempDir)
         let ref = try fileRef(for: url)
         let live: Set<String> = [ref.path]
-        let sessionID = try XCTUnwrap(SessionIndexer().parseFileFull(at: url)?.id)
+        let sessionID = try XCTUnwrap(SessionIndexer.parseForSearch(at: url)?.id)
 
         let service = SearchIngestService(db: db)
         let first = try await service.ingest(

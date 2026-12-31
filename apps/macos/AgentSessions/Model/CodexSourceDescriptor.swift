@@ -44,7 +44,7 @@ extension SessionSourceDescriptor {
                 return isBinaryInstalled(ctx)
             },
             defaultEnabled: .always,
-            parseFullByPath: { url in SessionIndexer().parseFileFull(at: url) },
+            parseFullByPath: { url in SessionIndexer.parseForSearch(at: url) },
             parseFullByIdentity: nil,
             searchUsesIdentityAtURL: nil,
             archive: ArchiveCapability(
